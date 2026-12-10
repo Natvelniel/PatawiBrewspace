@@ -35,6 +35,10 @@ import {
   createSupabaseServerClient,
   getVerifiedAuthActor,
 } from '@/lib/auth/supabase-server';
+import {
+  decodeKeysetCursor,
+  encodeKeysetCursor,
+} from '@/lib/services/member';
 
 const VALID_STAGING_ENV = {
   APP_ENV: 'staging',
@@ -114,6 +118,15 @@ interface SimState {
   orders: SimOrder[];
   orderItems: SimOrderItem[];
   queryLog: string[];
+}
+
+function toMicrosecondBigInt(iso: string): bigint {
+  const ms = BigInt(Date.parse(iso));
+  const fracMatch = /\.(\d{1,6})/.exec(iso);
+  const micros = fracMatch
+    ? BigInt(fracMatch[1].padEnd(6, '0').slice(3))
+    : 0n;
+  return ms * 1000n + micros;
 }
 
 function makeOrder(
@@ -343,6 +356,7 @@ function createSimSql(state: SimState): postgres.Sql {
 
     if (upper.includes('FROM PUBLIC.ORDERS')) {
       const hasCursor = upper.includes('(CREATED_AT, ID) <');
+      const hasCursorCol = upper.includes('CURSOR_CREATED_AT');
       const userId = String(values[0]);
       const cursorCreatedAt = hasCursor ? String(values[1]) : null;
       const cursorId = hasCursor ? String(values[2]) : null;
@@ -352,18 +366,24 @@ function createSimSql(state: SimState): postgres.Sql {
         .filter((o) => o.user_id === userId)
         .filter((o) => {
           if (!hasCursor || !cursorCreatedAt || !cursorId) return true;
-          const oTime = Date.parse(o.created_at);
-          const cTime = Date.parse(cursorCreatedAt);
+          const oTime = toMicrosecondBigInt(o.created_at);
+          const cTime = toMicrosecondBigInt(cursorCreatedAt);
           if (oTime !== cTime) return oTime < cTime;
           return o.id < cursorId;
         })
         .sort((a, b) => {
-          const diff = Date.parse(b.created_at) - Date.parse(a.created_at);
-          if (diff !== 0) return diff;
+          const bTime = toMicrosecondBigInt(b.created_at);
+          const aTime = toMicrosecondBigInt(a.created_at);
+          if (bTime !== aTime) return bTime > aTime ? 1 : -1;
           return b.id.localeCompare(a.id);
         })
         .slice(0, limit)
-        .map((o) => ({ ...o }));
+        .map((o) => ({
+          ...o,
+          // Simulate postgres.js truncating timestamptz microseconds when parsed to JS Date.
+          created_at: new Date(o.created_at),
+          ...(hasCursorCol ? { cursor_created_at: o.created_at } : {}),
+        }));
 
       return Promise.resolve(sorted as unknown as T);
     }
@@ -742,6 +762,39 @@ describe('Task 7: Auth SSR Helpers, RBAC Guards & /api/me/*', () => {
       expect(page3.nextCursor).toBeNull();
     });
 
+    it('preserves sub-millisecond Postgres microseconds in keyset cursor across pages', async () => {
+      authAs(USER_CUSTOMER);
+      // Both orders share millisecond .123 but differ in microseconds; truncating to .123Z would skip PTW-US-2.
+      state.orders = [
+        makeOrder('PTW-US-1', USER_CUSTOMER, '2026-12-06T10:00:00.123456Z', 90000),
+        makeOrder('PTW-US-2', USER_CUSTOMER, '2026-12-06T10:00:00.123100Z', 85000),
+      ];
+
+      const page1Res = await getMeOrdersRoute(
+        new Request('https://patawi-beta.vercel.app/api/me/orders?limit=1', {
+          headers: { authorization: 'Bearer customer-jwt' },
+        }),
+      );
+      expect(page1Res.status).toBe(200);
+      const page1 = await page1Res.json();
+      expect(page1.items.map((o: { id: string }) => o.id)).toEqual(['PTW-US-1']);
+      expect(decodeKeysetCursor(page1.nextCursor)).toEqual({
+        createdAt: '2026-12-06T10:00:00.123456Z',
+        id: 'PTW-US-1',
+      });
+
+      const page2Res = await getMeOrdersRoute(
+        new Request(
+          `https://patawi-beta.vercel.app/api/me/orders?limit=1&cursor=${encodeURIComponent(page1.nextCursor)}`,
+          { headers: { authorization: 'Bearer customer-jwt' } },
+        ),
+      );
+      expect(page2Res.status).toBe(200);
+      const page2 = await page2Res.json();
+      expect(page2.items.map((o: { id: string }) => o.id)).toEqual(['PTW-US-2']);
+      expect(page2.nextCursor).toBeNull();
+    });
+
     it('returns empty items and skips order_items query when user has no orders', async () => {
       authAs(USER_ADMIN);
       state.queryLog = [];
@@ -774,12 +827,29 @@ describe('Task 7: Auth SSR Helpers, RBAC Guards & /api/me/*', () => {
       const badJsonCursor = Buffer.from('{"foo":"bar"}', 'utf8').toString(
         'base64url',
       );
-      const badDateCursor = Buffer.from(
-        JSON.stringify({ createdAt: 'not-a-date', id: 'PTW-001' }),
-        'utf8',
-      ).toString('base64url');
+      const badDateCursor = encodeKeysetCursor('not-a-date', 'PTW-001');
+      const yearOnlyCursor = encodeKeysetCursor('2026', 'PTW-001');
+      const yearMonthCursor = encodeKeysetCursor('2026-12', 'PTW-001');
+      const dateOnlyCursor = encodeKeysetCursor('2026-12-01', 'PTW-001');
+      const missingTzCursor = encodeKeysetCursor(
+        '2026-12-01T10:00:00',
+        'PTW-001',
+      );
+      const invalidCalDateCursor = encodeKeysetCursor(
+        '2026-02-30T10:00:00Z',
+        'PTW-001',
+      );
 
-      for (const badCursor of ['not-valid-base64!', badJsonCursor, badDateCursor]) {
+      for (const badCursor of [
+        'not-valid-base64!',
+        badJsonCursor,
+        badDateCursor,
+        yearOnlyCursor,
+        yearMonthCursor,
+        dateOnlyCursor,
+        missingTzCursor,
+        invalidCalDateCursor,
+      ]) {
         const res = await getMeOrdersRoute(
           new Request(
             `https://patawi-beta.vercel.app/api/me/orders?cursor=${encodeURIComponent(badCursor)}`,
@@ -788,6 +858,15 @@ describe('Task 7: Auth SSR Helpers, RBAC Guards & /api/me/*', () => {
         );
         expect(res.status).toBe(400);
       }
+
+      const validOffsetCursor = encodeKeysetCursor(
+        '2026-12-01T17:00:00+07:00',
+        'PTW-001',
+      );
+      expect(decodeKeysetCursor(validOffsetCursor)).toEqual({
+        createdAt: '2026-12-01T17:00:00+07:00',
+        id: 'PTW-001',
+      });
     });
   });
 

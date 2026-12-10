@@ -22,6 +22,8 @@ import type { z } from 'zod';
 
 const DEFAULT_ORDERS_LIMIT = 10;
 const MAX_ORDERS_LIMIT = 50;
+const ISO_TIMESTAMPTZ_REGEX =
+  /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 
 export class MemberServiceError extends Error {
   readonly statusCode: number;
@@ -42,18 +44,35 @@ export interface OrdersPageResult {
   nextCursor: string | null;
 }
 
-interface OrdersCursorPayload {
+export interface KeysetCursorPayload {
   createdAt: string;
   id: string;
 }
 
-export function encodeOrdersCursor(createdAt: string, id: string): string {
+type OrderPageRow = OrderRow & {
+  cursor_created_at?: string | null;
+};
+
+function isStrictIsoTimestamptz(value: string): boolean {
+  if (!ISO_TIMESTAMPTZ_REGEX.test(value) || !Number.isFinite(Date.parse(value))) {
+    return false;
+  }
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+  return (
+    utcDate.getUTCFullYear() === year &&
+    utcDate.getUTCMonth() === month - 1 &&
+    utcDate.getUTCDate() === day
+  );
+}
+
+export function encodeKeysetCursor(createdAt: string, id: string): string {
   return Buffer.from(JSON.stringify({ createdAt, id }), 'utf8').toString(
     'base64url',
   );
 }
 
-export function decodeOrdersCursor(raw: string): OrdersCursorPayload {
+export function decodeKeysetCursor(raw: string): KeysetCursorPayload {
   let parsed: unknown;
   try {
     const json = Buffer.from(raw, 'base64url').toString('utf8');
@@ -69,24 +88,27 @@ export function decodeOrdersCursor(raw: string): OrdersCursorPayload {
   if (
     !parsed ||
     typeof parsed !== 'object' ||
-    typeof (parsed as Partial<OrdersCursorPayload>).createdAt !== 'string' ||
-    typeof (parsed as Partial<OrdersCursorPayload>).id !== 'string'
+    typeof (parsed as Partial<KeysetCursorPayload>).createdAt !== 'string' ||
+    typeof (parsed as Partial<KeysetCursorPayload>).id !== 'string'
   ) {
     throw new MemberServiceError(400, 'Cursor paginasi tidak valid.');
   }
 
-  const { createdAt, id } = parsed as OrdersCursorPayload;
+  const { createdAt, id } = parsed as KeysetCursorPayload;
   if (
     !createdAt.trim() ||
     !id.trim() ||
     id.length > 64 ||
-    !Number.isFinite(Date.parse(createdAt))
+    !isStrictIsoTimestamptz(createdAt)
   ) {
     throw new MemberServiceError(400, 'Cursor paginasi tidak valid.');
   }
 
   return { createdAt, id };
 }
+
+export const encodeOrdersCursor = encodeKeysetCursor;
+export const decodeOrdersCursor = decodeKeysetCursor;
 
 function parseOrdersLimit(rawLimit: string | null): number {
   if (rawLimit === null || rawLimit.trim() === '') {
@@ -133,31 +155,33 @@ export async function getMyOrders(
   const rawCursor = url.searchParams.get('cursor');
   const cursor =
     rawCursor !== null && rawCursor !== ''
-      ? decodeOrdersCursor(rawCursor)
+      ? decodeKeysetCursor(rawCursor)
       : null;
 
   const sql = deps?.sql ?? getSql();
   const orderRows = cursor
-    ? await sql<OrderRow[]>`
+    ? await sql<OrderPageRow[]>`
         SELECT
           id, user_id, customer_name, customer_wa, shipping_method, shipping_address,
           shipping_area_code, courier_name, tracking_number, is_member_pricing,
           subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
           payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
-          cancel_reason, created_at, updated_at
+          cancel_reason, created_at, updated_at,
+          to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at
         FROM public.orders
         WHERE user_id = ${profile.id}::uuid
           AND (created_at, id) < (${cursor.createdAt}::timestamptz, ${cursor.id})
         ORDER BY created_at DESC, id DESC
         LIMIT ${limit + 1}
       `
-    : await sql<OrderRow[]>`
+    : await sql<OrderPageRow[]>`
         SELECT
           id, user_id, customer_name, customer_wa, shipping_method, shipping_address,
           shipping_area_code, courier_name, tracking_number, is_member_pricing,
           subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
           payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
-          cancel_reason, created_at, updated_at
+          cancel_reason, created_at, updated_at,
+          to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at
         FROM public.orders
         WHERE user_id = ${profile.id}::uuid
         ORDER BY created_at DESC, id DESC
@@ -194,9 +218,15 @@ export async function getMyOrders(
   const items = pageRows.map((row) =>
     mapOrderDetail(row, itemsByOrderId.get(row.id) ?? []),
   );
-  const last = items[items.length - 1];
+  const lastRow = pageRows[pageRows.length - 1];
+  const lastItem = items[items.length - 1];
   const nextCursor =
-    hasMore && last ? encodeOrdersCursor(last.createdAt, last.id) : null;
+    hasMore && lastRow && lastItem
+      ? encodeKeysetCursor(
+          lastRow.cursor_created_at ?? lastItem.createdAt,
+          lastItem.id,
+        )
+      : null;
 
   return { items, nextCursor };
 }
