@@ -128,7 +128,7 @@ export interface ExpireOrdersResult {
   expiredOrderIds: string[];
 }
 
-interface OrderRow {
+export interface OrderRow {
   id: string;
   user_id: string | null;
   token_hash?: string;
@@ -157,7 +157,7 @@ interface OrderRow {
   updated_at: string | Date;
 }
 
-interface OrderItemRow {
+export interface OrderItemRow {
   id: string;
   product_id: string;
   variant_id: string;
@@ -222,7 +222,7 @@ function resolveCanSimulate(status: OrderStatus, envOverride?: ServerEnv): boole
   }
 }
 
-function mapOrderItemRow(row: OrderItemRow): OrderItemDetail {
+export function mapOrderItemRow(row: OrderItemRow): OrderItemDetail {
   return {
     id: row.id,
     productId: row.product_id,
@@ -246,7 +246,7 @@ function mapStatusLogRow(row: OrderStatusLogRow): OrderStatusLogDto {
   };
 }
 
-function mapOrderDetail(
+export function mapOrderDetail(
   row: OrderRow,
   items: OrderItemDetail[],
   statusLogs?: OrderStatusLogDto[],
