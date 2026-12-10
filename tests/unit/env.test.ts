@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { register } from '@/instrumentation';
 import {
   assertRuntimeConfig,
   getServerEnv,
@@ -118,5 +119,37 @@ describe('getServerEnv and assertRuntimeConfig', () => {
     };
     const buildEnv = getServerEnv();
     expect(buildEnv.APP_ENV).toBe('staging');
+  });
+});
+
+describe('instrumentation register', () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it('asserts runtime config on nodejs startup and fails fast on unsafe production env', async () => {
+    Object.assign(process.env, {
+      ...VALID_PRODUCTION_ENV,
+      NEXT_RUNTIME: 'nodejs',
+      PAYMENT_DRIVER: 'simulator',
+    });
+    await expect(register()).rejects.toThrow(/PAYMENT_DRIVER=simulator/);
+  });
+
+  it('succeeds on nodejs startup with valid staging env and skips edge runtime', async () => {
+    Object.assign(process.env, {
+      ...VALID_STAGING_ENV,
+      NEXT_RUNTIME: 'nodejs',
+    });
+    await expect(register()).resolves.toBeUndefined();
+
+    Object.assign(process.env, {
+      ...VALID_PRODUCTION_ENV,
+      NEXT_RUNTIME: 'edge',
+      PAYMENT_DRIVER: 'simulator',
+    });
+    await expect(register()).resolves.toBeUndefined();
   });
 });
