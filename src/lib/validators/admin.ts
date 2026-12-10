@@ -1,0 +1,180 @@
+import { z } from 'zod';
+import {
+  memberStatusSchema,
+  orderStatusSchema,
+  safeImageUrlSchema,
+  stockAdjustReasonSchema,
+} from '@/lib/validators/common';
+
+// Strict object rejects any `stock` field so product metadata updates never overwrite live inventory.
+export const variantUpsertInputSchema = z
+  .object({
+    id: z.string().uuid('ID varian tidak valid').optional(),
+    sku: z
+      .string()
+      .trim()
+      .min(2, 'SKU minimal 2 karakter')
+      .max(64)
+      .regex(/^[A-Za-z0-9_-]+$/, 'SKU hanya boleh huruf, angka, - atau _'),
+    sizeGrams: z.number().int().positive('Ukuran gram harus lebih dari 0'),
+    weightGrams: z
+      .number()
+      .int()
+      .positive('Berat pengiriman harus lebih dari 0'),
+    priceRegular: z.number().int().positive('Harga regular harus lebih dari 0'),
+    priceMember: z.number().int().positive('Harga member harus lebih dari 0'),
+    isActive: z.boolean().default(true),
+    version: z.number().int().min(1).optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.priceMember > data.priceRegular) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['priceMember'],
+        message: 'Harga member tidak boleh melebihi harga regular',
+      });
+    }
+    if (data.weightGrams < data.sizeGrams) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['weightGrams'],
+        message: 'Berat pengiriman harus minimal sama dengan ukuran bersih',
+      });
+    }
+  });
+
+export const productUpsertSchema = z
+  .object({
+    id: z
+      .string()
+      .trim()
+      .min(2)
+      .max(80)
+      .regex(/^[a-z0-9-]+$/, 'ID produk hanya boleh huruf kecil, angka, dan -')
+      .optional(),
+    categoryId: z.string().trim().min(1, 'Kategori wajib dipilih'),
+    roastId: z.string().trim().min(1, 'Level roast wajib dipilih'),
+    name: z.string().trim().min(2, 'Nama produk minimal 2 karakter').max(120),
+    description: z.string().trim().max(2000).optional().default(''),
+    tastingNotes: z.string().trim().max(500).optional().default(''),
+    imageUrl: safeImageUrlSchema,
+    isActive: z.boolean().default(true),
+    version: z.number().int().min(1).optional(),
+    variants: z
+      .array(variantUpsertInputSchema)
+      .min(1, 'Minimal harus ada 1 varian ukuran')
+      .max(20),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const seenSizes = new Set<number>();
+    const seenSkus = new Set<string>();
+    data.variants.forEach((variant, idx) => {
+      if (seenSizes.has(variant.sizeGrams)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['variants', idx, 'sizeGrams'],
+          message: 'Ukuran gram varian tidak boleh duplikat dalam satu produk',
+        });
+      }
+      seenSizes.add(variant.sizeGrams);
+
+      const normalizedSku = variant.sku.toUpperCase();
+      if (seenSkus.has(normalizedSku)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['variants', idx, 'sku'],
+          message: 'SKU varian tidak boleh duplikat',
+        });
+      }
+      seenSkus.add(normalizedSku);
+    });
+  });
+
+export const stockAdjustSchema = z
+  .object({
+    delta: z
+      .number()
+      .int('Delta stok harus bilangan bulat')
+      .refine((v) => v !== 0, 'Delta stok tidak boleh 0'),
+    reason: stockAdjustReasonSchema.default('admin_adjust'),
+    note: z
+      .string()
+      .trim()
+      .min(1, 'Alasan penyesuaian stok wajib diisi')
+      .max(500),
+  })
+  .strict();
+
+export const orderStatusUpdateSchema = z
+  .object({
+    status: orderStatusSchema,
+    courierName: z.string().trim().max(120).optional(),
+    trackingNumber: z.string().trim().max(120).optional(),
+    cancelReason: z.string().trim().max(500).optional(),
+    note: z.string().trim().max(500).optional().default(''),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.status === 'Dikirim') {
+      if (!data.courierName || data.courierName.trim().length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['courierName'],
+          message: 'Nama kurir wajib diisi saat status Dikirim',
+        });
+      }
+      if (!data.trackingNumber || data.trackingNumber.trim().length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['trackingNumber'],
+          message: 'Nomor resi wajib diisi saat status Dikirim',
+        });
+      }
+    }
+    if (
+      data.status === 'Dibatalkan' &&
+      (!data.cancelReason || data.cancelReason.trim().length === 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['cancelReason'],
+        message: 'Alasan pembatalan wajib diisi',
+      });
+    }
+  });
+
+export const memberApprovalSchema = z
+  .object({
+    memberStatus: memberStatusSchema,
+    memberTier: z.string().trim().min(1).max(64).optional(),
+  })
+  .strict();
+
+export const storeSettingsUpdateSchema = z
+  .object({
+    storeStatus: z
+      .object({
+        is_open: z.boolean(),
+        closed_message: z.string().trim().min(1).max(500),
+      })
+      .strict()
+      .optional(),
+    paymentConfig: z
+      .object({
+        allow_cod_pickup: z.boolean(),
+        payment_expiry_minutes: z.number().int().min(5).max(1440),
+      })
+      .strict()
+      .optional(),
+    shippingConfig: z.record(z.unknown()).optional(),
+  })
+  .strict()
+  .refine(
+    (data) =>
+      data.storeStatus !== undefined ||
+      data.paymentConfig !== undefined ||
+      data.shippingConfig !== undefined,
+    'Minimal satu pengaturan harus diperbarui',
+  );

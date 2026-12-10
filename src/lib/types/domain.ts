@@ -1,0 +1,278 @@
+export const GRIND_PROFILES = [
+  'Biji Utuh',
+  'Giling Kasar',
+  'Giling Medium',
+  'Giling Halus',
+] as const;
+export type GrindProfile = (typeof GRIND_PROFILES)[number];
+
+export const ORDER_STATUSES = [
+  'Menunggu Pembayaran',
+  'Baru',
+  'Diproses',
+  'Siap Diambil',
+  'Dikirim',
+  'Selesai',
+  'Dibatalkan',
+  'Kedaluwarsa',
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const PAYMENT_STATUSES = [
+  'unpaid',
+  'paid',
+  'expired',
+  'failed',
+  'refunded',
+] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const MEMBER_STATUSES = [
+  'none',
+  'pending',
+  'active',
+  'suspended',
+] as const;
+export type MemberStatus = (typeof MEMBER_STATUSES)[number];
+
+export const USER_ROLES = ['customer', 'admin', 'owner'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const SHIPPING_METHODS = [
+  'self_pickup',
+  'in_house',
+  'expedition',
+] as const;
+export type ShippingMethod = (typeof SHIPPING_METHODS)[number];
+
+export const PAYMENT_MODES = ['online', 'cod_pickup'] as const;
+export type PaymentMode = (typeof PAYMENT_MODES)[number];
+
+export const STOCK_ADJUST_REASONS = [
+  'order_reserve',
+  'order_cancel_restock',
+  'order_expired_restock',
+  'admin_adjust',
+  'initial_stock',
+] as const;
+export type StockAdjustReason = (typeof STOCK_ADJUST_REASONS)[number];
+
+export const NOTIFICATION_CHANNELS = ['whatsapp', 'email'] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
+export const NOTIFICATION_STATUSES = [
+  'queued',
+  'sent',
+  'mock_preview',
+  'failed',
+] as const;
+export type NotificationStatus = (typeof NOTIFICATION_STATUSES)[number];
+
+export interface CategoryDto {
+  id: string;
+  name: string;
+  defaultImageUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface RoastLevelDto {
+  id: string;
+  name: string;
+  defaultImageUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface ProductVariantDto {
+  id: string;
+  productId: string;
+  sku: string;
+  sizeGrams: number;
+  weightGrams: number;
+  priceRegular: number;
+  priceMember: number;
+  stock: number;
+  isActive: boolean;
+  version: number;
+}
+
+export interface ProductDto {
+  id: string;
+  categoryId: string | null;
+  roastId: string | null;
+  name: string;
+  description: string;
+  tastingNotes: string;
+  imageUrl: string;
+  isActive: boolean;
+  version: number;
+  variants: ProductVariantDto[];
+}
+
+export interface StoreStatusDto {
+  is_open: boolean;
+  closed_message: string;
+}
+
+export interface ShippingConfigDto {
+  origin_city: string;
+  methods: {
+    self_pickup: {
+      enabled: boolean;
+      label: string;
+      flat_fee: number;
+      address?: string;
+    };
+    in_house: {
+      enabled: boolean;
+      label: string;
+      flat_fee: number;
+      areas: string[];
+    };
+    expedition: {
+      enabled: boolean;
+      label: string;
+      base_per_kg: number;
+      area_rates_per_kg: Record<string, number>;
+    };
+  };
+}
+
+export interface PaymentConfigDto {
+  allow_cod_pickup: boolean;
+  payment_expiry_minutes: number;
+}
+
+export interface CatalogResponse {
+  categories: CategoryDto[];
+  roastLevels: RoastLevelDto[];
+  products: ProductDto[];
+  storeStatus: StoreStatusDto;
+  paymentConfig?: PaymentConfigDto;
+  isMemberActive?: boolean;
+}
+
+export interface CartItemInput {
+  variantId: string;
+  grindProfile: GrindProfile;
+  qty: number;
+}
+
+export interface ShippingQuoteInput {
+  items: Array<{ variantId: string; qty: number }>;
+  shippingMethod: ShippingMethod;
+  shippingAreaCode?: string;
+}
+
+export interface ShippingQuoteResult {
+  shippingMethod: ShippingMethod;
+  shippingCost: number;
+  totalWeightGrams: number;
+  billableKg: number;
+  label: string;
+  estimatedNote?: string;
+}
+
+export interface CheckoutInput {
+  customerName: string;
+  customerWa: string;
+  shippingMethod: ShippingMethod;
+  shippingAddress: string;
+  shippingAreaCode?: string;
+  paymentMode: PaymentMode;
+  note?: string;
+  turnstileToken?: string;
+  items: CartItemInput[];
+}
+
+export interface OrderItemDetail {
+  id: string;
+  productId: string;
+  variantId: string;
+  productNameSnapshot: string;
+  sizeGramsSnapshot: number;
+  grindProfile: GrindProfile;
+  qty: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface OrderStatusLogDto {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  note: string;
+  createdAt: string;
+}
+
+export interface OrderDetail {
+  id: string;
+  userId: string | null;
+  customerName: string;
+  customerWa: string;
+  shippingMethod: ShippingMethod;
+  shippingAddress: string;
+  shippingAreaCode: string | null;
+  courierName: string | null;
+  trackingNumber: string | null;
+  isMemberPricing: boolean;
+  subtotal: number;
+  shippingCost: number;
+  discountTotal: number;
+  grandTotal: number;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentProvider: string | null;
+  paymentRef: string | null;
+  paymentUrl: string | null;
+  expiresAt: string | null;
+  paidAt: string | null;
+  note: string;
+  cancelReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: OrderItemDetail[];
+  statusLogs?: OrderStatusLogDto[];
+  canSimulate?: boolean;
+}
+
+export interface UserProfileDto {
+  id: string;
+  email: string;
+  fullName: string;
+  phoneWa: string | null;
+  role: UserRole;
+  memberStatus: MemberStatus;
+  memberTier: string;
+  businessName: string | null;
+  emailConfirmed?: boolean;
+}
+
+export interface StockMovementDto {
+  id: string;
+  variantId: string;
+  sku?: string;
+  productName?: string;
+  sizeGrams?: number;
+  orderId: string | null;
+  delta: number;
+  balanceAfter: number;
+  reason: StockAdjustReason;
+  note: string;
+  actorId: string | null;
+  createdAt: string;
+}
+
+export interface NotificationLogDto {
+  id: string;
+  orderId: string | null;
+  channel: NotificationChannel;
+  driver: string;
+  recipient: string;
+  templateKey: string;
+  messageBody: string;
+  status: NotificationStatus;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
