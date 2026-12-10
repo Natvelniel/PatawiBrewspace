@@ -261,7 +261,46 @@ export interface StockMovementDto {
   reason: StockAdjustReason;
   note: string;
   actorId: string | null;
+  actorEmail?: string | null;
   createdAt: string;
+}
+
+export interface LowStockVariantDto {
+  id: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  sizeGrams: number;
+  stock: number;
+}
+
+export interface AdminOverviewDto {
+  pendingOrdersCount: number;
+  processingOrdersCount: number;
+  pendingMembersCount: number;
+  lowStockVariants: LowStockVariantDto[];
+  todayOrderCount: number;
+  todayPaidRevenue: number;
+  storeStatus: StoreStatusDto;
+}
+
+export interface AdminMemberDto extends UserProfileDto {
+  approvedBy: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminProductsResponse {
+  products: ProductDto[];
+  categories: CategoryDto[];
+  roastLevels: RoastLevelDto[];
+}
+
+export interface AdminSettingsResponse {
+  storeStatus: StoreStatusDto;
+  paymentConfig: PaymentConfigDto;
+  shippingConfig: ShippingConfigDto | null;
 }
 
 export interface NotificationLogDto {

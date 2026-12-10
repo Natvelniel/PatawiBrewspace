@@ -169,7 +169,7 @@ export interface OrderItemRow {
   line_total: number;
 }
 
-interface OrderStatusLogRow {
+export interface OrderStatusLogRow {
   id: string;
   from_status: OrderStatus | null;
   to_status: OrderStatus;
@@ -236,7 +236,7 @@ export function mapOrderItemRow(row: OrderItemRow): OrderItemDetail {
   };
 }
 
-function mapStatusLogRow(row: OrderStatusLogRow): OrderStatusLogDto {
+export function mapStatusLogRow(row: OrderStatusLogRow): OrderStatusLogDto {
   return {
     id: row.id,
     fromStatus: row.from_status,

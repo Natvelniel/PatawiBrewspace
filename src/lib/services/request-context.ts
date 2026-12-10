@@ -1,4 +1,73 @@
 import { createServerClient } from '@supabase/ssr';
+import { NextResponse } from 'next/server';
+import type { z } from 'zod';
+
+const KNOWN_HTTP_ERROR_NAMES = new Set([
+  'AuthError',
+  'OrderStateError',
+  'InvalidTransitionError',
+  'MemberServiceError',
+  'InventoryError',
+  'AdminOrderError',
+  'ServiceHttpError',
+]);
+
+export class ServiceHttpError extends Error {
+  readonly statusCode: number;
+  readonly issues?: z.ZodIssue[];
+
+  constructor(statusCode: number, message: string, issues?: z.ZodIssue[]) {
+    super(message);
+    this.name = 'ServiceHttpError';
+    this.statusCode = statusCode;
+    this.issues = issues;
+  }
+}
+
+export function jsonNoStore<T>(data: T, status = 200): NextResponse {
+  return NextResponse.json(data, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+
+export function adminErrorResponse(
+  err: unknown,
+  logLabel: string,
+  fallbackMessage: string,
+): NextResponse {
+  if (
+    err instanceof Error &&
+    KNOWN_HTTP_ERROR_NAMES.has(err.name) &&
+    'statusCode' in err &&
+    typeof (err as { statusCode?: unknown }).statusCode === 'number'
+  ) {
+    const httpErr = err as Error & {
+      statusCode: number;
+      issues?: z.ZodIssue[];
+    };
+    return jsonNoStore(
+      {
+        error: httpErr.message,
+        ...(httpErr.issues ? { issues: httpErr.issues } : {}),
+      },
+      httpErr.statusCode,
+    );
+  }
+  console.error(`${logLabel} failed`, err);
+  return jsonNoStore({ error: fallbackMessage }, 500);
+}
+
+export function escapeLikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, '\\$&');
+}
+
+export function toIsoString(
+  val: string | Date | null | undefined,
+): string | null {
+  if (val === null || val === undefined) return null;
+  return val instanceof Date ? val.toISOString() : String(val);
+}
 
 export interface AuthActor {
   userId: string;

@@ -53,7 +53,7 @@ type OrderPageRow = OrderRow & {
   cursor_created_at?: string | null;
 };
 
-function isStrictIsoTimestamptz(value: string): boolean {
+export function isStrictIsoTimestamptz(value: string): boolean {
   if (!ISO_TIMESTAMPTZ_REGEX.test(value) || !Number.isFinite(Date.parse(value))) {
     return false;
   }
@@ -110,26 +110,33 @@ export function decodeKeysetCursor(raw: string): KeysetCursorPayload {
 export const encodeOrdersCursor = encodeKeysetCursor;
 export const decodeOrdersCursor = decodeKeysetCursor;
 
-function parseOrdersLimit(rawLimit: string | null): number {
+export function parseKeysetLimit(
+  rawLimit: string | null,
+  defaultLimit = DEFAULT_ORDERS_LIMIT,
+  maxLimit = MAX_ORDERS_LIMIT,
+): number {
   if (rawLimit === null || rawLimit.trim() === '') {
-    return DEFAULT_ORDERS_LIMIT;
+    return defaultLimit;
   }
   const trimmed = rawLimit.trim();
   if (!/^\d+$/.test(trimmed)) {
     throw new MemberServiceError(
       400,
-      'Parameter limit harus berupa bilangan bulat 1-50.',
+      `Parameter limit harus berupa bilangan bulat 1-${maxLimit}.`,
     );
   }
   const value = Number(trimmed);
-  if (
-    !Number.isInteger(value) ||
-    value < 1 ||
-    value > MAX_ORDERS_LIMIT
-  ) {
-    throw new MemberServiceError(400, 'Parameter limit harus antara 1 hingga 50.');
+  if (!Number.isInteger(value) || value < 1 || value > maxLimit) {
+    throw new MemberServiceError(
+      400,
+      `Parameter limit harus antara 1 hingga ${maxLimit}.`,
+    );
   }
   return value;
+}
+
+function parseOrdersLimit(rawLimit: string | null): number {
+  return parseKeysetLimit(rawLimit, DEFAULT_ORDERS_LIMIT, MAX_ORDERS_LIMIT);
 }
 
 /**

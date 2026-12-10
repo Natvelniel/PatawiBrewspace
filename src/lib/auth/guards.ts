@@ -100,3 +100,25 @@ export async function requireAdmin(
   }
   return profile;
 }
+
+export interface AdminActorDeps extends AuthGuardDeps {
+  actor?: UserProfileDto;
+  requireAdminFn?: (
+    request?: Request,
+    deps?: AuthGuardDeps,
+  ) => Promise<UserProfileDto>;
+  request?: Request;
+}
+
+export async function resolveAdminActor(
+  deps?: AdminActorDeps,
+): Promise<UserProfileDto> {
+  if (deps?.actor) {
+    return deps.actor;
+  }
+  const guardFn = deps?.requireAdminFn ?? requireAdmin;
+  return guardFn(deps?.request, {
+    sql: deps?.sql,
+    resolveActor: deps?.resolveActor,
+  });
+}

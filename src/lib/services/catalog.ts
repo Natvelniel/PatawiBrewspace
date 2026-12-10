@@ -14,7 +14,7 @@ import type {
   StoreStatusDto,
 } from '@/lib/types/domain';
 
-interface CategoryRow {
+export interface CategoryRow {
   id: string;
   name: string;
   default_image_url: string | null;
@@ -22,7 +22,7 @@ interface CategoryRow {
   is_active: boolean;
 }
 
-interface RoastLevelRow {
+export interface RoastLevelRow {
   id: string;
   name: string;
   default_image_url: string | null;
@@ -30,7 +30,7 @@ interface RoastLevelRow {
   is_active: boolean;
 }
 
-interface ProductRow {
+export interface ProductRow {
   id: string;
   category_id: string | null;
   roast_id: string | null;
@@ -42,7 +42,7 @@ interface ProductRow {
   version: number;
 }
 
-interface ProductVariantRow {
+export interface ProductVariantRow {
   id: string;
   product_id: string;
   sku: string;
@@ -53,6 +53,59 @@ interface ProductVariantRow {
   stock: number;
   is_active: boolean;
   version: number;
+}
+
+export function mapCategoryRow(c: CategoryRow): CategoryDto {
+  return {
+    id: c.id,
+    name: c.name,
+    defaultImageUrl: c.default_image_url,
+    sortOrder: Number(c.sort_order),
+    isActive: Boolean(c.is_active),
+  };
+}
+
+export function mapRoastLevelRow(r: RoastLevelRow): RoastLevelDto {
+  return {
+    id: r.id,
+    name: r.name,
+    defaultImageUrl: r.default_image_url,
+    sortOrder: Number(r.sort_order),
+    isActive: Boolean(r.is_active),
+  };
+}
+
+export function mapProductVariantRow(v: ProductVariantRow): ProductVariantDto {
+  return {
+    id: v.id,
+    productId: v.product_id,
+    sku: v.sku,
+    sizeGrams: Number(v.size_grams),
+    weightGrams: Number(v.weight_grams),
+    priceRegular: Number(v.price_regular),
+    priceMember: Number(v.price_member),
+    stock: Number(v.stock),
+    isActive: Boolean(v.is_active),
+    version: Number(v.version),
+  };
+}
+
+export function mapProductRow(
+  p: ProductRow,
+  variants: ProductVariantDto[],
+): ProductDto {
+  return {
+    id: p.id,
+    categoryId: p.category_id,
+    roastId: p.roast_id,
+    name: p.name,
+    description: p.description,
+    tastingNotes: p.tasting_notes,
+    imageUrl: p.image_url,
+    isActive: Boolean(p.is_active),
+    version: Number(p.version),
+    variants,
+  };
 }
 
 interface StoreSettingRow {
@@ -171,49 +224,15 @@ export async function getPublicCatalog(
   const variantsByProduct = new Map<string, ProductVariantDto[]>();
   for (const v of variantRows) {
     const list = variantsByProduct.get(v.product_id) ?? [];
-    list.push({
-      id: v.id,
-      productId: v.product_id,
-      sku: v.sku,
-      sizeGrams: Number(v.size_grams),
-      weightGrams: Number(v.weight_grams),
-      priceRegular: Number(v.price_regular),
-      priceMember: Number(v.price_member),
-      stock: Number(v.stock),
-      isActive: Boolean(v.is_active),
-      version: Number(v.version),
-    });
+    list.push(mapProductVariantRow(v));
     variantsByProduct.set(v.product_id, list);
   }
 
-  const categories: CategoryDto[] = categoryRows.map((c) => ({
-    id: c.id,
-    name: c.name,
-    defaultImageUrl: c.default_image_url,
-    sortOrder: Number(c.sort_order),
-    isActive: Boolean(c.is_active),
-  }));
-
-  const roastLevels: RoastLevelDto[] = roastRows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    defaultImageUrl: r.default_image_url,
-    sortOrder: Number(r.sort_order),
-    isActive: Boolean(r.is_active),
-  }));
-
-  const products: ProductDto[] = productRows.map((p) => ({
-    id: p.id,
-    categoryId: p.category_id,
-    roastId: p.roast_id,
-    name: p.name,
-    description: p.description,
-    tastingNotes: p.tasting_notes,
-    imageUrl: p.image_url,
-    isActive: Boolean(p.is_active),
-    version: Number(p.version),
-    variants: variantsByProduct.get(p.id) ?? [],
-  }));
+  const categories: CategoryDto[] = categoryRows.map(mapCategoryRow);
+  const roastLevels: RoastLevelDto[] = roastRows.map(mapRoastLevelRow);
+  const products: ProductDto[] = productRows.map((p) =>
+    mapProductRow(p, variantsByProduct.get(p.id) ?? []),
+  );
 
   const settingsMap = new Map(settingRows.map((row) => [row.key, row.value]));
   const storeStatus = resolveStoreStatusFailClosed(
