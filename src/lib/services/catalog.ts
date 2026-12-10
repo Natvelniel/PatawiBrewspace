@@ -1,0 +1,237 @@
+import type postgres from 'postgres';
+import { getSql } from '@/lib/db/client';
+import {
+  parseJsonSetting,
+  type AuthActor,
+} from '@/lib/services/request-context';
+import type {
+  CatalogResponse,
+  CategoryDto,
+  PaymentConfigDto,
+  ProductDto,
+  ProductVariantDto,
+  RoastLevelDto,
+  StoreStatusDto,
+} from '@/lib/types/domain';
+
+interface CategoryRow {
+  id: string;
+  name: string;
+  default_image_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+interface RoastLevelRow {
+  id: string;
+  name: string;
+  default_image_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+interface ProductRow {
+  id: string;
+  category_id: string | null;
+  roast_id: string | null;
+  name: string;
+  description: string;
+  tasting_notes: string;
+  image_url: string;
+  is_active: boolean;
+  version: number;
+}
+
+interface ProductVariantRow {
+  id: string;
+  product_id: string;
+  sku: string;
+  size_grams: number;
+  weight_grams: number;
+  price_regular: number;
+  price_member: number;
+  stock: number;
+  is_active: boolean;
+  version: number;
+}
+
+interface StoreSettingRow {
+  key: string;
+  value: unknown;
+}
+
+export interface CatalogDeps {
+  sql?: postgres.Sql;
+  actor?: AuthActor | null;
+}
+
+export const DEFAULT_CLOSED_MESSAGE =
+  'Roastery sedang tutup sementara. Pesanan akan dibuka kembali segera.';
+
+export function resolveStoreStatusFailClosed(raw: unknown): StoreStatusDto {
+  const parsed = parseJsonSetting<Partial<StoreStatusDto>>(raw);
+  if (!parsed || typeof parsed.is_open !== 'boolean') {
+    // Fail closed when store_status is absent or malformed.
+    return {
+      is_open: false,
+      closed_message: DEFAULT_CLOSED_MESSAGE,
+    };
+  }
+
+  return {
+    is_open: parsed.is_open,
+    closed_message:
+      typeof parsed.closed_message === 'string' &&
+      parsed.closed_message.trim().length > 0
+        ? parsed.closed_message.trim()
+        : DEFAULT_CLOSED_MESSAGE,
+  };
+}
+
+export function resolvePaymentConfig(raw: unknown): PaymentConfigDto {
+  const parsed = parseJsonSetting<Partial<PaymentConfigDto>>(raw);
+  return {
+    allow_cod_pickup: parsed?.allow_cod_pickup === true,
+    payment_expiry_minutes:
+      typeof parsed?.payment_expiry_minutes === 'number' &&
+      Number.isInteger(parsed.payment_expiry_minutes) &&
+      parsed.payment_expiry_minutes >= 5
+        ? parsed.payment_expiry_minutes
+        : 30,
+  };
+}
+
+export async function getPublicCatalog(
+  deps?: CatalogDeps,
+): Promise<CatalogResponse> {
+  const sql = deps?.sql ?? getSql();
+  const actor = deps?.actor ?? null;
+
+  const [
+    categoryRows,
+    roastRows,
+    productRows,
+    variantRows,
+    settingRows,
+    memberRows,
+  ] = await Promise.all([
+    sql<CategoryRow[]>`
+      SELECT id, name, default_image_url, sort_order, is_active
+      FROM public.categories
+      WHERE is_active = true
+      ORDER BY sort_order ASC, name ASC
+    `,
+    sql<RoastLevelRow[]>`
+      SELECT id, name, default_image_url, sort_order, is_active
+      FROM public.roast_levels
+      WHERE is_active = true
+      ORDER BY sort_order ASC, name ASC
+    `,
+    sql<ProductRow[]>`
+      SELECT id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version
+      FROM public.products
+      WHERE is_active = true
+        AND deleted_at IS NULL
+      ORDER BY name ASC
+    `,
+    sql<ProductVariantRow[]>`
+      SELECT
+        pv.id,
+        pv.product_id,
+        pv.sku,
+        pv.size_grams,
+        pv.weight_grams,
+        pv.price_regular,
+        pv.price_member,
+        pv.stock,
+        pv.is_active,
+        pv.version
+      FROM public.product_variants pv
+      INNER JOIN public.products p ON p.id = pv.product_id
+      WHERE pv.is_active = true
+        AND p.is_active = true
+        AND p.deleted_at IS NULL
+      ORDER BY pv.size_grams ASC, pv.sku ASC
+    `,
+    sql<StoreSettingRow[]>`
+      SELECT key, value
+      FROM public.store_settings
+      WHERE key IN ('store_status', 'payment_config')
+    `,
+    actor?.userId && actor.emailConfirmed
+      ? sql<{ member_status: string }[]>`
+          SELECT member_status
+          FROM public.user_profiles
+          WHERE id = ${actor.userId}::uuid
+          LIMIT 1
+        `
+      : Promise.resolve([]),
+  ]);
+
+  const variantsByProduct = new Map<string, ProductVariantDto[]>();
+  for (const v of variantRows) {
+    const list = variantsByProduct.get(v.product_id) ?? [];
+    list.push({
+      id: v.id,
+      productId: v.product_id,
+      sku: v.sku,
+      sizeGrams: Number(v.size_grams),
+      weightGrams: Number(v.weight_grams),
+      priceRegular: Number(v.price_regular),
+      priceMember: Number(v.price_member),
+      stock: Number(v.stock),
+      isActive: Boolean(v.is_active),
+      version: Number(v.version),
+    });
+    variantsByProduct.set(v.product_id, list);
+  }
+
+  const categories: CategoryDto[] = categoryRows.map((c) => ({
+    id: c.id,
+    name: c.name,
+    defaultImageUrl: c.default_image_url,
+    sortOrder: Number(c.sort_order),
+    isActive: Boolean(c.is_active),
+  }));
+
+  const roastLevels: RoastLevelDto[] = roastRows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    defaultImageUrl: r.default_image_url,
+    sortOrder: Number(r.sort_order),
+    isActive: Boolean(r.is_active),
+  }));
+
+  const products: ProductDto[] = productRows.map((p) => ({
+    id: p.id,
+    categoryId: p.category_id,
+    roastId: p.roast_id,
+    name: p.name,
+    description: p.description,
+    tastingNotes: p.tasting_notes,
+    imageUrl: p.image_url,
+    isActive: Boolean(p.is_active),
+    version: Number(p.version),
+    variants: variantsByProduct.get(p.id) ?? [],
+  }));
+
+  const settingsMap = new Map(settingRows.map((row) => [row.key, row.value]));
+  const storeStatus = resolveStoreStatusFailClosed(
+    settingsMap.get('store_status'),
+  );
+  const paymentConfig = resolvePaymentConfig(settingsMap.get('payment_config'));
+  const isMemberActive = Boolean(
+    actor?.userId &&
+      actor.emailConfirmed &&
+      memberRows[0]?.member_status === 'active',
+  );
+
+  return {
+    categories,
+    roastLevels,
+    products,
+    storeStatus,
+    paymentConfig,
+    isMemberActive,
+  };
+}

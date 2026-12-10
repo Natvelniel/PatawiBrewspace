@@ -1,0 +1,199 @@
+import type postgres from 'postgres';
+import { getSql } from '@/lib/db/client';
+import { parseJsonSetting } from '@/lib/services/request-context';
+import type {
+  ShippingConfigDto,
+  ShippingMethod,
+  ShippingQuoteInput,
+  ShippingQuoteResult,
+} from '@/lib/types/domain';
+import { shippingQuoteInputSchema } from '@/lib/validators/checkout';
+
+export class ShippingError extends Error {
+  constructor(
+    readonly statusCode: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ShippingError';
+  }
+}
+
+interface VariantWeightRow {
+  id: string;
+  weight_grams: number;
+  is_active: boolean;
+  product_is_active: boolean;
+  product_deleted_at: string | null;
+}
+
+export interface ShippingDeps {
+  sql?: postgres.Sql;
+}
+
+export function computeShippingFromConfig(
+  rawConfig: unknown,
+  totalWeightGrams: number,
+  shippingMethod: ShippingMethod,
+  shippingAreaCode?: string,
+): ShippingQuoteResult {
+  const config = parseJsonSetting<ShippingConfigDto>(rawConfig);
+  if (!config?.methods) {
+    throw new ShippingError(503, 'Konfigurasi pengiriman tidak tersedia.');
+  }
+
+  const billableKg = Math.max(1, Math.ceil(totalWeightGrams / 1000));
+  const areaKey = (shippingAreaCode ?? '').trim().toLowerCase();
+
+  if (shippingMethod === 'self_pickup') {
+    const methodCfg = config.methods.self_pickup;
+    if (!methodCfg?.enabled) {
+      throw new ShippingError(400, 'Metode Self Pick-up sedang tidak tersedia.');
+    }
+    return {
+      shippingMethod,
+      shippingCost: Math.max(0, Number(methodCfg.flat_fee ?? 0)),
+      totalWeightGrams,
+      billableKg,
+      label: methodCfg.label || 'Self Pick-up di Roastery',
+      estimatedNote: methodCfg.address
+        ? `Ambil langsung di ${methodCfg.address}`
+        : undefined,
+    };
+  }
+
+  if (shippingMethod === 'in_house') {
+    const methodCfg = config.methods.in_house;
+    if (!methodCfg?.enabled) {
+      throw new ShippingError(
+        400,
+        'Metode Kurir In-House sedang tidak tersedia.',
+      );
+    }
+
+    const allowedAreas = Array.isArray(methodCfg.areas)
+      ? methodCfg.areas.map((a) => a.trim().toLowerCase()).filter(Boolean)
+      : [];
+
+    if (areaKey && allowedAreas.length > 0 && !allowedAreas.includes(areaKey)) {
+      throw new ShippingError(
+        400,
+        'Area tidak terjangkau Kurir In-House. Pilih Ekspedisi atau Self Pick-up.',
+      );
+    }
+
+    return {
+      shippingMethod,
+      shippingCost: Math.max(0, Number(methodCfg.flat_fee ?? 0)),
+      totalWeightGrams,
+      billableKg,
+      label: methodCfg.label || 'Kurir In-House Purwokerto',
+      estimatedNote:
+        allowedAreas.length > 0
+          ? `Area terjangkau: ${methodCfg.areas.join(', ')}`
+          : undefined,
+    };
+  }
+
+  const methodCfg = config.methods.expedition;
+  if (!methodCfg?.enabled) {
+    throw new ShippingError(400, 'Metode Ekspedisi sedang tidak tersedia.');
+  }
+
+  const areaRates = methodCfg.area_rates_per_kg ?? {};
+  const matchedEntry = areaKey
+    ? Object.entries(areaRates).find(
+        ([key]) => key.trim().toLowerCase() === areaKey,
+      )
+    : undefined;
+  const matchedRate = matchedEntry?.[1];
+  const ratePerKg =
+    typeof matchedRate === 'number' && Number.isFinite(matchedRate) && matchedRate >= 0
+      ? matchedRate
+      : Number(methodCfg.base_per_kg ?? 0);
+
+  if (!Number.isFinite(ratePerKg) || ratePerKg < 0) {
+    throw new ShippingError(503, 'Tarif ongkos kirim ekspedisi tidak valid.');
+  }
+
+  return {
+    shippingMethod,
+    shippingCost: billableKg * ratePerKg,
+    totalWeightGrams,
+    billableKg,
+    label: methodCfg.label || 'Ekspedisi',
+    estimatedNote:
+      areaKey && matchedRate !== undefined
+        ? `Tarif area ${areaKey}: ${billableKg} kg x Rp ${ratePerKg.toLocaleString('id-ID')}`
+        : `Estimasi tarif dasar: ${billableKg} kg x Rp ${ratePerKg.toLocaleString('id-ID')}`,
+  };
+}
+
+export async function calculateShippingQuote(
+  input: ShippingQuoteInput,
+  deps?: ShippingDeps,
+): Promise<ShippingQuoteResult> {
+  const parsed = shippingQuoteInputSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ShippingError(
+      400,
+      parsed.error.issues[0]?.message ?? 'Input ongkos kirim tidak valid.',
+    );
+  }
+
+  const sql = deps?.sql ?? getSql();
+  const qtyByVariant = new Map<string, number>();
+  for (const item of parsed.data.items) {
+    qtyByVariant.set(
+      item.variantId,
+      (qtyByVariant.get(item.variantId) ?? 0) + item.qty,
+    );
+  }
+  const uniqueVariantIds = Array.from(qtyByVariant.keys()).sort();
+
+  const [variantRows, settingRows] = await Promise.all([
+    sql<VariantWeightRow[]>`
+      SELECT
+        pv.id,
+        pv.weight_grams,
+        pv.is_active,
+        p.is_active AS product_is_active,
+        p.deleted_at AS product_deleted_at
+      FROM public.product_variants pv
+      INNER JOIN public.products p ON p.id = pv.product_id
+      WHERE pv.id = ANY(${sql.array(uniqueVariantIds)}::uuid[])
+    `,
+    sql<{ value: unknown }[]>`
+      SELECT value
+      FROM public.store_settings
+      WHERE key = 'shipping_config'
+      LIMIT 1
+    `,
+  ]);
+
+  const variantMap = new Map(variantRows.map((v) => [v.id, v]));
+  let totalWeightGrams = 0;
+
+  for (const [variantId, qty] of qtyByVariant.entries()) {
+    const variant = variantMap.get(variantId);
+    if (
+      !variant ||
+      !variant.is_active ||
+      !variant.product_is_active ||
+      variant.product_deleted_at !== null
+    ) {
+      throw new ShippingError(
+        400,
+        'Sebagian varian produk tidak ditemukan atau tidak aktif.',
+      );
+    }
+    totalWeightGrams += Number(variant.weight_grams) * qty;
+  }
+
+  return computeShippingFromConfig(
+    settingRows[0]?.value,
+    totalWeightGrams,
+    parsed.data.shippingMethod,
+    parsed.data.shippingAreaCode,
+  );
+}
