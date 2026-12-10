@@ -1210,6 +1210,33 @@ describe('Catalog, Shipping Quote & Atomic Checkout Integration', () => {
     expect(
       sim.state.variants.find((v) => v.id === VARIANT_FIJNE_200)!.stock,
     ).toBe(4);
+
+    // Concurrent double-tap on last unit in stock (stock = 1) replays winning order instead of throwing 409.
+    sim.state.variants.find((v) => v.id === VARIANT_FIJNE_200)!.stock = 1;
+    const [lastUnitA, lastUnitB] = await Promise.all([
+      placeOrderAtomic(makeBaseCheckoutInput(), null, {
+        idempotencyKey: 'idem-last-unit-race',
+        sql: sim.sql,
+        paymentAdapter,
+        rateLimiter: allowAllRateLimiter,
+        turnstileVerifier: passTurnstile,
+      }),
+      placeOrderAtomic(makeBaseCheckoutInput(), null, {
+        idempotencyKey: 'idem-last-unit-race',
+        sql: sim.sql,
+        paymentAdapter,
+        rateLimiter: allowAllRateLimiter,
+        turnstileVerifier: passTurnstile,
+      }),
+    ]);
+    expect(lastUnitA.orderId).toBe(lastUnitB.orderId);
+    expect([lastUnitA.replayed, lastUnitB.replayed].sort()).toEqual([
+      false,
+      true,
+    ]);
+    expect(
+      sim.state.variants.find((v) => v.id === VARIANT_FIJNE_200)!.stock,
+    ).toBe(0);
   });
 
   it('serves active-only catalog and calculates shipping quotes across self_pickup, in_house, and expedition', async () => {
@@ -1498,6 +1525,126 @@ describe('Catalog, Shipping Quote & Atomic Checkout Integration', () => {
       }),
     );
     expect(badJsonRes.status).toBe(400);
+  });
+
+  it('rejects guest-to-authenticated Idempotency-Key replay, checks idempotency before Turnstile, and catches rate-limiter errors in route handlers', async () => {
+    const paymentAdapter = makeFakePaymentAdapter();
+
+    // Single-use Turnstile token: succeeds once, rejects if invoked a second time.
+    let turnstileUses = 0;
+    const singleUseTurnstile = async (): Promise<TurnstileVerificationResult> => {
+      turnstileUses += 1;
+      if (turnstileUses === 1) {
+        return { success: true, bypassed: false };
+      }
+      return {
+        success: false,
+        bypassed: false,
+        errorCodes: ['timeout-or-duplicate'],
+      };
+    };
+
+    const guestFirst = await placeOrderAtomic(
+      makeBaseCheckoutInput({ turnstileToken: 'single-use-tok' }),
+      null,
+      {
+        idempotencyKey: 'idem-guest-turnstile-1',
+        sql: sim.sql,
+        paymentAdapter,
+        rateLimiter: allowAllRateLimiter,
+        turnstileVerifier: singleUseTurnstile,
+      },
+    );
+    expect(guestFirst.replayed).toBe(false);
+    expect(turnstileUses).toBe(1);
+
+    // Legitimate retry with same Idempotency-Key must replay without failing single-use Turnstile.
+    const guestRetry = await placeOrderAtomic(
+      makeBaseCheckoutInput({ turnstileToken: 'single-use-tok' }),
+      null,
+      {
+        idempotencyKey: 'idem-guest-turnstile-1',
+        sql: sim.sql,
+        paymentAdapter,
+        rateLimiter: allowAllRateLimiter,
+        turnstileVerifier: singleUseTurnstile,
+      },
+    );
+    expect(guestRetry.orderId).toBe(guestFirst.orderId);
+    expect(guestRetry.replayed).toBe(true);
+    expect(turnstileUses).toBe(1);
+
+    // Authenticated actor cannot replay a guest Idempotency-Key (409).
+    await expect(
+      placeOrderAtomic(
+        makeBaseCheckoutInput(),
+        { userId: USER_ACTIVE, emailConfirmed: true },
+        {
+          idempotencyKey: 'idem-guest-turnstile-1',
+          sql: sim.sql,
+          paymentAdapter,
+          rateLimiter: allowAllRateLimiter,
+          turnstileVerifier: passTurnstile,
+        },
+      ),
+    ).rejects.toMatchObject({ statusCode: 409 });
+
+    // Authenticated order cannot be replayed by guest (409).
+    await placeOrderAtomic(
+      makeBaseCheckoutInput(),
+      { userId: USER_ACTIVE, emailConfirmed: true },
+      {
+        idempotencyKey: 'idem-auth-owned-1',
+        sql: sim.sql,
+        paymentAdapter,
+        rateLimiter: allowAllRateLimiter,
+        turnstileVerifier: passTurnstile,
+      },
+    );
+    await expect(
+      placeOrderAtomic(makeBaseCheckoutInput(), null, {
+        idempotencyKey: 'idem-auth-owned-1',
+        sql: sim.sql,
+        paymentAdapter,
+        rateLimiter: allowAllRateLimiter,
+        turnstileVerifier: passTurnstile,
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+
+    // Upstash rate limiter network failures inside route handlers return 500 JSON cleanly.
+    process.env.RATE_LIMIT_DRIVER = 'upstash';
+    process.env.UPSTASH_REDIS_REST_URL = 'https://upstash.example.com';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'upstash-test-token';
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('Upstash unreachable'));
+    try {
+      const ordersRes = await postOrdersRoute(
+        new Request('http://localhost/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': 'idem-upstash-err-1',
+          },
+          body: JSON.stringify(makeBaseCheckoutInput()),
+        }),
+      );
+      expect(ordersRes.status).toBe(500);
+
+      const quoteRes = await postShippingQuoteRoute(
+        new Request('http://localhost/api/shipping/quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: [{ variantId: VARIANT_FIJNE_200, qty: 1 }],
+            shippingMethod: 'self_pickup',
+          }),
+        }),
+      );
+      expect(quoteRes.status).toBe(500);
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
 

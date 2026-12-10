@@ -216,10 +216,7 @@ async function fetchExistingOrderByIdempotencyKey(
     return null;
   }
 
-  if (
-    existing.user_id !== null &&
-    existing.user_id !== (actor?.userId ?? null)
-  ) {
+  if ((existing.user_id ?? null) !== (actor?.userId ?? null)) {
     throw new CheckoutError(409, 'Idempotency-Key sudah digunakan.');
   }
 
@@ -286,14 +283,9 @@ export async function placeOrderAtomic(
     }
   }
 
-  const verifier = deps?.turnstileVerifier ?? verifyTurnstileToken;
-  const turnstile = await verifier(data.turnstileToken, deps?.remoteIp);
-  if (!turnstile.success) {
-    throw new CheckoutError(400, 'Verifikasi keamanan Turnstile gagal.');
-  }
-
   const sql = deps?.sql ?? getSql();
 
+  // Check idempotency before Turnstile because Turnstile tokens are single-use across retries.
   const existingBeforeTx = await fetchExistingOrderByIdempotencyKey(
     sql,
     idempotencyKey,
@@ -301,6 +293,12 @@ export async function placeOrderAtomic(
   );
   if (existingBeforeTx) {
     return existingBeforeTx;
+  }
+
+  const verifier = deps?.turnstileVerifier ?? verifyTurnstileToken;
+  const turnstile = await verifier(data.turnstileToken, deps?.remoteIp);
+  if (!turnstile.success) {
+    throw new CheckoutError(400, 'Verifikasi keamanan Turnstile gagal.');
   }
 
   const paymentAdapter =
@@ -624,7 +622,10 @@ export async function placeOrderAtomic(
       };
     });
   } catch (err) {
-    if (isUniqueViolation(err)) {
+    if (
+      isUniqueViolation(err) ||
+      (err instanceof CheckoutError && err.statusCode === 409)
+    ) {
       const concurrentExisting = await fetchExistingOrderByIdempotencyKey(
         sql,
         idempotencyKey,
