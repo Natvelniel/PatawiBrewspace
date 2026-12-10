@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-label="Placeholder foto produk Mazzel Blend">
+  <rect width="400" height="400" fill="#F5EDE4" />
+  <rect x="16" y="16" width="368" height="368" rx="16" fill="#FFFDF9" stroke="#E2D5C8" stroke-width="2" />
+  <rect x="115" y="68" width="170" height="214" rx="14" fill="#3E2723" />
+  <path d="M115 106 H285 V120 H115 Z" fill="#D99B52" />
+  <rect x="132" y="138" width="136" height="104" rx="8" fill="#F5EDE4" />
+  <ellipse cx="189" cy="170" rx="15" ry="10" transform="rotate(-24 189 170)" fill="#3E2723" />
+  <ellipse cx="211" cy="170" rx="15" ry="10" transform="rotate(18 211 170)" fill="#D99B52" />
+  <text x="200" y="206" text-anchor="middle" font-family="Georgia, serif" font-size="17" font-weight="700" fill="#3E2723">MAZZEL</text>
+  <text x="200" y="226" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.2" fill="#5D4037">HOUSE BLEND</text>
+  <text x="200" y="264" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.2" fill="#D99B52">DARK ROAST</text>
+  <rect x="128" y="308" width="144" height="32" rx="6" fill="#F5EDE4" stroke="#3E2723" stroke-width="1.5" />
+  <text x="200" y="329" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#3E2723">[FOTO PRODUK]</text>
+</svg>
