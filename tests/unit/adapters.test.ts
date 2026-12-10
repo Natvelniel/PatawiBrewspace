@@ -339,6 +339,31 @@ describe('additional adapter drivers', () => {
     expect(upstashFetch).toHaveBeenCalledTimes(1);
   });
 
+  it('rejects Xendit createPayment when XENDIT_SECRET_KEY is unset even if MIDTRANS_SERVER_KEY is set', async () => {
+    const prevXendit = process.env.XENDIT_SECRET_KEY;
+    delete process.env.XENDIT_SECRET_KEY;
+    try {
+      const adapter = getPaymentAdapter({
+        ...PROD_ENV,
+        PAYMENT_DRIVER: 'xendit',
+        MIDTRANS_SERVER_KEY: 'midtrans-key-present',
+      });
+      await expect(
+        adapter.createPayment({
+          orderId: 'PTW-20261210-000005',
+          amount: 100000,
+          customerName: 'Dina',
+          customerWa: '6281234567890',
+          orderAccessToken: 'tok-xen',
+        }),
+      ).rejects.toThrow(/XENDIT_SECRET_KEY/);
+    } finally {
+      if (prevXendit !== undefined) {
+        process.env.XENDIT_SECRET_KEY = prevXendit;
+      }
+    }
+  });
+
   it('formats Bahasa Indonesia WhatsApp templates without em dashes', () => {
     const msg = formatOrderWhatsappMessage('order_shipped', {
       orderId: 'PTW-20261210-000004',

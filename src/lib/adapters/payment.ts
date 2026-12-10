@@ -365,7 +365,7 @@ class XenditPaymentAdapter implements PaymentAdapter {
   constructor(private readonly env: ServerEnv) {}
 
   async createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult> {
-    if (!this.env.MIDTRANS_SERVER_KEY && !process.env.XENDIT_SECRET_KEY) {
+    if (!process.env.XENDIT_SECRET_KEY) {
       throw new PaymentAdapterError(
         'XENDIT_SECRET_KEY is not configured for Xendit payment driver',
       );

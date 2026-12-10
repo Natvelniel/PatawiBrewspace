@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   GRIND_PROFILES,
   MEMBER_STATUSES,
@@ -82,7 +82,18 @@ describe('normalizeWhatsappNumber & whatsappNumberSchema', () => {
 });
 
 describe('safeImageUrlSchema', () => {
+  const originalSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  afterEach(() => {
+    if (originalSupabaseUrl === undefined) {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    } else {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = originalSupabaseUrl;
+    }
+  });
+
   it('accepts safe local /img paths and HTTPS Supabase Storage URLs', () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     expect(safeImageUrlSchema.safeParse('/img/fijne.svg').success).toBe(true);
     expect(safeImageUrlSchema.safeParse('/img/roast/mazzel_200.png').success).toBe(
       true,
@@ -92,6 +103,20 @@ describe('safeImageUrlSchema', () => {
         'https://abcdefproj.supabase.co/storage/v1/object/public/products/fijne.webp',
       ).success,
     ).toBe(true);
+  });
+
+  it('restricts Supabase Storage URLs to configured host when NEXT_PUBLIC_SUPABASE_URL is set', () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://patawi-own.supabase.co';
+    expect(
+      safeImageUrlSchema.safeParse(
+        'https://patawi-own.supabase.co/storage/v1/object/public/products/fijne.webp',
+      ).success,
+    ).toBe(true);
+    expect(
+      safeImageUrlSchema.safeParse(
+        'https://other-tenant.supabase.co/storage/v1/object/public/products/fijne.webp',
+      ).success,
+    ).toBe(false);
   });
 
   it('rejects traversal, javascript URIs, plain HTTP, and untrusted hosts', () => {

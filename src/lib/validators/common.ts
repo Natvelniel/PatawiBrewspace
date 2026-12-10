@@ -89,8 +89,9 @@ export function isSafeImageUrl(raw: string): boolean {
 
   const hostname = parsed.hostname.toLowerCase();
   const isAllowedHost =
-    SUPABASE_HOST_REGEX.test(hostname) ||
-    (configuredSupabaseHost !== null && hostname === configuredSupabaseHost);
+    configuredSupabaseHost !== null
+      ? hostname === configuredSupabaseHost
+      : SUPABASE_HOST_REGEX.test(hostname);
 
   return (
     isAllowedHost &&
