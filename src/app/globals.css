@@ -81,7 +81,8 @@
   select,
   input[type="checkbox"],
   input[type="radio"],
-  [role="button"] {
+  [role="button"],
+  [role="radio"] {
     cursor: pointer;
   }
 

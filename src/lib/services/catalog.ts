@@ -154,6 +154,19 @@ export function resolvePaymentConfig(raw: unknown): PaymentConfigDto {
   };
 }
 
+export async function getPublicStoreStatus(
+  deps?: Pick<CatalogDeps, 'sql'>,
+): Promise<StoreStatusDto> {
+  const sql = deps?.sql ?? getSql();
+  const rows = await sql<StoreSettingRow[]>`
+    SELECT key, value
+    FROM public.store_settings
+    WHERE key = 'store_status'
+    LIMIT 1
+  `;
+  return resolveStoreStatusFailClosed(rows[0]?.value);
+}
+
 export async function getPublicCatalog(
   deps?: CatalogDeps,
 ): Promise<CatalogResponse> {
