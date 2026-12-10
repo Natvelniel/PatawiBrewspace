@@ -63,7 +63,7 @@ export interface CartContextValue {
   updateQty: (key: string, nextQty: number) => CartActionResult;
   removeItem: (key: string) => void;
   clearCart: () => void;
-  syncCatalog: (products: ProductDto[]) => void;
+  syncCatalog: (products: ProductDto[], options?: { pruneMissing?: boolean }) => void;
 }
 
 interface StoredCartPayload {
@@ -386,72 +386,82 @@ export function CartProvider({ children }: { children: ReactNode }) {
     commitCartSnapshot(EMPTY_ITEMS);
   }, []);
 
-  const syncCatalog = useCallback((products: ProductDto[]) => {
-    const current = getCartSnapshot();
-    if (current.length === 0) return;
+  const syncCatalog = useCallback(
+    (products: ProductDto[], options?: { pruneMissing?: boolean }) => {
+      const pruneMissing = options?.pruneMissing ?? true;
+      const current = getCartSnapshot();
+      if (current.length === 0) return;
 
-    const variantIndex = new Map<
-      string,
-      { product: ProductDto; variant: ProductVariantDto }
-    >();
-    for (const product of products) {
-      for (const variant of product.variants) {
-        variantIndex.set(variant.id, { product, variant });
-      }
-    }
-
-    const usedByVariant = new Map<string, number>();
-    let changed = false;
-    const synced: CartItem[] = [];
-
-    for (const item of current) {
-      const live = variantIndex.get(item.variantId);
-      if (!live) {
-        synced.push(item);
-        continue;
+      const variantIndex = new Map<
+        string,
+        { product: ProductDto; variant: ProductVariantDto }
+      >();
+      for (const product of products) {
+        if (!product.isActive) continue;
+        for (const variant of product.variants) {
+          if (!variant.isActive) continue;
+          variantIndex.set(variant.id, { product, variant });
+        }
       }
 
-      const alreadyAssigned = usedByVariant.get(item.variantId) ?? 0;
-      const available = Math.max(0, live.variant.stock - alreadyAssigned);
-      const clampedQty = Math.min(item.qty, available);
+      const usedByVariant = new Map<string, number>();
+      let changed = false;
+      const synced: CartItem[] = [];
 
-      if (clampedQty <= 0) {
-        changed = true;
-        continue;
+      for (const item of current) {
+        const live = variantIndex.get(item.variantId);
+        if (!live) {
+          if (pruneMissing) {
+            changed = true;
+            continue;
+          }
+          synced.push(item);
+          continue;
+        }
+
+        const alreadyAssigned = usedByVariant.get(item.variantId) ?? 0;
+        const available = Math.max(0, live.variant.stock - alreadyAssigned);
+        const clampedQty = Math.min(item.qty, available);
+
+        if (clampedQty <= 0) {
+          changed = true;
+          continue;
+        }
+
+        usedByVariant.set(item.variantId, alreadyAssigned + clampedQty);
+
+        const nextItem: CartItem = {
+          ...item,
+          productName: live.product.name,
+          imageUrl: live.product.imageUrl || '/img/placeholder-bean.svg',
+          sku: live.variant.sku,
+          sizeGrams: live.variant.sizeGrams,
+          weightGrams: live.variant.weightGrams,
+          priceRegular: live.variant.priceRegular,
+          priceMember: live.variant.priceMember,
+          stock: live.variant.stock,
+          qty: clampedQty,
+        };
+
+        if (
+          nextItem.productName !== item.productName ||
+          nextItem.imageUrl !== item.imageUrl ||
+          nextItem.priceRegular !== item.priceRegular ||
+          nextItem.priceMember !== item.priceMember ||
+          nextItem.stock !== item.stock ||
+          nextItem.qty !== item.qty
+        ) {
+          changed = true;
+        }
+        synced.push(nextItem);
       }
 
-      usedByVariant.set(item.variantId, alreadyAssigned + clampedQty);
-
-      const nextItem: CartItem = {
-        ...item,
-        productName: live.product.name,
-        imageUrl: live.product.imageUrl || '/img/placeholder-bean.svg',
-        sku: live.variant.sku,
-        sizeGrams: live.variant.sizeGrams,
-        weightGrams: live.variant.weightGrams,
-        priceRegular: live.variant.priceRegular,
-        priceMember: live.variant.priceMember,
-        stock: live.variant.stock,
-        qty: clampedQty,
-      };
-
-      if (
-        nextItem.productName !== item.productName ||
-        nextItem.imageUrl !== item.imageUrl ||
-        nextItem.priceRegular !== item.priceRegular ||
-        nextItem.priceMember !== item.priceMember ||
-        nextItem.stock !== item.stock ||
-        nextItem.qty !== item.qty
-      ) {
-        changed = true;
+      if (changed) {
+        commitCartSnapshot(synced);
       }
-      synced.push(nextItem);
-    }
-
-    if (changed) {
-      commitCartSnapshot(synced);
-    }
-  }, []);
+    },
+    [],
+  );
 
   const summary = useMemo(() => {
     let totalItems = 0;

@@ -1,7 +1,7 @@
 'use client';
 
 import { Minus, Plus, X } from '@phosphor-icons/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useCart } from '@/components/cart/CartProvider';
 import { formatGrams, formatRupiah } from '@/lib/format';
 import {
@@ -43,10 +43,14 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 function VariantGrindSheetDialog({
   product,
   isMemberActive = false,
+  triggerElement,
+  onCaptureOpener,
   onClose,
 }: {
   product: ProductDto;
   isMemberActive?: boolean;
+  triggerElement?: HTMLElement | null;
+  onCaptureOpener: (opener: HTMLElement | null) => void;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -55,6 +59,7 @@ function VariantGrindSheetDialog({
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const hasFocusedOnMountRef = useRef(false);
 
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     () => getDefaultVariant(product)?.id ?? '',
@@ -64,8 +69,20 @@ function VariantGrindSheetDialog({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (hasFocusedOnMountRef.current) return;
+    hasFocusedOnMountRef.current = true;
+    // Capture opener before moving focus into the dialog so omitted triggerElement resolves accurately.
+    const opener =
+      triggerElement ??
+      (typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null);
+    onCaptureOpener(opener);
     closeButtonRef.current?.focus();
+  }, [triggerElement, onCaptureOpener]);
 
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -387,18 +404,15 @@ export function VariantGrindSheet({
   const wasOpenRef = useRef(false);
   const restoreFocusTargetRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    if (product) {
+  const handleCaptureOpener = useCallback((opener: HTMLElement | null) => {
+    if (!wasOpenRef.current) {
       wasOpenRef.current = true;
-      restoreFocusTargetRef.current =
-        triggerElement ??
-        (document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null);
-      return;
+      restoreFocusTargetRef.current = opener;
     }
+  }, []);
 
-    if (wasOpenRef.current) {
+  useEffect(() => {
+    if (!product && wasOpenRef.current) {
       wasOpenRef.current = false;
       const target = restoreFocusTargetRef.current;
       restoreFocusTargetRef.current = null;
@@ -406,7 +420,7 @@ export function VariantGrindSheet({
         target.focus();
       }
     }
-  }, [product, triggerElement]);
+  }, [product]);
 
   if (!product) {
     return null;
@@ -417,6 +431,8 @@ export function VariantGrindSheet({
       key={product.id}
       product={product}
       isMemberActive={isMemberActive}
+      triggerElement={triggerElement}
+      onCaptureOpener={handleCaptureOpener}
       onClose={onClose}
     />
   );

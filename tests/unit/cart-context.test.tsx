@@ -204,9 +204,55 @@ describe('CartProvider multi-grind & aggregate stock cap', () => {
     expect(rehydrated.current.items).toHaveLength(1);
     expect(rehydrated.current.items[0]?.qty).toBe(2);
   });
+
+  it('prunes deleted or deactivated variants from cart and localStorage during syncCatalog', () => {
+    const { result } = renderHook(() => useCart(), { wrapper });
+
+    act(() => {
+      result.current.addItem({
+        product: SAMPLE_PRODUCT,
+        variant: VARIANT_200,
+        grindProfile: 'Biji Utuh',
+        qty: 2,
+      });
+      result.current.addItem({
+        product: SAMPLE_PRODUCT,
+        variant: VARIANT_500,
+        grindProfile: 'Giling Halus',
+        qty: 1,
+      });
+    });
+
+    expect(result.current.items).toHaveLength(2);
+    expect(result.current.totalItems).toBe(3);
+
+    // Simulate VARIANT_500 removed/archived from live catalog and VARIANT_200 price updated.
+    act(() => {
+      result.current.syncCatalog([
+        {
+          ...SAMPLE_PRODUCT,
+          variants: [{ ...VARIANT_200, priceRegular: 90000 }],
+        },
+      ]);
+    });
+
+    expect(result.current.items).toHaveLength(1);
+    expect(result.current.items[0]?.variantId).toBe(VARIANT_200.id);
+    expect(result.current.items[0]?.priceRegular).toBe(90000);
+    expect(result.current.totalItems).toBe(2);
+
+    const saved = window.localStorage.getItem(CART_STORAGE_KEY);
+    expect(saved).not.toContain(VARIANT_500.id);
+  });
 });
 
-function SheetHarness({ initialInCart = false }: { initialInCart?: boolean }) {
+function SheetHarness({
+  initialInCart = false,
+  omitTriggerElement = false,
+}: {
+  initialInCart?: boolean;
+  omitTriggerElement?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [triggerEl, setTriggerEl] = useState<HTMLElement | null>(null);
   const { items, addItem } = useCart();
@@ -242,7 +288,7 @@ function SheetHarness({ initialInCart = false }: { initialInCart?: boolean }) {
       </div>
       <VariantGrindSheet
         product={open ? SAMPLE_PRODUCT : null}
-        triggerElement={triggerEl}
+        {...(omitTriggerElement ? {} : { triggerElement: triggerEl })}
         onClose={() => setOpen(false)}
       />
     </div>
@@ -299,6 +345,27 @@ describe('VariantGrindSheet dialog accessibility & multi-grind interaction', () 
     const backdrop = screen.getByTestId('variant-sheet-backdrop');
     fireEvent.click(backdrop);
 
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('restores focus to opener on Escape even when triggerElement is omitted', () => {
+    render(
+      <CartProvider>
+        <SheetHarness omitTriggerElement />
+      </CartProvider>,
+    );
+
+    const trigger = screen.getByRole('button', {
+      name: /Pilih Ukuran & Gilingan/i,
+    });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(document.activeElement).not.toBe(trigger);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(document.activeElement).toBe(trigger);
   });
