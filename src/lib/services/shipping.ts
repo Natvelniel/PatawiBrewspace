@@ -1,6 +1,9 @@
 import type postgres from 'postgres';
 import { getSql } from '@/lib/db/client';
-import { parseJsonSetting } from '@/lib/services/request-context';
+import {
+  parseJsonSetting,
+  type AuthActor,
+} from '@/lib/services/request-context';
 import type {
   ShippingConfigDto,
   ShippingMethod,
@@ -196,4 +199,51 @@ export async function calculateShippingQuote(
     parsed.data.shippingMethod,
     parsed.data.shippingAreaCode,
   );
+}
+
+export interface PublicCheckoutDetails {
+  shippingConfig: ShippingConfigDto | null;
+  profile: {
+    fullName: string;
+    phoneWa: string | null;
+    isMemberActive: boolean;
+  } | null;
+}
+
+export async function getPublicCheckoutDetails(deps?: {
+  sql?: postgres.Sql;
+  actor?: AuthActor | null;
+}): Promise<PublicCheckoutDetails> {
+  const sql = deps?.sql ?? getSql();
+  const actor = deps?.actor ?? null;
+
+  const [settingRows, profileRows] = await Promise.all([
+    sql<{ value: unknown }[]>`
+      SELECT value
+      FROM public.store_settings
+      WHERE key = 'shipping_config'
+      LIMIT 1
+    `,
+    actor?.userId && actor.emailConfirmed
+      ? sql<{ full_name: string; phone_wa: string | null; member_status: string }[]>`
+          SELECT full_name, phone_wa, member_status
+          FROM public.user_profiles
+          WHERE id = ${actor.userId}::uuid
+          LIMIT 1
+        `
+      : Promise.resolve([]),
+  ]);
+
+  const row = profileRows[0];
+  return {
+    shippingConfig:
+      parseJsonSetting<ShippingConfigDto>(settingRows[0]?.value) ?? null,
+    profile: row
+      ? {
+          fullName: row.full_name ?? '',
+          phoneWa: row.phone_wa ?? null,
+          isMemberActive: row.member_status === 'active',
+        }
+      : null,
+  };
 }
