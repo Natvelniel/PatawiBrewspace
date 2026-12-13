@@ -24,6 +24,8 @@ import type { CatalogResponse, ShippingQuoteResult } from '../../src/lib/types/d
  *       OR `E2E_REGULAR_EMAIL` & `E2E_REGULAR_PASSWORD` (confirmed non-member user)
  */
 
+const LIVE_DB_ENABLED = process.env.E2E_LIVE_DB === '1';
+
 const VIEWPORTS = [
   { name: 'mobile', width: 375, height: 812 },
   { name: 'desktop', width: 1440, height: 900 },
@@ -588,6 +590,10 @@ test.describe('Tier 1: Always-Run UI/UX, Accessibility & Antislop Delivery Gate'
   test('catalog sheet keyboard Tab trap & Escape focus restore, multi-grind cart, and responsive cart/checkout UI', async ({
     page,
   }) => {
+    test.skip(
+      LIVE_DB_ENABLED,
+      'Uses offline /api/catalog mock to exercise loaded storefront & sheet states; Tier 2 tests live DB catalog directly.',
+    );
     const { pageErrors, consoleErrors, httpErrors } =
       attachRuntimeErrorListeners(page);
 
@@ -785,8 +791,6 @@ test.describe('Tier 1: Always-Run UI/UX, Accessibility & Antislop Delivery Gate'
 // Tier 2: Full PRD Section 9 Live-DB UAT Suite (gated on E2E_LIVE_DB === '1')
 // =============================================================================
 
-const LIVE_DB_ENABLED = process.env.E2E_LIVE_DB === '1';
-
 function requireLiveEnv(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) {
@@ -965,7 +969,7 @@ test.describe('Tier 2: PRD Section 9 Live-DB UAT Checklist (E2E_LIVE_DB=1)', () 
       page.getByRole('heading', { name: 'QR Menu Biji Kopi' }),
     ).toBeVisible();
     await expect(page.getByText('Fijne Arabica')).toBeVisible();
-    await expect(page.getByText(/Member: Rp/)).toBeVisible();
+    await expect(page.getByText(/Member: Rp/).first()).toBeVisible();
 
     await page
       .locator('article', { hasText: 'Fijne Arabica' })
@@ -1094,13 +1098,20 @@ test.describe('Tier 2: PRD Section 9 Live-DB UAT Checklist (E2E_LIVE_DB=1)', () 
     await signInViaAccountPage(adminPage, adminEmail, adminPassword);
 
     await adminPage.goto('/admin/beta-logs', { waitUntil: 'networkidle' });
-    await expect(adminPage.getByText(paidOrder.orderId)).toBeVisible();
+    await expect(
+      adminPage.getByRole('link', { name: paidOrder.orderId }).first(),
+    ).toBeVisible();
 
     await adminPage.goto('/admin/stock-logs', { waitUntil: 'networkidle' });
     await adminPage
       .getByLabel('Filter Alasan Mutasi')
       .selectOption('order_expired_restock');
-    await expect(adminPage.getByText(expiredOrder.orderId)).toBeVisible();
+    await expect(
+      adminPage
+        .locator('table')
+        .getByRole('link', { name: expiredOrder.orderId })
+        .first(),
+    ).toBeVisible();
     await adminContext.close();
   });
 
@@ -1137,31 +1148,47 @@ test.describe('Tier 2: PRD Section 9 Live-DB UAT Checklist (E2E_LIVE_DB=1)', () 
       await signupPage.locator('#register-password').fill(testUserPassword);
       await signupPage.getByRole('button', { name: 'Daftar Akun Baru' }).click();
       await expect(
-        signupPage.getByText(
-          /Akun Member hanya aktif setelah email terverifikasi dan disetujui Admin/,
-        ),
+        signupPage.getByText(`Pendaftaran berhasil untuk ${testUserEmail}`),
       ).toBeVisible({ timeout: 15_000 });
       await signupContext.close();
 
-      // Confirm user email via Supabase Admin API
-      const listRes = await fetch(
-        `${supabaseUrl}/auth/v1/admin/users?page=1&per_page=100`,
-        {
-          headers: {
-            Authorization: `Bearer ${serviceRoleKey}`,
-            apikey: serviceRoleKey!,
+      // Confirm user email via Supabase Admin API (paginated lookup)
+      let created: { id: string; email?: string } | undefined;
+      for (let pageNum = 1; ; pageNum++) {
+        const listRes = await fetch(
+          `${supabaseUrl}/auth/v1/admin/users?page=${pageNum}&per_page=100`,
+          {
+            headers: {
+              Authorization: `Bearer ${serviceRoleKey}`,
+              apikey: serviceRoleKey!,
+            },
           },
-        },
-      );
-      const listJson = (await listRes.json()) as {
-        users?: Array<{ id: string; email?: string }>;
-      };
-      const created = listJson.users?.find(
-        (u) => u.email?.toLowerCase() === testUserEmail.toLowerCase(),
-      );
-      if (created) {
-        createdUserId = created.id;
-        await fetch(`${supabaseUrl}/auth/v1/admin/users/${created.id}`, {
+        );
+        if (!listRes.ok) {
+          throw new Error(
+            `Supabase admin user list failed (${listRes.status}) on page ${pageNum}.`,
+          );
+        }
+        const listJson = (await listRes.json()) as {
+          users?: Array<{ id: string; email?: string }>;
+        };
+        const pageUsers = listJson.users ?? [];
+        created = pageUsers.find(
+          (u) => u.email?.toLowerCase() === testUserEmail.toLowerCase(),
+        );
+        if (created || pageUsers.length < 100) {
+          break;
+        }
+      }
+      if (!created) {
+        throw new Error(
+          `Registered test user ${testUserEmail} was not found in Supabase Auth admin users.`,
+        );
+      }
+      createdUserId = created.id;
+      const confirmRes = await fetch(
+        `${supabaseUrl}/auth/v1/admin/users/${created.id}`,
+        {
           method: 'PUT',
           headers: {
             Authorization: `Bearer ${serviceRoleKey}`,
@@ -1169,7 +1196,12 @@ test.describe('Tier 2: PRD Section 9 Live-DB UAT Checklist (E2E_LIVE_DB=1)', () 
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({ email_confirm: true }),
-        });
+        },
+      );
+      if (!confirmRes.ok) {
+        throw new Error(
+          `Failed to confirm test user ${created.id} (${confirmRes.status}).`,
+        );
       }
     }
 
@@ -1332,14 +1364,14 @@ test.describe('Tier 2: PRD Section 9 Live-DB UAT Checklist (E2E_LIVE_DB=1)', () 
       .first()
       .getByRole('button', { name: 'Edit Fijne Arabica' })
       .click();
-    await adminPage
-      .getByRole('dialog')
+    const restoreDrawer = adminPage.getByRole('dialog');
+    await restoreDrawer
       .getByLabel('Catatan Rasa (Tasting Notes)')
       .fill(originalNotes);
-    await adminPage
-      .getByRole('dialog')
+    await restoreDrawer
       .getByRole('button', { name: 'Simpan Perubahan' })
       .click();
+    await expect(restoreDrawer).toBeHidden();
     await adminContext.close();
   });
 
@@ -1376,26 +1408,25 @@ test.describe('Tier 2: PRD Section 9 Live-DB UAT Checklist (E2E_LIVE_DB=1)', () 
     await expect(variantRow).toContainText(`Stok: ${initialStock + 3}`);
 
     await adminPage.goto('/admin/stock-logs', { waitUntil: 'networkidle' });
+    const stockTable = adminPage.locator('table');
+    await expect(stockTable).toBeVisible();
     await expect(
-      adminPage.getByText('UAT delta tambah stok sangrai'),
+      stockTable.getByText('UAT delta tambah stok sangrai').first(),
     ).toBeVisible();
-    await expect(adminPage.getByText(adminEmail).first()).toBeVisible();
+    await expect(stockTable.getByText(adminEmail).first()).toBeVisible();
 
     // Revert +3 delta
     await adminPage.goto('/admin/products', { waitUntil: 'networkidle' });
     await getStockAdjustModalButton(variantRow).click();
-    await adminPage
-      .getByRole('dialog')
-      .getByLabel('Perubahan Stok (Delta +/-)')
-      .fill('-3');
-    await adminPage
-      .getByRole('dialog')
+    const revertDialog = adminPage.getByRole('dialog');
+    await revertDialog.getByLabel('Perubahan Stok (Delta +/-)').fill('-3');
+    await revertDialog
       .getByLabel('Catatan Mutasi')
       .fill('UAT delta kembalikan stok');
-    await adminPage
-      .getByRole('dialog')
+    await revertDialog
       .getByRole('button', { name: 'Simpan Penyesuaian' })
       .click();
+    await expect(revertDialog).toBeHidden();
 
     // B3: Admin Orders filter, search, and pagination check
     await adminPage.goto('/admin/orders', { waitUntil: 'networkidle' });
@@ -1445,18 +1476,18 @@ test.describe('Tier 2: PRD Section 9 Live-DB UAT Checklist (E2E_LIVE_DB=1)', () 
     // Add initial stock so a customer can purchase it before soft delete
     const tempCard = adminPage.locator('article', { hasText: tempName }).first();
     await getStockAdjustModalButton(tempCard).click();
-    await adminPage
-      .getByRole('dialog')
+    const adjustStockDialog = adminPage.getByRole('dialog');
+    await adjustStockDialog
       .getByLabel('Perubahan Stok (Delta +/-)')
       .fill('2');
-    await adminPage
-      .getByRole('dialog')
+    await adjustStockDialog
       .getByLabel('Catatan Mutasi')
       .fill('Stok uji soft delete');
-    await adminPage
-      .getByRole('dialog')
+    await adjustStockDialog
       .getByRole('button', { name: 'Simpan Penyesuaian' })
       .click();
+    await expect(adjustStockDialog).toBeHidden();
+    await expect(tempCard).toContainText('Stok: 2');
 
     // Customer purchases the temporary product
     const customerContext = await browser.newContext();
