@@ -22,10 +22,10 @@ import { AdminShell } from '@/components/layout/AdminShell';
 import type {
   AdminMemberDto,
   AdminOverviewDto,
+  AdminProductDto,
   CategoryDto,
   NotificationLogDto,
   OrderDetail,
-  ProductDto,
   RoastLevelDto,
   StockMovementDto,
 } from '@/lib/types/domain';
@@ -97,7 +97,7 @@ const ROAST_LEVELS: RoastLevelDto[] = [
   },
 ];
 
-function makeProduct(overrides: Partial<ProductDto> = {}): ProductDto {
+function makeProduct(overrides: Partial<AdminProductDto> = {}): AdminProductDto {
   return {
     id: 'fijne-arabica',
     categoryId: 'arabica',
@@ -108,6 +108,7 @@ function makeProduct(overrides: Partial<ProductDto> = {}): ProductDto {
     imageUrl: '/img/fijne.svg',
     isActive: true,
     version: 3,
+    deletedAt: null,
     variants: [
       {
         id: '11111111-1111-4111-8111-000000000001',
@@ -328,6 +329,47 @@ describe('ProductEditorDrawer (BUG-04 invariant: no editable stock field)', () =
     expect(sentPayload.variants).toHaveLength(1);
     expect('stock' in sentPayload.variants[0]).toBe(false);
     expect(onSaved).toHaveBeenCalledWith(createdProduct, 'create');
+  });
+
+  it('rejects 1-character slugId client-side before calling fetch', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    render(
+      <ProductEditorDrawer
+        open={true}
+        product={null}
+        categories={CATEGORIES}
+        roastLevels={ROAST_LEVELS}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Nama Produk/i), {
+      target: { value: 'Gayo Honey' },
+    });
+    fireEvent.change(screen.getByLabelText(/Slug ID Produk/i), {
+      target: { value: 'a' },
+    });
+    fireEvent.change(screen.getByLabelText(/URL Gambar/i), {
+      target: { value: '/img/fijne.svg' },
+    });
+    fireEvent.change(screen.getByLabelText(/SKU Varian/i), {
+      target: { value: 'PTW-GAY-200' },
+    });
+    fireEvent.change(screen.getByLabelText(/Harga Regular/i), {
+      target: { value: '95000' },
+    });
+    fireEvent.change(screen.getByLabelText(/Harga Member/i), {
+      target: { value: '82000' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Produk Baru/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Slug ID produk harus 2 hingga 80 karakter/i,
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('carries version on edit without stock field and surfaces 409 optimistic lock conflict', async () => {
@@ -845,6 +887,175 @@ describe('Admin Overview, Products, Stock Logs, Members, Beta Logs & Auth Gate',
       );
     });
     expect(screen.queryByText('Fijne Arabica')).not.toBeInTheDocument();
+  });
+
+  it('AdminProductsClient shows Diarsipkan badge without Arsipkan button, keeps includeDeleted toggles in sync during loading, and recovers image errors when imageUrl changes', async () => {
+    const archivedProduct = makeProduct({
+      id: 'kopi-arsip',
+      name: 'Kopi Arsip',
+      isActive: false,
+      deletedAt: '2026-12-01T00:00:00.000Z',
+      imageUrl: '/img/broken.svg',
+    });
+    const fixedProduct = makeProduct({
+      id: 'kopi-arsip',
+      name: 'Kopi Arsip',
+      isActive: true,
+      deletedAt: null,
+      imageUrl: '/img/fijne.svg',
+    });
+
+    let resolveFirstFetch!: (res: Response) => void;
+    let resolveSecondFetch!: (res: Response) => void;
+    let fetchCount = 0;
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) => {
+        if (String(input).startsWith('/api/admin/products')) {
+          fetchCount += 1;
+          if (fetchCount === 1) {
+            return new Promise<Response>((resolve) => {
+              resolveFirstFetch = resolve;
+            });
+          }
+          if (fetchCount === 2) {
+            return new Promise<Response>((resolve) => {
+              resolveSecondFetch = resolve;
+            });
+          }
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({ product: fixedProduct }),
+          } as Response);
+        }
+        return Promise.reject(new Error(`Unexpected URL: ${String(input)}`));
+      });
+
+    render(
+      <AdminProductsClient
+        initialData={{
+          products: [makeProduct({ imageUrl: '/img/broken-initial.svg' })],
+          categories: CATEGORIES,
+          roastLevels: ROAST_LEVELS,
+        }}
+      />,
+    );
+
+    // Simulate broken image error on initial product, then edit its imageUrl and verify immediate recovery.
+    const initialImg = screen.getByAltText('Fijne Arabica');
+    fireEvent.error(initialImg);
+    expect(initialImg).toHaveAttribute('src', '/img/placeholder-bean.svg');
+
+    // Toggle includeDeleted while previous fetch is still pending; second toggle must not be dropped.
+    const checkbox = screen.getByLabelText(/Tampilkan produk yang diarsipkan/i);
+    fireEvent.click(checkbox);
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      '/api/admin/products?includeDeleted=true',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
+
+    fireEvent.click(checkbox);
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      '/api/admin/products',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
+
+    // Resolve stale first response late; second response wins with archived product displayed.
+    await act(async () => {
+      resolveFirstFetch({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          products: [makeProduct()],
+          categories: CATEGORIES,
+          roastLevels: ROAST_LEVELS,
+        }),
+      } as Response);
+    });
+    await act(async () => {
+      resolveSecondFetch({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          products: [archivedProduct],
+          categories: CATEGORIES,
+          roastLevels: ROAST_LEVELS,
+        }),
+      } as Response);
+    });
+
+    expect(screen.getByText('Diarsipkan')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Arsipkan Kopi Arsip' }),
+    ).not.toBeInTheDocument();
+
+    // Update product imageUrl via editor drawer -> failedImages key changes so new URL renders immediately.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Kopi Arsip' }));
+    fireEvent.change(screen.getByLabelText(/URL Gambar/i), {
+      target: { value: '/img/fijne.svg' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Simpan Perubahan/i }));
+    });
+    expect(screen.getByAltText('Kopi Arsip')).toHaveAttribute(
+      'src',
+      '/img/fijne.svg',
+    );
+  });
+
+  it('AdminMembersClient normalizes non-standard memberTier to wholesale in select and PATCH payload', async () => {
+    const legacyMember: AdminMemberDto = {
+      id: '99999999-9999-4999-8999-999999999977',
+      email: 'legacy@kedai.id',
+      fullName: 'Dewi Legacy',
+      phoneWa: '6281234567899',
+      role: 'customer',
+      memberStatus: 'pending',
+      memberTier: 'b2b',
+      businessName: 'Kedai Legacy',
+      approvedBy: null,
+      approvedAt: null,
+      createdAt: '2026-12-10T00:00:00.000Z',
+      updatedAt: '2026-12-10T00:00:00.000Z',
+    };
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        member: {
+          ...legacyMember,
+          memberStatus: 'active',
+          memberTier: 'wholesale',
+        },
+      }),
+    } as Response);
+
+    render(
+      <AdminMembersClient
+        initialItems={[legacyMember]}
+        initialStatusFilter="all"
+      />,
+    );
+
+    const tierSelect = screen.getByLabelText(/Pilih Tier untuk legacy@kedai\.id/i);
+    expect(tierSelect).toHaveValue('wholesale');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Setujui Member' }));
+    });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/admin/members/99999999-9999-4999-8999-999999999977',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ memberStatus: 'active', memberTier: 'wholesale' }),
+      }),
+    );
   });
 
   it('AdminMembersClient approves pending member and suspends active member', async () => {

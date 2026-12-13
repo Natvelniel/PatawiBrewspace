@@ -187,9 +187,9 @@ After=network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=/opt/patawi/.env
-ExecStart=/usr/bin/curl -fsS -X POST -H "Authorization: Bearer ${CRON_SECRET}" http://127.0.0.1:80/api/cron/expire-orders -H "Host: patawi.id"
+ExecStart=/usr/bin/curl -fsS -X POST -H "Authorization: Bearer ${CRON_SECRET}" https://patawi.id/api/cron/expire-orders
 ```
-(Disarankan langsung memanggil `https://patawi.id/api/cron/expire-orders` bila DNS sudah aktif.)
+(Pastikan DNS `patawi.id` sudah aktif mengarah ke server VPS ini sehingga Caddy melayani HTTPS secara langsung.)
 
 2. `/etc/systemd/system/patawi-expire-orders.timer`:
 ```ini

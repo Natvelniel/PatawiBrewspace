@@ -21,6 +21,7 @@ import {
 } from '@/components/admin/StockAdjustModal';
 import { formatGrams, formatRupiah } from '@/lib/format';
 import type {
+  AdminProductDto,
   AdminProductsResponse,
   ProductDto,
   ProductVariantDto,
@@ -189,13 +190,20 @@ export function AdminProductsClient({
     triggerElement: HTMLElement | null;
   } | null>(null);
 
+  const fetchSeqRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const captureArchiveOpener = useDialogFocusRestore(
     archiveTarget !== null,
     archiveTarget?.triggerElement ?? null,
   );
 
   const fetchProducts = async (withDeleted: boolean) => {
-    if (isLoading) return;
+    const seq = ++fetchSeqRef.current;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsLoading(true);
     setErrorMessage(null);
 
@@ -203,10 +211,12 @@ export function AdminProductsClient({
       const qs = withDeleted ? '?includeDeleted=true' : '';
       const response = await fetch(`/api/admin/products${qs}`, {
         cache: 'no-store',
+        signal: controller.signal,
       });
       const payload = (await response.json().catch(() => ({}))) as
         | AdminProductsResponse
         | { error?: string };
+      if (seq !== fetchSeqRef.current) return;
       if (!response.ok || !('products' in payload)) {
         throw new Error(
           extractApiErrorMessage(payload, 'Gagal memuat daftar produk.'),
@@ -214,11 +224,19 @@ export function AdminProductsClient({
       }
       setData(payload);
     } catch (err) {
+      if (
+        seq !== fetchSeqRef.current ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) {
+        return;
+      }
       setErrorMessage(
         err instanceof Error ? err.message : 'Gagal memuat daftar produk.',
       );
     } finally {
-      setIsLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -240,14 +258,18 @@ export function AdminProductsClient({
   });
 
   const handleSavedProduct = (saved: ProductDto, mode: 'create' | 'edit') => {
+    const normalized: AdminProductDto = {
+      ...saved,
+      deletedAt: saved.deletedAt ?? null,
+    };
     setData((prev) => {
       if (!prev) return prev;
       const nextProducts =
         mode === 'create'
-          ? [...prev.products, saved].sort((a, b) =>
+          ? [...prev.products, normalized].sort((a, b) =>
               a.name.localeCompare(b.name),
             )
-          : prev.products.map((p) => (p.id === saved.id ? saved : p));
+          : prev.products.map((p) => (p.id === normalized.id ? normalized : p));
       return { ...prev, products: nextProducts };
     });
   };
@@ -441,8 +463,10 @@ export function AdminProductsClient({
       ) : (
         <div className="space-y-4">
           {visibleProducts.map((product) => {
+            const isArchived = product.deletedAt != null;
+            const imageFailKey = `${product.id}:${product.imageUrl}`;
             const imgSrc =
-              product.imageUrl && !failedImages[product.id]
+              product.imageUrl && !failedImages[imageFailKey]
                 ? product.imageUrl
                 : FALLBACK_IMAGE;
             const categoryLabel = product.categoryId
@@ -467,7 +491,7 @@ export function AdminProductsClient({
                       onError={() =>
                         setFailedImages((prev) => ({
                           ...prev,
-                          [product.id]: true,
+                          [imageFailKey]: true,
                         }))
                       }
                       className="h-14 w-14 shrink-0 rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] object-cover"
@@ -486,6 +510,11 @@ export function AdminProductsClient({
                         >
                           {product.isActive ? 'Aktif' : 'Nonaktif'}
                         </span>
+                        {isArchived && (
+                          <span className="inline-flex items-center rounded-[var(--ptw-radius-sm)] bg-[var(--color-warning-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warning)]">
+                            Diarsipkan
+                          </span>
+                        )}
                         <span className="text-xs tabular-nums text-[var(--color-text-secondary)]">
                           v{product.version}
                         </span>
@@ -518,20 +547,22 @@ export function AdminProductsClient({
                       <span>Edit Metadata</span>
                     </button>
 
-                    <button
-                      type="button"
-                      aria-label={`Arsipkan ${product.name}`}
-                      onClick={(event) =>
-                        setArchiveTarget({
-                          product,
-                          triggerElement: event.currentTarget,
-                        })
-                      }
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--color-danger)]/45 bg-[var(--color-bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
-                    >
-                      <Archive size={15} aria-hidden="true" />
-                      <span>Arsipkan</span>
-                    </button>
+                    {!isArchived && (
+                      <button
+                        type="button"
+                        aria-label={`Arsipkan ${product.name}`}
+                        onClick={(event) =>
+                          setArchiveTarget({
+                            product,
+                            triggerElement: event.currentTarget,
+                          })
+                        }
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--color-danger)]/45 bg-[var(--color-bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
+                      >
+                        <Archive size={15} aria-hidden="true" />
+                        <span>Arsipkan</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 

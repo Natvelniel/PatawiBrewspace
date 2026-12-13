@@ -127,13 +127,18 @@ async function readRequestCookies(request?: Request): Promise<CookiePair[]> {
 }
 
 export function getClientIp(request: Request): string {
+  const vercelForwarded = request.headers.get('x-vercel-forwarded-for');
+  if (vercelForwarded) {
+    const firstVercelIp = vercelForwarded.split(',')[0]?.trim();
+    if (firstVercelIp) return firstVercelIp;
+  }
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) {
     const firstIp = forwarded.split(',')[0]?.trim();
     if (firstIp) return firstIp;
   }
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
   return 'unknown';
 }
 

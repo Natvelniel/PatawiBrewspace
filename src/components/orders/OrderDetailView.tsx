@@ -1,6 +1,10 @@
 'use client';
 
-import { ArrowSquareOut, MagnifyingGlass } from '@phosphor-icons/react';
+import {
+  ArrowClockwise,
+  ArrowSquareOut,
+  MagnifyingGlass,
+} from '@phosphor-icons/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -38,6 +42,9 @@ function isExternalPaymentUrl(url: string | null): url is string {
   if (!url) return false;
   try {
     const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return false;
+    }
     return !parsed.pathname.startsWith('/orders/');
   } catch {
     return false;
@@ -80,6 +87,11 @@ export function OrderDetailView({
     order.status === 'Menunggu Pembayaran' &&
     !order.canSimulate &&
     isExternalPaymentUrl(order.paymentUrl);
+
+  const showMissingPaymentLinkFallback =
+    order.status === 'Menunggu Pembayaran' &&
+    !order.canSimulate &&
+    !showExternalPayButton;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 pt-5 sm:px-6 sm:pt-8">
@@ -158,6 +170,36 @@ export function OrderDetailView({
               initialNowIso={serverNowIso}
               onExpire={() => router.refresh()}
             />
+          )}
+
+          {showMissingPaymentLinkFallback && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--ptw-radius-md)] border border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] p-4 text-sm text-[var(--color-text-primary)]"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-semibold text-[var(--color-warning)]">
+                  Tautan pembayaran belum terbentuk
+                </p>
+                <p className="leading-relaxed text-[var(--color-text-secondary)]">
+                  Pesanan Anda sudah tercatat, namun tautan pembayaran belum
+                  tersedia saat ini. Muat ulang halaman atau hubungi kasir atau
+                  admin Patawi via WhatsApp dengan menyertakan ID pesanan{' '}
+                  <strong className="tabular-nums text-[var(--color-text-primary)]">
+                    {order.id}
+                  </strong>
+                  .
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.refresh()}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-canvas)]"
+              >
+                <ArrowClockwise size={15} aria-hidden="true" />
+                <span>Muat Ulang</span>
+              </button>
+            </div>
           )}
 
           <SimulatorPanel

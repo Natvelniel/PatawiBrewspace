@@ -322,6 +322,7 @@ export function AuthTabs({
   const handleResendVerification = async () => {
     if (!unconfirmedEmail || isResending) return;
     setIsResending(true);
+    setErrorMessage(null);
     setStatusMessage(null);
 
     try {
@@ -438,6 +439,7 @@ export function AuthTabs({
           type="button"
           role="tab"
           id="tab-login"
+          aria-controls="panel-login"
           aria-selected={activeTab === 'login'}
           tabIndex={activeTab === 'login' ? 0 : -1}
           onClick={() => switchTab('login')}
@@ -457,6 +459,7 @@ export function AuthTabs({
           type="button"
           role="tab"
           id="tab-register"
+          aria-controls="panel-register"
           aria-selected={activeTab === 'register'}
           tabIndex={activeTab === 'register' ? 0 : -1}
           onClick={() => switchTab('register')}
@@ -509,6 +512,7 @@ export function AuthTabs({
       )}
 
       <div
+        id="panel-login"
         role="tabpanel"
         aria-labelledby="tab-login"
         hidden={activeTab !== 'login'}
@@ -536,7 +540,10 @@ export function AuthTabs({
                 enterKeyHint="next"
                 placeholder="email@contoh.com"
                 value={loginEmail}
-                onChange={(event) => setLoginEmail(event.target.value)}
+                onChange={(event) => {
+                  setLoginEmail(event.target.value);
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/60 bg-[var(--color-bg-surface)] px-3.5 py-2 text-base text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
               />
             </div>
@@ -557,7 +564,10 @@ export function AuthTabs({
                   autoComplete="current-password"
                   enterKeyHint="done"
                   value={loginPassword}
-                  onChange={(event) => setLoginPassword(event.target.value)}
+                  onChange={(event) => {
+                    setLoginPassword(event.target.value);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
                   className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/60 bg-[var(--color-bg-surface)] py-2 pl-3.5 pr-12 text-base text-[var(--color-text-primary)]"
                 />
                 <button
@@ -593,6 +603,7 @@ export function AuthTabs({
       </div>
 
       <div
+        id="panel-register"
         role="tabpanel"
         aria-labelledby="tab-register"
         hidden={activeTab !== 'register'}
@@ -633,7 +644,10 @@ export function AuthTabs({
                 enterKeyHint="next"
                 placeholder="Nama lengkap Anda"
                 value={registerName}
-                onChange={(event) => setRegisterName(event.target.value)}
+                onChange={(event) => {
+                  setRegisterName(event.target.value);
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/60 bg-[var(--color-bg-surface)] px-3.5 py-2 text-base text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
               />
             </div>
@@ -655,7 +669,10 @@ export function AuthTabs({
                 enterKeyHint="next"
                 placeholder="email@contoh.com"
                 value={registerEmail}
-                onChange={(event) => setRegisterEmail(event.target.value)}
+                onChange={(event) => {
+                  setRegisterEmail(event.target.value);
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/60 bg-[var(--color-bg-surface)] px-3.5 py-2 text-base text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
               />
             </div>
@@ -678,7 +695,10 @@ export function AuthTabs({
                   enterKeyHint="done"
                   aria-describedby="register-password-help"
                   value={registerPassword}
-                  onChange={(event) => setRegisterPassword(event.target.value)}
+                  onChange={(event) => {
+                    setRegisterPassword(event.target.value);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
                   className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/60 bg-[var(--color-bg-surface)] py-2 pl-3.5 pr-12 text-base text-[var(--color-text-primary)]"
                 />
                 <button

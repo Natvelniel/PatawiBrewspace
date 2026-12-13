@@ -1096,4 +1096,237 @@ describe('QrMenuList & CartView', () => {
 
     delete (window as Window & { turnstile?: unknown }).turnstile;
   });
+
+  it('preserves pendingOrderFallback across 502 retry and reuses token on 200 replay, resetting on cart edit or different orderId', async () => {
+    let orderAttempt = 0;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (input === '/api/shipping/quote') {
+        return {
+          ok: true,
+          json: async () => ({
+            shippingMethod: 'self_pickup',
+            shippingCost: 0,
+            totalWeightGrams: 240,
+            billableKg: 1,
+            label: 'Self Pick-up di Roastery',
+          }),
+        } as Response;
+      }
+      if (input === '/api/orders') {
+        orderAttempt += 1;
+        if (orderAttempt === 1) {
+          return {
+            ok: false,
+            status: 502,
+            json: async () => ({
+              error: 'Pesanan berhasil dibuat, namun gagal membuat tautan pembayaran.',
+              orderId: 'PTW-20261213-502A',
+              token: 'guest-502-token',
+            }),
+          } as Response;
+        }
+        if (orderAttempt === 2) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              orderId: 'PTW-20261213-502A',
+              token: null,
+              replayed: true,
+              order: {
+                id: 'PTW-20261213-502A',
+                paymentProvider: 'midtrans_sandbox',
+                paymentUrl: null,
+              },
+            }),
+          } as Response;
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            orderId: 'PTW-20261213-DIFF',
+            token: null,
+            replayed: true,
+            order: {
+              id: 'PTW-20261213-DIFF',
+              paymentProvider: 'midtrans_sandbox',
+              paymentUrl: null,
+            },
+          }),
+        } as Response;
+      }
+      throw new Error(`Unexpected URL: ${String(input)}`);
+    });
+
+    renderCheckout();
+
+    fireEvent.change(screen.getByLabelText(/Nama Lengkap/i), {
+      target: { value: 'Budi Santoso' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '081234567890' },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
+    });
+
+    const fallbackLink = await screen.findByRole('link', {
+      name: /Lihat Status Pesanan/i,
+    });
+    expect(fallbackLink).toHaveAttribute(
+      'href',
+      '/orders/PTW-20261213-502A?token=guest-502-token',
+    );
+
+    // Retry same payload -> 200 replay with token: null must reuse preserved fallback token.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
+    });
+
+    await waitFor(() => {
+      expect(routerPushMock).toHaveBeenCalledWith(
+        '/orders/PTW-20261213-502A?token=guest-502-token',
+      );
+    });
+  });
+
+  it('resets pendingOrderFallback when cart items change or different orderId is returned, and blocks non-http(s) external payment redirects', async () => {
+    const externalRedirectMock = vi.fn();
+    let orderAttempt = 0;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (input === '/api/shipping/quote') {
+        return {
+          ok: true,
+          json: async () => ({
+            shippingMethod: 'self_pickup',
+            shippingCost: 0,
+            totalWeightGrams: 240,
+            billableKg: 1,
+            label: 'Self Pick-up di Roastery',
+          }),
+        } as Response;
+      }
+      if (input === '/api/orders') {
+        orderAttempt += 1;
+        if (orderAttempt === 1) {
+          return {
+            ok: false,
+            status: 502,
+            json: async () => ({
+              error: 'Gateway error.',
+              orderId: 'PTW-20261213-502B',
+              token: 'guest-502-tok-b',
+            }),
+          } as Response;
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            orderId: 'PTW-20261213-OTHER',
+            token: null,
+            replayed: true,
+            order: {
+              id: 'PTW-20261213-OTHER',
+              paymentProvider: 'midtrans_sandbox',
+              paymentUrl: 'javascript:alert(1)',
+            },
+          }),
+        } as Response;
+      }
+      throw new Error(`Unexpected URL: ${String(input)}`);
+    });
+
+    render(
+      <CartProvider>
+        <SeedCartOnMount />
+        <CheckoutForm
+          initialStoreStatus={OPEN_STORE}
+          shippingConfig={SHIPPING_CONFIG}
+          paymentConfig={PAYMENT_CONFIG}
+          onExternalRedirect={externalRedirectMock}
+        />
+      </CartProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Seed Item' }));
+    fireEvent.change(screen.getByLabelText(/Nama Lengkap/i), {
+      target: { value: 'Budi Santoso' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '081234567890' },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
+    });
+    expect(
+      await screen.findByRole('link', { name: /Lihat Status Pesanan/i }),
+    ).toBeInTheDocument();
+
+    // Editing cart clears pendingOrderFallback immediately.
+    fireEvent.click(screen.getByRole('button', { name: 'Seed Item' }));
+    expect(
+      screen.queryByRole('link', { name: /Lihat Status Pesanan/i }),
+    ).not.toBeInTheDocument();
+
+    // Different orderId with javascript: paymentUrl neither reuses old token nor triggers external redirect.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
+    });
+
+    await waitFor(() => {
+      expect(routerPushMock).toHaveBeenCalledWith('/orders/PTW-20261213-OTHER');
+    });
+    expect(externalRedirectMock).not.toHaveBeenCalled();
+  });
+
+  it('shows Menghitung... while shipping quote is loading and Menunggu ongkir when quote fails instead of activeSubtotal', async () => {
+    let resolveQuote!: (res: Response) => void;
+    let quoteCall = 0;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      if (input === '/api/shipping/quote') {
+        quoteCall += 1;
+        if (quoteCall === 1) {
+          return new Promise<Response>((resolve) => {
+            resolveQuote = resolve;
+          });
+        }
+        return Promise.resolve({
+          ok: false,
+          status: 503,
+          json: async () => ({ error: 'Layanan ongkir gangguan.' }),
+        } as Response);
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${String(input)}`));
+    });
+
+    renderCheckout();
+
+    const summary = screen.getByLabelText('Ringkasan pesanan dan ongkos kirim');
+    const getTotalText = () =>
+      summary.querySelector('dl > div:last-child dd')?.textContent ?? '';
+
+    await waitFor(() => {
+      expect(getTotalText()).toBe('Menghitung...');
+    });
+
+    await act(async () => {
+      resolveQuote({
+        ok: false,
+        status: 503,
+        json: async () => ({ error: 'Layanan ongkir gangguan.' }),
+      } as Response);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Layanan ongkir gangguan/i)).toBeInTheDocument();
+    });
+    expect(getTotalText()).toBe('Menunggu ongkir');
+  });
 });

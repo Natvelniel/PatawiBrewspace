@@ -783,6 +783,18 @@ export async function processPaymentWebhook(
       throw new OrderStateError(404, 'Pesanan tidak ditemukan.');
     }
 
+    if (
+      verified.outcome === 'paid' &&
+      typeof verified.grossAmount === 'number' &&
+      (!Number.isFinite(verified.grossAmount) ||
+        Math.round(verified.grossAmount) !== Number(order.grand_total))
+    ) {
+      throw new OrderStateError(
+        400,
+        'Nominal pembayaran webhook tidak sesuai dengan total pesanan.',
+      );
+    }
+
     const insertedEvents = await tx<{ event_id: string }[]>`
       INSERT INTO public.payment_webhook_events (
         event_id, order_id, provider, event_type, payload

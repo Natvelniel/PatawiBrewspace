@@ -24,6 +24,7 @@ import {
   memberApprovalSchema,
   orderStatusUpdateSchema,
   productUpsertSchema,
+  shippingConfigUpdateSchema,
   stockAdjustSchema,
   storeSettingsUpdateSchema,
 } from '@/lib/validators/admin';
@@ -382,5 +383,50 @@ describe('admin validators', () => {
         storeStatus: { is_open: false, closed_message: 'Sedang sangrai' },
       }).success,
     ).toBe(true);
+
+    const validShippingConfig = {
+      origin_city: 'Purwokerto Utara',
+      methods: {
+        self_pickup: {
+          enabled: true,
+          label: 'Self Pick-up',
+          flat_fee: 0,
+        },
+        in_house: {
+          enabled: true,
+          label: 'Kurir In-House',
+          flat_fee: 10000,
+          areas: ['53111'],
+        },
+        expedition: {
+          enabled: true,
+          label: 'Ekspedisi',
+          base_per_kg: 12000,
+          area_rates_per_kg: { jateng: 14000 },
+        },
+      },
+    };
+    expect(shippingConfigUpdateSchema.safeParse(validShippingConfig).success).toBe(
+      true,
+    );
+    expect(
+      storeSettingsUpdateSchema.safeParse({
+        shippingConfig: { ...validShippingConfig, unexpected: true },
+      }).success,
+    ).toBe(false);
+    expect(
+      storeSettingsUpdateSchema.safeParse({
+        shippingConfig: {
+          ...validShippingConfig,
+          methods: {
+            ...validShippingConfig.methods,
+            self_pickup: {
+              ...validShippingConfig.methods.self_pickup,
+              extraFlag: 1,
+            },
+          },
+        },
+      }).success,
+    ).toBe(false);
   });
 });

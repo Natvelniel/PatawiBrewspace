@@ -909,6 +909,36 @@ describe('Order Lookup, Webhook Idempotency, Simulator & Expiry Cron Integration
     expect(invalidSigRes.status).toBe(401);
     expect(sim.state.webhookEvents).toHaveLength(0);
 
+    // Paid webhook with mismatched grossAmount must reject with 400 and leave order & webhookEvents untouched.
+    const mismatchPayload = {
+      eventId: 'evt-mismatch-001',
+      orderId: 'PTW-20261210-000001',
+      status: 'paid' as const,
+      amount: 1000,
+    };
+    const mismatchSig = signSimulatorWebhook(
+      mismatchPayload,
+      VALID_STAGING_ENV.CRON_SECRET,
+    );
+    const mismatchRes = await postPaymentWebhookRoute(
+      new Request('http://localhost/api/webhooks/payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...mismatchPayload, signature: mismatchSig }),
+      }),
+    );
+    expect(mismatchRes.status).toBe(400);
+    expect((await mismatchRes.json()).error).toMatch(
+      /Nominal pembayaran webhook tidak sesuai dengan total pesanan/i,
+    );
+    expect(
+      sim.state.orders.find((o) => o.id === 'PTW-20261210-000001')!.status,
+    ).toBe('Menunggu Pembayaran');
+    expect(
+      sim.state.orders.find((o) => o.id === 'PTW-20261210-000001')!.payment_status,
+    ).toBe('unpaid');
+    expect(sim.state.webhookEvents).toHaveLength(0);
+
     const payload = {
       eventId: 'evt-paid-001',
       orderId: 'PTW-20261210-000001',

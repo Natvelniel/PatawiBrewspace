@@ -245,7 +245,7 @@ export function CatalogExplorer({
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Contoh: Fijne, Robusta, karamel..."
-                className="min-h-[44px] w-full rounded-[var(--ptw-radius-sm)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] pl-10 pr-12 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/70"
+                className="min-h-[44px] w-full rounded-[var(--ptw-radius-sm)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] pl-10 pr-12 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
               />
               {searchQuery.length > 0 && (
                 <button

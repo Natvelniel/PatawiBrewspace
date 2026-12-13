@@ -1399,7 +1399,68 @@ describe('Catalog, Shipping Quote & Atomic Checkout Integration', () => {
       if (lastOrderRes.status === 429) break;
     }
     expect(lastOrderRes?.status).toBe(429);
+    expect(lastOrderRes?.headers.get('cache-control')).toBe('no-store');
     expect(Number(lastOrderRes?.headers.get('Retry-After'))).toBeGreaterThanOrEqual(1);
+
+    // POST /api/orders must emit Cache-Control: no-store on 400 and 502 responses (especially 502 with guest token).
+    const badIdemRes = await postOrdersRoute(
+      new Request('http://localhost/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-real-ip': '198.51.100.88',
+        },
+        body: JSON.stringify(makeBaseCheckoutInput()),
+      }),
+    );
+    expect(badIdemRes.status).toBe(400);
+    expect(badIdemRes.headers.get('cache-control')).toBe('no-store');
+
+    const badPayloadRes = await postOrdersRoute(
+      new Request('http://localhost/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-real-ip': '198.51.100.89',
+          'Idempotency-Key': 'idem-bad-payload-cache',
+        },
+        body: JSON.stringify({ customerName: 'A' }),
+      }),
+    );
+    expect(badPayloadRes.status).toBe(400);
+    expect(badPayloadRes.headers.get('cache-control')).toBe('no-store');
+
+    sim.state.variants.find((v) => v.id === VARIANT_FIJNE_200)!.stock = 10;
+    process.env.PAYMENT_DRIVER = 'midtrans_sandbox';
+    process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-test';
+    const midtransFailSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new Error('Midtrans timeout'));
+    try {
+      const postCommit502Res = await postOrdersRoute(
+        new Request('http://localhost/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-real-ip': '198.51.100.90',
+            'Idempotency-Key': 'idem-502-no-store-1',
+          },
+          body: JSON.stringify(makeBaseCheckoutInput()),
+        }),
+      );
+      expect(postCommit502Res.status).toBe(502);
+      expect(postCommit502Res.headers.get('cache-control')).toBe('no-store');
+      const body502 = (await postCommit502Res.json()) as {
+        orderId?: string;
+        token?: string;
+      };
+      expect(body502.orderId).toBeTruthy();
+      expect(body502.token).toBeTruthy();
+    } finally {
+      midtransFailSpy.mockRestore();
+      process.env.PAYMENT_DRIVER = 'simulator';
+      delete process.env.MIDTRANS_SERVER_KEY;
+    }
 
     // Rejects inactive variant, soft-deleted product, and disabled cod_pickup.
     await expect(
@@ -1630,6 +1691,7 @@ describe('Catalog, Shipping Quote & Atomic Checkout Integration', () => {
         }),
       );
       expect(ordersRes.status).toBe(500);
+      expect(ordersRes.headers.get('cache-control')).toBe('no-store');
 
       const quoteRes = await postShippingQuoteRoute(
         new Request('http://localhost/api/shipping/quote', {

@@ -16,6 +16,13 @@ export interface AdminMembersClientProps {
   initialError?: string | null;
 }
 
+const ALLOWED_MEMBER_TIERS = ['wholesale', 'cafe', 'reseller'] as const;
+const ALLOWED_MEMBER_TIER_SET = new Set<string>(ALLOWED_MEMBER_TIERS);
+
+function normalizeMemberTierOption(tier: string): string {
+  return ALLOWED_MEMBER_TIER_SET.has(tier) ? tier : 'wholesale';
+}
+
 const FILTER_TABS: Array<{ value: MemberStatus | 'all'; label: string }> = [
   { value: 'all', label: 'Semua' },
   { value: 'pending', label: 'Menunggu' },
@@ -88,8 +95,7 @@ export function AdminMembersClient({
     setFeedbackMessage(null);
 
     const chosenTier =
-      tierByMember[member.id] ??
-      (member.memberTier === 'regular' ? 'wholesale' : member.memberTier);
+      tierByMember[member.id] ?? normalizeMemberTierOption(member.memberTier);
 
     try {
       const response = await fetch(
@@ -304,9 +310,7 @@ export function AdminMembersClient({
             const statusMeta = MEMBER_STATUS_META[member.memberStatus];
             const selectedTier =
               tierByMember[member.id] ??
-              (member.memberTier === 'regular'
-                ? 'wholesale'
-                : member.memberTier);
+              normalizeMemberTierOption(member.memberTier);
             const isBusy = updatingId === member.id;
 
             return (
@@ -357,9 +361,11 @@ export function AdminMembersClient({
                         }
                         className="min-h-[44px] rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3 py-2 text-xs font-medium text-[var(--color-text-primary)]"
                       >
-                        <option value="wholesale">wholesale</option>
-                        <option value="cafe">cafe</option>
-                        <option value="reseller">reseller</option>
+                        {ALLOWED_MEMBER_TIERS.map((tierOption) => (
+                          <option key={tierOption} value={tierOption}>
+                            {tierOption}
+                          </option>
+                        ))}
                       </select>
 
                       <button

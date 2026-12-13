@@ -37,6 +37,7 @@ export function MemberRequestForm({
   );
   const [businessError, setBusinessError] = useState<string | null>(null);
   const [waError, setWaError] = useState<string | null>(null);
+  const [fullNameError, setFullNameError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -70,6 +71,19 @@ export function MemberRequestForm({
     }
   };
 
+  const handleFullNameBlur = () => {
+    const trimmed = fullName.trim();
+    if (trimmed.length === 0) {
+      setFullNameError(null);
+      return;
+    }
+    if (trimmed.length < 2) {
+      setFullNameError('Nama penanggung jawab minimal 2 karakter.');
+    } else {
+      setFullNameError(null);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
@@ -100,6 +114,11 @@ export function MemberRequestForm({
         );
         hasClientError = true;
       }
+    }
+
+    if (cleanFullName.length > 0 && cleanFullName.length < 2) {
+      setFullNameError('Nama penanggung jawab minimal 2 karakter.');
+      hasClientError = true;
     }
 
     if (hasClientError) {
@@ -250,11 +269,25 @@ export function MemberRequestForm({
           type="text"
           maxLength={120}
           autoComplete="name"
+          aria-invalid={fullNameError ? 'true' : 'false'}
+          aria-describedby={fullNameError ? 'member-full-name-error' : undefined}
           placeholder="Nama pemilik atau penanggung jawab"
           value={fullName}
-          onChange={(event) => setFullName(event.target.value)}
+          onBlur={handleFullNameBlur}
+          onChange={(event) => {
+            setFullName(event.target.value);
+            if (fullNameError) setFullNameError(null);
+          }}
           className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/60 bg-[var(--color-bg-surface)] px-3.5 py-2 text-base text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
         />
+        {fullNameError && (
+          <p
+            id="member-full-name-error"
+            className="text-xs font-medium text-[var(--color-danger)]"
+          >
+            {fullNameError}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5 pt-1">

@@ -45,9 +45,10 @@ import {
 } from '@/app/api/admin/settings/route';
 import { GET as getAdminStockMovementsRoute } from '@/app/api/admin/stock-movements/route';
 import { PATCH as patchAdminVariantStockRoute } from '@/app/api/admin/variants/[id]/stock/route';
+import { resolveAdminActor } from '@/lib/auth/guards';
 import { getPublicCatalog } from '@/lib/services/catalog';
 import { updateAdminOrderStatus } from '@/lib/services/admin-orders';
-import { adjustVariantStock } from '@/lib/services/inventory';
+import { adjustVariantStock, listAdminProducts } from '@/lib/services/inventory';
 import { decodeKeysetCursor } from '@/lib/services/member';
 
 const VALID_STAGING_ENV = {
@@ -1710,6 +1711,37 @@ describe('Task 8: Admin Operations API', () => {
         }),
       );
       expect(custRes.status).toBe(403);
+
+      // Direct resolveAdminActor rejects non-admin roles even when actor or requireAdminFn is injected.
+      await expect(
+        resolveAdminActor({
+          actor: {
+            id: USER_CUSTOMER,
+            email: 'customer@example.com',
+            fullName: 'Pelanggan Biasa',
+            phoneWa: '6281200000001',
+            role: 'customer',
+            memberStatus: 'none',
+            memberTier: 'regular',
+            businessName: null,
+          },
+        }),
+      ).rejects.toMatchObject({ statusCode: 403 });
+
+      await expect(
+        resolveAdminActor({
+          requireAdminFn: async () => ({
+            id: USER_CUSTOMER,
+            email: 'customer@example.com',
+            fullName: 'Pelanggan Biasa',
+            phoneWa: '6281200000001',
+            role: 'customer',
+            memberStatus: 'none',
+            memberTier: 'regular',
+            businessName: null,
+          }),
+        }),
+      ).rejects.toMatchObject({ statusCode: 403 });
     });
 
     it('allows owner role in addition to admin role', async () => {
@@ -2086,8 +2118,30 @@ describe('Task 8: Admin Operations API', () => {
         'fijne-arabica',
         'mazzel-blend',
       ]);
+      expect(body.products.every((p: { deletedAt: string | null }) => p.deletedAt === null)).toBe(
+        true,
+      );
       expect(body.categories).toHaveLength(2);
       expect(body.roastLevels).toHaveLength(2);
+
+      const withDeletedRes = await getAdminProductsRoute(
+        new Request('https://patawi.test/api/admin/products?includeDeleted=true', {
+          headers: { authorization: 'Bearer admin-jwt' },
+        }),
+      );
+      expect(withDeletedRes.status).toBe(200);
+      const withDeletedBody = await withDeletedRes.json();
+      const archivedViaRoute = withDeletedBody.products.find(
+        (p: { id: string }) => p.id === 'archived-kopi',
+      );
+      expect(archivedViaRoute?.deletedAt).toBe('2026-12-01T00:00:00.000Z');
+
+      const withDeleted = await listAdminProducts(
+        { includeDeleted: true },
+        { sql: simSql, actor: { id: USER_ADMIN, email: 'admin@patawi.id', fullName: 'Admin Patawi', phoneWa: null, role: 'admin', memberStatus: 'none', memberTier: 'regular', businessName: null } },
+      );
+      const archived = withDeleted.products.find((p) => p.id === 'archived-kopi');
+      expect(archived?.deletedAt).toBe('2026-12-01T00:00:00.000Z');
     });
 
     it('POST /api/admin/products creates product with stock=0 and rejects any stock key with 400', async () => {
@@ -2667,6 +2721,83 @@ describe('Task 8: Admin Operations API', () => {
         }),
       );
       expect(badShippingRes.status).toBe(400);
+
+      const extraKeyShippingRes = await patchAdminSettingsRoute(
+        new Request('https://patawi.test/api/admin/settings', {
+          method: 'PATCH',
+          headers: {
+            'content-type': 'application/json',
+            authorization: 'Bearer admin-jwt',
+          },
+          body: JSON.stringify({
+            shippingConfig: {
+              origin_city: 'Purwokerto Utara',
+              extraField: 'should-fail-strict',
+              methods: {
+                self_pickup: { enabled: true, label: 'Self Pick-up', flat_fee: 0 },
+                in_house: {
+                  enabled: true,
+                  label: 'Kurir',
+                  flat_fee: 10000,
+                  areas: ['53111'],
+                },
+                expedition: {
+                  enabled: true,
+                  label: 'Ekspedisi',
+                  base_per_kg: 12000,
+                  area_rates_per_kg: { jateng: 14000 },
+                },
+              },
+            },
+          }),
+        }),
+      );
+      expect(extraKeyShippingRes.status).toBe(400);
+
+      const trimmedShippingRes = await patchAdminSettingsRoute(
+        new Request('https://patawi.test/api/admin/settings', {
+          method: 'PATCH',
+          headers: {
+            'content-type': 'application/json',
+            authorization: 'Bearer admin-jwt',
+          },
+          body: JSON.stringify({
+            shippingConfig: {
+              origin_city: '  Purwokerto Selatan  ',
+              methods: {
+                self_pickup: {
+                  enabled: true,
+                  label: '  Self Pick-up  ',
+                  flat_fee: 0,
+                },
+                in_house: {
+                  enabled: true,
+                  label: 'Kurir',
+                  flat_fee: 10000,
+                  areas: [' 53111 '],
+                },
+                expedition: {
+                  enabled: true,
+                  label: 'Ekspedisi',
+                  base_per_kg: 12000,
+                  area_rates_per_kg: { jateng: 14000 },
+                },
+              },
+            },
+          }),
+        }),
+      );
+      expect(trimmedShippingRes.status).toBe(200);
+      const trimmedSettings = await trimmedShippingRes.json();
+      expect(trimmedSettings.shippingConfig.origin_city).toBe(
+        'Purwokerto Selatan',
+      );
+      expect(trimmedSettings.shippingConfig.methods.self_pickup.label).toBe(
+        'Self Pick-up',
+      );
+      expect(trimmedSettings.shippingConfig.methods.in_house.areas).toEqual([
+        '53111',
+      ]);
 
       const emptyPatchRes = await patchAdminSettingsRoute(
         new Request('https://patawi.test/api/admin/settings', {

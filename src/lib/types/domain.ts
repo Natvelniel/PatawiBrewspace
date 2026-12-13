@@ -118,7 +118,12 @@ export interface ProductDto {
   imageUrl: string;
   isActive: boolean;
   version: number;
+  deletedAt?: string | null;
   variants: ProductVariantDto[];
+}
+
+export interface AdminProductDto extends ProductDto {
+  deletedAt: string | null;
 }
 
 export interface StoreStatusDto {
@@ -303,7 +308,7 @@ export interface AdminMemberDto extends UserProfileDto {
 }
 
 export interface AdminProductsResponse {
-  products: ProductDto[];
+  products: AdminProductDto[];
   categories: CategoryDto[];
   roastLevels: RoastLevelDto[];
 }

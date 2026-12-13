@@ -181,11 +181,18 @@ function ProductEditorDialog({
       );
       return;
     }
-    if (!isEdit && slugId.trim() !== '' && !/^[a-z0-9-]+$/.test(slugId.trim())) {
-      setErrorMessage(
-        'Slug ID produk hanya boleh huruf kecil, angka, dan tanda hubung (-).',
-      );
-      return;
+    const trimmedSlugId = slugId.trim();
+    if (!isEdit && trimmedSlugId !== '') {
+      if (trimmedSlugId.length < 2 || trimmedSlugId.length > 80) {
+        setErrorMessage('Slug ID produk harus 2 hingga 80 karakter.');
+        return;
+      }
+      if (!/^[a-z0-9-]+$/.test(trimmedSlugId)) {
+        setErrorMessage(
+          'Slug ID produk hanya boleh huruf kecil, angka, dan tanda hubung (-).',
+        );
+        return;
+      }
     }
 
     const seenSizes = new Set<number>();
@@ -274,8 +281,8 @@ function ProductEditorDialog({
     const requestBody = {
       ...(isEdit
         ? { id: product.id, version: product.version }
-        : slugId.trim()
-          ? { id: slugId.trim() }
+        : trimmedSlugId
+          ? { id: trimmedSlugId }
           : {}),
       categoryId: categoryId.trim(),
       roastId: roastId.trim(),

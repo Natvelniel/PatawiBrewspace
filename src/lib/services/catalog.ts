@@ -40,6 +40,7 @@ export interface ProductRow {
   image_url: string;
   is_active: boolean;
   version: number;
+  deleted_at?: string | Date | null;
 }
 
 export interface ProductVariantRow {

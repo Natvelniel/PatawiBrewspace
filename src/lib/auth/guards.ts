@@ -113,12 +113,15 @@ export interface AdminActorDeps extends AuthGuardDeps {
 export async function resolveAdminActor(
   deps?: AdminActorDeps,
 ): Promise<UserProfileDto> {
-  if (deps?.actor) {
-    return deps.actor;
+  const actor = deps?.actor
+    ? deps.actor
+    : await (deps?.requireAdminFn ?? requireAdmin)(deps?.request, {
+        sql: deps?.sql,
+        resolveActor: deps?.resolveActor,
+      });
+
+  if (actor.role !== 'admin' && actor.role !== 'owner') {
+    throw new AuthError(403, 'Akses ditolak. Diperlukan hak akses admin.');
   }
-  const guardFn = deps?.requireAdminFn ?? requireAdmin;
-  return guardFn(deps?.request, {
-    sql: deps?.sql,
-    resolveActor: deps?.resolveActor,
-  });
+  return actor;
 }

@@ -27,8 +27,7 @@ export function ShippingQuoteSummary({
   onRetryQuote,
 }: ShippingQuoteSummaryProps) {
   const memberSavings = Math.max(0, subtotalRegular - activeSubtotal);
-  const shippingCost = quote ? quote.shippingCost : 0;
-  const grandTotal = activeSubtotal + shippingCost;
+  const grandTotal = quote ? activeSubtotal + quote.shippingCost : null;
 
   return (
     <aside
@@ -152,7 +151,17 @@ export function ShippingQuoteSummary({
             Total Pembayaran
           </dt>
           <dd className="text-lg font-bold tabular-nums text-[var(--color-text-primary)]">
-            {formatRupiah(grandTotal)}
+            {isLoadingQuote ? (
+              <span className="text-sm font-semibold text-[var(--color-text-secondary)]">
+                Menghitung...
+              </span>
+            ) : grandTotal !== null ? (
+              formatRupiah(grandTotal)
+            ) : (
+              <span className="text-sm font-semibold text-[var(--color-text-secondary)]">
+                Menunggu ongkir
+              </span>
+            )}
           </dd>
         </div>
       </dl>

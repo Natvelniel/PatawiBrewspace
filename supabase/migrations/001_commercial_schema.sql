@@ -241,8 +241,8 @@ create table public.stock_movements (
 );
 
 create index stock_movements_variant_created_idx on public.stock_movements (variant_id, created_at desc);
-create index stock_movements_order_id_idx on public.stock_movements (order_id) where order_id is not null;
-create index stock_movements_actor_id_idx on public.stock_movements (actor_id) where actor_id is not null;
+create index stock_movements_order_id_idx on public.stock_movements (order_id);
+create index stock_movements_actor_id_idx on public.stock_movements (actor_id);
 create index stock_movements_created_at_idx on public.stock_movements (created_at desc, id desc);
 
 create table public.order_status_logs (
@@ -279,7 +279,7 @@ create table public.order_status_logs (
 );
 
 create index order_status_logs_order_created_idx on public.order_status_logs (order_id, created_at desc);
-create index order_status_logs_actor_id_idx on public.order_status_logs (actor_id) where actor_id is not null;
+create index order_status_logs_actor_id_idx on public.order_status_logs (actor_id);
 
 create table public.payment_webhook_events (
   event_id text primary key,
@@ -290,7 +290,7 @@ create table public.payment_webhook_events (
   processed_at timestamptz not null default now()
 );
 
-create index payment_webhook_events_order_id_idx on public.payment_webhook_events (order_id) where order_id is not null;
+create index payment_webhook_events_order_id_idx on public.payment_webhook_events (order_id);
 
 create table public.notification_logs (
   id uuid primary key default gen_random_uuid(),
@@ -305,7 +305,7 @@ create table public.notification_logs (
   created_at timestamptz not null default now()
 );
 
-create index notification_logs_order_id_idx on public.notification_logs (order_id) where order_id is not null;
+create index notification_logs_order_id_idx on public.notification_logs (order_id);
 create index notification_logs_created_at_idx on public.notification_logs (created_at desc, id desc);
 
 alter table public.user_profiles enable row level security;

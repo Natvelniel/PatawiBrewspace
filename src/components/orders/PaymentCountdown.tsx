@@ -60,21 +60,28 @@ export function PaymentCountdown({
     // Anchor ticks to the server baseline elapsed time to prevent SSR/hydration clock skew jumps.
     const mountedAtClientMs = Date.now();
     let expiredFired = computeRemainingSeconds(expiresAt, baselineNowMs) <= 0;
+    let intervalId: number | null = null;
 
     const syncFromClock = () => {
       const elapsedMs = Math.max(0, Date.now() - mountedAtClientMs);
       const next = computeRemainingSeconds(expiresAt, baselineNowMs + elapsedMs);
       setTickState({ key: baselineKey, remaining: next });
-      if (next <= 0 && !expiredFired) {
-        expiredFired = true;
-        onExpireRef.current?.();
+      if (next <= 0) {
+        if (intervalId !== null) {
+          window.clearInterval(intervalId);
+          intervalId = null;
+        }
+        if (!expiredFired) {
+          expiredFired = true;
+          onExpireRef.current?.();
+        }
       }
     };
 
     const initTimeoutId = Number.isFinite(parsedNow)
       ? null
       : window.setTimeout(syncFromClock, 0);
-    const intervalId =
+    intervalId =
       computeRemainingSeconds(expiresAt, baselineNowMs) > 0
         ? window.setInterval(syncFromClock, 1000)
         : null;

@@ -152,6 +152,40 @@ export const memberApprovalSchema = z
   })
   .strict();
 
+export const shippingConfigUpdateSchema = z
+  .object({
+    origin_city: z.string().trim().min(1).max(200),
+    methods: z
+      .object({
+        self_pickup: z
+          .object({
+            enabled: z.boolean(),
+            label: z.string().trim().min(1).max(120),
+            flat_fee: z.number().int().min(0),
+            address: z.string().trim().max(500).optional(),
+          })
+          .strict(),
+        in_house: z
+          .object({
+            enabled: z.boolean(),
+            label: z.string().trim().min(1).max(120),
+            flat_fee: z.number().int().min(0),
+            areas: z.array(z.string().trim().min(1).max(64)).max(100),
+          })
+          .strict(),
+        expedition: z
+          .object({
+            enabled: z.boolean(),
+            label: z.string().trim().min(1).max(120),
+            base_per_kg: z.number().int().min(0),
+            area_rates_per_kg: z.record(z.string(), z.number().int().min(0)),
+          })
+          .strict(),
+      })
+      .strict(),
+  })
+  .strict();
+
 export const storeSettingsUpdateSchema = z
   .object({
     storeStatus: z
@@ -168,7 +202,7 @@ export const storeSettingsUpdateSchema = z
       })
       .strict()
       .optional(),
-    shippingConfig: z.record(z.unknown()).optional(),
+    shippingConfig: shippingConfigUpdateSchema.optional(),
   })
   .strict()
   .refine(

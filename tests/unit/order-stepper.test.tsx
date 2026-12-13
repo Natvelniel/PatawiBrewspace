@@ -13,6 +13,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { AccountPortal } from '@/components/account/AccountPortal';
 import { AuthTabs } from '@/components/account/AuthTabs';
+import { MemberRequestForm } from '@/components/account/MemberRequestForm';
 import { MembershipCard } from '@/components/account/MembershipCard';
 import { OrderHistoryList } from '@/components/account/OrderHistoryList';
 import { OrderDetailView } from '@/components/orders/OrderDetailView';
@@ -193,6 +194,7 @@ describe('PaymentCountdown', () => {
     expect(screen.getByText('00:00')).toBeInTheDocument();
     expect(screen.getByText(/Kedaluwarsa/i)).toBeInTheDocument();
     expect(onExpire).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('clamps past expiry immediately to 00:00 and Kedaluwarsa without negative values', () => {
@@ -501,7 +503,11 @@ describe('Account Portal: MembershipCard, AuthTabs & OrderHistoryList', () => {
     const loginTab = screen.getByRole('tab', { name: 'Masuk' });
     const registerTab = screen.getByRole('tab', { name: 'Daftar' });
     expect(loginTab).toHaveAttribute('aria-selected', 'true');
+    expect(loginTab).toHaveAttribute('aria-controls', 'panel-login');
     expect(registerTab).toHaveAttribute('aria-selected', 'false');
+    expect(registerTab).toHaveAttribute('aria-controls', 'panel-register');
+    expect(document.getElementById('panel-login')).toBeInTheDocument();
+    expect(document.getElementById('panel-register')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/^Email$/i), {
       target: { value: 'buyer@kedai.id' },
@@ -517,6 +523,11 @@ describe('Account Portal: MembershipCard, AuthTabs & OrderHistoryList', () => {
       /Email Anda belum dikonfirmasi/i,
     );
 
+    fireEvent.change(screen.getByLabelText(/^Email$/i), {
+      target: { value: 'other@kedai.id' },
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
     fireEvent.click(registerTab);
     expect(registerTab).toHaveAttribute('aria-selected', 'true');
     expect(
@@ -524,6 +535,30 @@ describe('Account Portal: MembershipCard, AuthTabs & OrderHistoryList', () => {
         /Link verifikasi dikirim ke email Anda\. Akun Member hanya aktif setelah email terverifikasi dan disetujui Admin\./i,
       ),
     ).toBeInTheDocument();
+  });
+
+  it('MemberRequestForm shows 2-character validation error for 1-character fullName', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    render(
+      <MemberRequestForm
+        initialFullName="A"
+        initialBusinessName="Kedai Kopi"
+        initialPhoneWa="081234567890"
+        onSuccess={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Kirim Pengajuan/i }));
+
+    expect(
+      screen.getByText(/Nama penanggung jawab minimal 2 karakter/i),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nama Penanggung Jawab/i)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('OrderHistoryList shows honest empty state and supports cursor pagination', async () => {
@@ -825,5 +860,57 @@ describe('OrderDetailView integration & PaymentCountdown SSR hydration', () => {
       container.remove();
       errSpy.mockRestore();
     }
+  });
+
+  it('shows actionable fallback panel when Menunggu Pembayaran has paymentUrl=null or non-http(s) URL and canSimulate=false', () => {
+    routerRefreshMock.mockReset();
+
+    const { rerender } = render(
+      <OrderDetailView
+        initialOrder={makeOrder({
+          status: 'Menunggu Pembayaran',
+          canSimulate: false,
+          paymentProvider: 'midtrans',
+          paymentUrl: null,
+          expiresAt: '2026-12-13T03:20:00.000Z',
+        })}
+        serverNowIso="2026-12-13T02:55:00.000Z"
+      />,
+    );
+
+    expect(
+      screen.queryByRole('link', { name: /Bayar Sekarang/i }),
+    ).not.toBeInTheDocument();
+    const fallbackStatus = screen.getByRole('status');
+    expect(fallbackStatus).toHaveTextContent(
+      /Tautan pembayaran belum terbentuk/i,
+    );
+    expect(fallbackStatus).toHaveTextContent('PTW-20261213-001');
+    expect(fallbackStatus).toHaveTextContent(/WhatsApp/i);
+    expect(fallbackStatus.textContent).not.toContain('\u2014');
+
+    fireEvent.click(screen.getByRole('button', { name: /Muat Ulang/i }));
+    expect(routerRefreshMock).toHaveBeenCalledTimes(1);
+
+    // Rejects javascript: paymentUrl via explicit protocol allowlist and keeps fallback panel visible.
+    rerender(
+      <OrderDetailView
+        initialOrder={makeOrder({
+          status: 'Menunggu Pembayaran',
+          canSimulate: false,
+          paymentProvider: 'midtrans',
+          paymentUrl: 'javascript:alert(1)',
+          expiresAt: '2026-12-13T03:20:00.000Z',
+        })}
+        serverNowIso="2026-12-13T02:55:00.000Z"
+      />,
+    );
+
+    expect(
+      screen.queryByRole('link', { name: /Bayar Sekarang/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Tautan pembayaran belum terbentuk/i,
+    );
   });
 });

@@ -125,14 +125,17 @@ function isExternalPaymentRedirect(
   paymentProvider: string | null | undefined,
 ): boolean {
   if (!paymentUrl) return false;
-  if (
-    paymentProvider === 'midtrans' ||
-    paymentProvider === 'midtrans_sandbox'
-  ) {
-    return true;
-  }
   try {
     const parsed = new URL(paymentUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return false;
+    }
+    if (
+      paymentProvider === 'midtrans' ||
+      paymentProvider === 'midtrans_sandbox'
+    ) {
+      return true;
+    }
     return !parsed.pathname.startsWith('/orders/');
   } catch {
     return false;
@@ -184,13 +187,34 @@ export function CheckoutForm({
   const [note, setNote] = useState<string>('');
   const [turnstileToken, setTurnstileToken] = useState<string>('');
 
+  const cartItemsFingerprint = useMemo(
+    () =>
+      JSON.stringify(
+        items.map((item) => ({
+          variantId: item.variantId,
+          grindProfile: item.grindProfile,
+          qty: item.qty,
+        })),
+      ),
+    [items],
+  );
+
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorSummary, setErrorSummary] = useState<ErrorSummaryItem[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [pendingOrderFallback, setPendingOrderFallback] = useState<{
+  const [pendingOrderFallbackState, setPendingOrderFallbackState] = useState<{
     orderId: string;
     token: string;
+    cartFingerprint: string;
   } | null>(null);
+  const pendingOrderFallback =
+    pendingOrderFallbackState &&
+    pendingOrderFallbackState.cartFingerprint === cartItemsFingerprint
+      ? {
+          orderId: pendingOrderFallbackState.orderId,
+          token: pendingOrderFallbackState.token,
+        }
+      : null;
   const [alertFocusTick, setAlertFocusTick] = useState(0);
 
   const [quote, setQuote] = useState<ShippingQuoteResult | null>(null);
@@ -564,7 +588,6 @@ export function CheckoutForm({
     }
 
     setSubmitError(null);
-    setPendingOrderFallback(null);
 
     const validation = validateBeforeSubmit();
     if (!validation.valid) {
@@ -634,10 +657,16 @@ export function CheckoutForm({
         if (body.orderId) {
           hasCommittedOrderId = true;
           if (body.token) {
-            setPendingOrderFallback({
+            setPendingOrderFallbackState({
               orderId: body.orderId,
               token: body.token,
+              cartFingerprint: cartItemsFingerprint,
             });
+          } else if (
+            pendingOrderFallback &&
+            pendingOrderFallback.orderId !== body.orderId
+          ) {
+            setPendingOrderFallbackState(null);
           }
         }
         throw new Error(body.error ?? 'Gagal memproses pesanan.');
@@ -645,6 +674,18 @@ export function CheckoutForm({
 
       if (!body.orderId) {
         throw new Error('Respons pesanan dari server tidak lengkap.');
+      }
+
+      const reusedFallbackToken =
+        !body.token && pendingOrderFallback?.orderId === body.orderId
+          ? pendingOrderFallback.token
+          : null;
+      const resolvedToken = body.token || reusedFallbackToken;
+      if (
+        pendingOrderFallback &&
+        pendingOrderFallback.orderId !== body.orderId
+      ) {
+        setPendingOrderFallbackState(null);
       }
 
       hasCommittedOrderId = true;
@@ -662,9 +703,9 @@ export function CheckoutForm({
         return;
       }
 
-      if (body.token) {
+      if (resolvedToken) {
         router.push(
-          `/orders/${encodeURIComponent(body.orderId)}?token=${encodeURIComponent(body.token)}`,
+          `/orders/${encodeURIComponent(body.orderId)}?token=${encodeURIComponent(resolvedToken)}`,
         );
         return;
       }
@@ -672,8 +713,13 @@ export function CheckoutForm({
       if (paymentUrl) {
         try {
           const parsedUrl = new URL(paymentUrl);
-          router.push(`${parsedUrl.pathname}${parsedUrl.search}`);
-          return;
+          if (
+            parsedUrl.protocol === 'https:' ||
+            parsedUrl.protocol === 'http:'
+          ) {
+            router.push(`${parsedUrl.pathname}${parsedUrl.search}`);
+            return;
+          }
         } catch {
           // Fall through to base order route when URL cannot be parsed.
         }
@@ -877,7 +923,7 @@ export function CheckoutForm({
                         : undefined
                     }
                     placeholder="Nama lengkap penerima"
-                    className="min-h-[48px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/70"
+                    className="min-h-[48px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 text-base text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
                   />
                   {fieldErrors.customerName && (
                     <p
@@ -936,7 +982,7 @@ export function CheckoutForm({
                         : 'customer-wa-hint'
                     }
                     placeholder="Contoh: 081234567890"
-                    className="min-h-[48px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 text-base tabular-nums text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/70"
+                    className="min-h-[48px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 text-base tabular-nums text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
                   />
                   {fieldErrors.customerWa ? (
                     <p
@@ -1130,7 +1176,7 @@ export function CheckoutForm({
                           : undefined
                       }
                       placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, patokan"
-                      className="min-h-[88px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2.5 text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/70"
+                      className="min-h-[88px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2.5 text-base text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
                     />
                     {fieldErrors.shippingAddress && (
                       <p
@@ -1220,13 +1266,14 @@ export function CheckoutForm({
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
                   placeholder="Contoh: giling untuk V60, ambil sore pukul 16.00"
-                  className="min-h-[68px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2.5 text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/70"
+                  className="min-h-[68px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2.5 text-base text-[var(--color-text-primary)] placeholder:text-[var(--ptw-bark-500)]"
                 />
               </div>
 
               {turnstileEnabled && (
                 <div
                   id="turnstile-section"
+                  tabIndex={-1}
                   className="rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] p-3.5"
                 >
                   <p className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)]">

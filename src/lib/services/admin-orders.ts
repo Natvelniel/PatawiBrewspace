@@ -51,6 +51,7 @@ import type {
 import {
   memberApprovalSchema,
   orderStatusUpdateSchema,
+  shippingConfigUpdateSchema,
   storeSettingsUpdateSchema,
 } from '@/lib/validators/admin';
 import {
@@ -60,30 +61,6 @@ import {
 
 const DATE_ONLY_REGEX = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
 const uuidParamSchema = z.string().uuid();
-
-const shippingConfigUpdateSchema = z.object({
-  origin_city: z.string().trim().min(1).max(200),
-  methods: z.object({
-    self_pickup: z.object({
-      enabled: z.boolean(),
-      label: z.string().trim().min(1).max(120),
-      flat_fee: z.number().int().min(0),
-      address: z.string().trim().max(500).optional(),
-    }),
-    in_house: z.object({
-      enabled: z.boolean(),
-      label: z.string().trim().min(1).max(120),
-      flat_fee: z.number().int().min(0),
-      areas: z.array(z.string().trim().min(1).max(64)).max(100),
-    }),
-    expedition: z.object({
-      enabled: z.boolean(),
-      label: z.string().trim().min(1).max(120),
-      base_per_kg: z.number().int().min(0),
-      area_rates_per_kg: z.record(z.string(), z.number().int().min(0)),
-    }),
-  }),
-});
 
 export class AdminOrderError extends ServiceHttpError {
   constructor(statusCode: number, message: string, issues?: z.ZodIssue[]) {
@@ -609,6 +586,14 @@ export async function updateAdminSettings(
     );
   }
 
+  const sql = deps?.sql ?? getSql();
+  const updates: Array<{ key: string; value: unknown }> = [];
+  if (parsed.data.storeStatus !== undefined) {
+    updates.push({ key: 'store_status', value: parsed.data.storeStatus });
+  }
+  if (parsed.data.paymentConfig !== undefined) {
+    updates.push({ key: 'payment_config', value: parsed.data.paymentConfig });
+  }
   if (parsed.data.shippingConfig !== undefined) {
     const shippingCheck = shippingConfigUpdateSchema.safeParse(
       parsed.data.shippingConfig,
@@ -621,18 +606,7 @@ export async function updateAdminSettings(
         shippingCheck.error.issues,
       );
     }
-  }
-
-  const sql = deps?.sql ?? getSql();
-  const updates: Array<{ key: string; value: unknown }> = [];
-  if (parsed.data.storeStatus !== undefined) {
-    updates.push({ key: 'store_status', value: parsed.data.storeStatus });
-  }
-  if (parsed.data.paymentConfig !== undefined) {
-    updates.push({ key: 'payment_config', value: parsed.data.paymentConfig });
-  }
-  if (parsed.data.shippingConfig !== undefined) {
-    updates.push({ key: 'shipping_config', value: parsed.data.shippingConfig });
+    updates.push({ key: 'shipping_config', value: shippingCheck.data });
   }
 
   await sql.begin(async (tx) => {

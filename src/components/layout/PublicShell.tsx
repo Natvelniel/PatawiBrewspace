@@ -47,7 +47,11 @@ export function PublicShell({
           {children}
         </main>
 
-        <footer className="border-t border-[var(--color-border)] bg-[var(--color-bg-surface)] py-8 pb-28 md:pb-8">
+        <footer
+          className={`border-t border-[var(--color-border)] bg-[var(--color-bg-surface)] pt-8 ${
+            hasStickyBar ? 'pb-40 md:pb-8' : 'pb-28 md:pb-8'
+          }`}
+        >
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <p className="font-display text-base font-bold text-[var(--color-text-primary)]">

@@ -287,7 +287,10 @@ function MobileAdminDrawer({
           </button>
         </div>
 
-        <nav aria-label="Menu Admin Mobile" className="flex flex-1 flex-col">
+        <nav
+          aria-label="Menu Admin Mobile"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
           <NavListContent
             groups={groups}
             pathname={pathname}

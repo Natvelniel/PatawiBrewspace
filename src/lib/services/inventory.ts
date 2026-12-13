@@ -21,8 +21,8 @@ import {
 } from '@/lib/services/member';
 import { ServiceHttpError, toIsoString } from '@/lib/services/request-context';
 import type {
+  AdminProductDto,
   AdminProductsResponse,
-  ProductDto,
   ProductVariantDto,
   StockAdjustReason,
   StockMovementDto,
@@ -80,6 +80,16 @@ function deriveProductId(name: string): string {
     return slug;
   }
   return `produk-${crypto.randomBytes(3).toString('hex')}`;
+}
+
+function mapAdminProductRow(
+  row: ProductRow,
+  variants: ProductVariantDto[],
+): AdminProductDto {
+  return {
+    ...mapProductRow(row, variants),
+    deletedAt: toIsoString(row.deleted_at) ?? null,
+  };
 }
 
 function mapStockMovementRow(row: StockMovementRow): StockMovementDto {
@@ -143,12 +153,12 @@ export async function listAdminProducts(
     `,
     options?.includeDeleted
       ? sql<ProductRow[]>`
-          SELECT id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version
+          SELECT id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
           FROM public.products
           ORDER BY name ASC
         `
       : sql<ProductRow[]>`
-          SELECT id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version
+          SELECT id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
           FROM public.products
           WHERE deleted_at IS NULL
           ORDER BY name ASC
@@ -177,7 +187,7 @@ export async function listAdminProducts(
 
   return {
     products: productRows.map((p) =>
-      mapProductRow(p, variantsByProduct.get(p.id) ?? []),
+      mapAdminProductRow(p, variantsByProduct.get(p.id) ?? []),
     ),
     categories: categoryRows.map(mapCategoryRow),
     roastLevels: roastRows.map(mapRoastLevelRow),
@@ -187,7 +197,7 @@ export async function listAdminProducts(
 export async function createAdminProduct(
   rawInput: unknown,
   deps?: InventoryDeps,
-): Promise<ProductDto> {
+): Promise<AdminProductDto> {
   await resolveAdminActor(deps);
 
   const parsed = productUpsertSchema.safeParse(rawInput);
@@ -220,7 +230,7 @@ export async function createAdminProduct(
           ${data.imageUrl},
           ${data.isActive}
         )
-        RETURNING id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version
+        RETURNING id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
       `;
 
       const createdProduct = insertedProducts[0];
@@ -250,7 +260,7 @@ export async function createAdminProduct(
       createdVariants.sort(
         (a, b) => a.sizeGrams - b.sizeGrams || a.sku.localeCompare(b.sku),
       );
-      return mapProductRow(createdProduct, createdVariants);
+      return mapAdminProductRow(createdProduct, createdVariants);
     });
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -266,7 +276,7 @@ export async function createAdminProduct(
 export async function updateAdminProduct(
   rawInput: unknown,
   deps?: InventoryDeps,
-): Promise<ProductDto> {
+): Promise<AdminProductDto> {
   await resolveAdminActor(deps);
 
   const parsed = productUpsertSchema.safeParse(rawInput);
@@ -310,7 +320,7 @@ export async function updateAdminProduct(
         WHERE id = ${productId}
           AND version = ${expectedVersion}
           AND deleted_at IS NULL
-        RETURNING id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version
+        RETURNING id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
       `;
 
       const updatedProduct = updatedProducts[0];
@@ -427,7 +437,7 @@ export async function updateAdminProduct(
         ORDER BY size_grams ASC, sku ASC
       `;
 
-      return mapProductRow(
+      return mapAdminProductRow(
         updatedProduct,
         finalVariants.map(mapProductVariantRow),
       );
