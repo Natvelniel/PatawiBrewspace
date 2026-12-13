@@ -31,7 +31,7 @@ export function PublicShell({
       <div className="flex min-h-screen flex-col bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-[var(--ptw-radius-md)] focus:bg-[var(--color-bg-anchor)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--color-text-on-anchor)]"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-[var(--ptw-radius-md)] focus:bg-[var(--color-bg-anchor)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--color-text-on-anchor)]"
         >
           Langsung ke konten utama
         </a>

@@ -245,7 +245,7 @@ export function CatalogExplorer({
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Contoh: Fijne, Robusta, karamel..."
-                className="min-h-[44px] w-full rounded-[var(--ptw-radius-sm)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] pl-10 pr-11 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/70"
+                className="min-h-[44px] w-full rounded-[var(--ptw-radius-sm)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] pl-10 pr-12 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/70"
               />
               {searchQuery.length > 0 && (
                 <button
@@ -255,7 +255,7 @@ export function CatalogExplorer({
                     setSearchQuery('');
                     searchInputRef.current?.focus();
                   }}
-                  className="absolute right-1 inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--ptw-radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-canvas)] hover:text-[var(--color-text-primary)]"
+                  className="absolute right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--ptw-radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-canvas)] hover:text-[var(--color-text-primary)]"
                 >
                   <X size={16} aria-hidden="true" />
                 </button>
