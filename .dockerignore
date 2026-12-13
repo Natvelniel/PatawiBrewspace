@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.worktrees
+.superpowers
+.env*
+!.env.example
+graphify-out
+playwright-report
+test-results
+coverage
+*.tsbuildinfo

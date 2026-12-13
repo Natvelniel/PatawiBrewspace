@@ -8,7 +8,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(request: Request) {
+async function handleExpireOrders(request: Request) {
   assertRuntimeConfig();
 
   try {
@@ -32,10 +32,19 @@ export async function POST(request: Request) {
         { status: err.statusCode, headers: { 'Cache-Control': 'no-store' } },
       );
     }
-    console.error('POST /api/cron/expire-orders failed', err);
+    console.error(`${request.method} /api/cron/expire-orders failed`, err);
     return NextResponse.json(
       { error: 'Gagal menjalankan pembersihan pesanan kedaluwarsa.' },
       { status: 500, headers: { 'Cache-Control': 'no-store' } },
     );
   }
+}
+
+// Vercel Cron invokes GET with Authorization: Bearer <CRON_SECRET>; VPS/pg_cron may invoke POST.
+export async function GET(request: Request) {
+  return handleExpireOrders(request);
+}
+
+export async function POST(request: Request) {
+  return handleExpireOrders(request);
 }

@@ -13,7 +13,10 @@ vi.mock('@/lib/db/client', () => ({
   getSql: getSqlMock,
 }));
 
-import { POST as postExpireCronRoute } from '@/app/api/cron/expire-orders/route';
+import {
+  GET as getExpireCronRoute,
+  POST as postExpireCronRoute,
+} from '@/app/api/cron/expire-orders/route';
 import { POST as postSimulatePaymentRoute } from '@/app/api/dev/simulate-payment/route';
 import { POST as postOrderLookupRoute } from '@/app/api/orders/lookup/route';
 import { POST as postPaymentWebhookRoute } from '@/app/api/webhooks/payment/route';
@@ -1220,6 +1223,41 @@ describe('Order Lookup, Webhook Idempotency, Simulator & Expiry Cron Integration
     expect(secondRunRes.status).toBe(200);
     expect((await secondRunRes.json()).expiredCount).toBe(0);
     expect(sim.state.variants.find((v) => v.id === VARIANT_A)!.stock).toBe(11);
+  });
+
+  it('GET /api/cron/expire-orders (Vercel Cron) enforces CRON_SECRET (401) and expires timed-out orders with Bearer auth (200)', async () => {
+    const missingAuth = await getExpireCronRoute(
+      new Request('http://localhost/api/cron/expire-orders', {
+        method: 'GET',
+      }),
+    );
+    expect(missingAuth.status).toBe(401);
+
+    const wrongAuth = await getExpireCronRoute(
+      new Request('http://localhost/api/cron/expire-orders', {
+        method: 'GET',
+        headers: { authorization: 'Bearer wrong-secret' },
+      }),
+    );
+    expect(wrongAuth.status).toBe(401);
+
+    const okRes = await getExpireCronRoute(
+      new Request('http://localhost/api/cron/expire-orders', {
+        method: 'GET',
+        headers: {
+          authorization: `Bearer ${VALID_STAGING_ENV.CRON_SECRET}`,
+        },
+      }),
+    );
+    expect(okRes.status).toBe(200);
+    const body = await okRes.json();
+    expect(body.expiredCount).toBe(1);
+    expect(body.expiredOrderIds).toEqual(['PTW-20261210-000002']);
+    expect(
+      sim.state.orders.find((o) => o.id === 'PTW-20261210-000002')!.status,
+    ).toBe('Kedaluwarsa');
+    expect(sim.state.variants.find((v) => v.id === VARIANT_A)!.stock).toBe(11);
+    expect(sim.state.variants.find((v) => v.id === VARIANT_B)!.stock).toBe(10);
   });
 
   it('handles concurrent cron vs webhook race cleanly without double restock or illegal state jump', async () => {
