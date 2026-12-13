@@ -472,7 +472,7 @@ export function OrdersTable({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
+                className="inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
               >
                 Reset Filter
               </button>

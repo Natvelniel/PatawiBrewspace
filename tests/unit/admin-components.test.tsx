@@ -679,6 +679,36 @@ describe('StoreTogglePanel', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent(/berhasil/i);
   });
+
+  it('syncs switch state and closed_message when initialStatus updates on rerender', () => {
+    const { rerender } = render(
+      <StoreTogglePanel
+        initialStatus={{
+          is_open: true,
+          closed_message: 'Roastery sedang tutup sementara.',
+        }}
+      />,
+    );
+
+    const toggle = screen.getByRole('switch', { name: /Status Toko/i });
+    const messageInput = screen.getByLabelText(/Pesan Saat Toko Tutup/i);
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(messageInput).toHaveValue('Roastery sedang tutup sementara.');
+
+    rerender(
+      <StoreTogglePanel
+        initialStatus={{
+          is_open: false,
+          closed_message: 'Sedang sangrai batch sore, buka pukul 16.00',
+        }}
+      />,
+    );
+
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(messageInput).toHaveValue(
+      'Sedang sangrai batch sore, buka pukul 16.00',
+    );
+  });
 });
 
 describe('Admin Overview, Products, Stock Logs, Members, Beta Logs & Auth Gate', () => {
@@ -732,6 +762,52 @@ describe('Admin Overview, Products, Stock Logs, Members, Beta Logs & Auth Gate',
     expect(
       screen.getByRole('dialog', { name: /Penyesuaian Stok Varian/i }),
     ).toBeInTheDocument();
+  });
+
+  it('AdminOverviewClient syncs StoreTogglePanel after Muat Ulang fetches updated storeStatus', async () => {
+    const initialOverview: AdminOverviewDto = {
+      pendingOrdersCount: 1,
+      processingOrdersCount: 0,
+      pendingMembersCount: 0,
+      todayOrderCount: 1,
+      todayPaidRevenue: 85000,
+      storeStatus: {
+        is_open: true,
+        closed_message: 'Tutup sementara.',
+      },
+      lowStockVariants: [],
+    };
+    const refreshedOverview: AdminOverviewDto = {
+      ...initialOverview,
+      storeStatus: {
+        is_open: false,
+        closed_message: 'Tutup untuk maintenance mesin sangrai.',
+      },
+    };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => refreshedOverview,
+    } as Response);
+
+    render(<AdminOverviewClient initialOverview={initialOverview} />);
+
+    expect(screen.getByRole('switch', { name: /Status Toko/i })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Muat Ulang/i }));
+    });
+
+    expect(screen.getByRole('switch', { name: /Status Toko/i })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+    expect(screen.getByLabelText(/Pesan Saat Toko Tutup/i)).toHaveValue(
+      'Tutup untuk maintenance mesin sangrai.',
+    );
   });
 
   it('AdminProductsClient confirms Arsipkan dialog and calls DELETE /api/admin/products/[id]', async () => {

@@ -35,6 +35,7 @@ export function AdminOverviewClient({
   const [overview, setOverview] = useState<AdminOverviewDto | null>(
     initialOverview,
   );
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(initialError);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [stockTarget, setStockTarget] = useState<{
@@ -58,6 +59,7 @@ export function AdminOverviewClient({
         );
       }
       setOverview(payload);
+      setRefreshVersion((prev) => prev + 1);
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -144,6 +146,7 @@ export function AdminOverviewClient({
       {overview && (
         <>
           <StoreTogglePanel
+            key={refreshVersion}
             initialStatus={overview.storeStatus}
             onUpdated={handleStoreStatusUpdated}
           />

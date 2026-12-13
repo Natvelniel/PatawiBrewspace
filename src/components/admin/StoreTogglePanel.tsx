@@ -10,17 +10,57 @@ export interface StoreTogglePanelProps {
   onUpdated?: (nextStatus: StoreStatusDto) => void;
 }
 
+interface StoreToggleDraft {
+  baseIsOpen: boolean;
+  baseClosedMessage: string;
+  isOpen: boolean;
+  closedMessage: string;
+}
+
+interface StoreToggleFeedback {
+  forIsOpen: boolean;
+  forClosedMessage: string;
+  message: string;
+}
+
 export function StoreTogglePanel({
   initialStatus,
   onUpdated,
 }: StoreTogglePanelProps) {
-  const [isOpen, setIsOpen] = useState<boolean>(initialStatus.is_open);
-  const [closedMessage, setClosedMessage] = useState<string>(
-    initialStatus.closed_message,
-  );
+  const [draft, setDraft] = useState<StoreToggleDraft | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<StoreToggleFeedback | null>(null);
+
+  const activeDraft =
+    draft &&
+    draft.baseIsOpen === initialStatus.is_open &&
+    draft.baseClosedMessage === initialStatus.closed_message
+      ? draft
+      : null;
+
+  const isOpen = activeDraft ? activeDraft.isOpen : initialStatus.is_open;
+  const closedMessage = activeDraft
+    ? activeDraft.closedMessage
+    : initialStatus.closed_message;
+
+  const feedbackMessage =
+    feedback &&
+    feedback.forIsOpen === isOpen &&
+    feedback.forClosedMessage === closedMessage
+      ? feedback.message
+      : null;
+
+  const updateDraft = (nextIsOpen: boolean, nextClosedMessage: string) => {
+    setDraft({
+      baseIsOpen: initialStatus.is_open,
+      baseClosedMessage: initialStatus.closed_message,
+      isOpen: nextIsOpen,
+      closedMessage: nextClosedMessage,
+    });
+    setErrorMessage(null);
+    setFeedback(null);
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -29,18 +69,18 @@ export function StoreTogglePanel({
     const trimmedMsg = closedMessage.trim();
     if (!trimmedMsg) {
       setErrorMessage('Pesan saat toko tutup wajib diisi.');
-      setFeedbackMessage(null);
+      setFeedback(null);
       return;
     }
     if (trimmedMsg.length > 500) {
       setErrorMessage('Pesan saat toko tutup maksimal 500 karakter.');
-      setFeedbackMessage(null);
+      setFeedback(null);
       return;
     }
 
     setIsSaving(true);
     setErrorMessage(null);
-    setFeedbackMessage(null);
+    setFeedback(null);
 
     try {
       const response = await fetch('/api/admin/settings', {
@@ -63,14 +103,21 @@ export function StoreTogglePanel({
         );
       }
 
-      setIsOpen(payload.storeStatus.is_open);
-      setClosedMessage(payload.storeStatus.closed_message);
-      setFeedbackMessage(
-        payload.storeStatus.is_open
+      const saved = payload.storeStatus;
+      setDraft({
+        baseIsOpen: initialStatus.is_open,
+        baseClosedMessage: initialStatus.closed_message,
+        isOpen: saved.is_open,
+        closedMessage: saved.closed_message,
+      });
+      setFeedback({
+        forIsOpen: saved.is_open,
+        forClosedMessage: saved.closed_message,
+        message: saved.is_open
           ? 'Status toko berhasil disimpan: Toko Buka.'
           : 'Status toko berhasil disimpan: Toko Tutup.',
-      );
-      onUpdated?.(payload.storeStatus);
+      });
+      onUpdated?.(saved);
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Gagal menyimpan status toko.',
@@ -127,11 +174,7 @@ export function StoreTogglePanel({
             role="switch"
             aria-checked={isOpen}
             aria-label="Status Toko: Buka atau Tutup"
-            onClick={() => {
-              setIsOpen((prev) => !prev);
-              setErrorMessage(null);
-              setFeedbackMessage(null);
-            }}
+            onClick={() => updateDraft(!isOpen, closedMessage)}
             className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] px-4 py-2.5 text-sm font-semibold text-[var(--ptw-ivory-50)] transition-colors duration-150 ${
               isOpen
                 ? 'bg-[var(--color-success)] hover:opacity-95'
@@ -164,11 +207,7 @@ export function StoreTogglePanel({
             type="text"
             maxLength={500}
             value={closedMessage}
-            onChange={(e) => {
-              setClosedMessage(e.target.value);
-              setErrorMessage(null);
-              setFeedbackMessage(null);
-            }}
+            onChange={(e) => updateDraft(isOpen, e.target.value)}
             placeholder="Contoh: Sedang full roasting, buka kembali pukul 14.00"
             className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm text-[var(--color-text-primary)]"
           />
