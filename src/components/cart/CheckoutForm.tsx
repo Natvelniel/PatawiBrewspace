@@ -69,6 +69,7 @@ interface TurnstileWindow extends Window {
         'error-callback'?: () => void;
       },
     ) => string;
+    reset?: (widgetId?: string) => void;
     remove?: (widgetId: string) => void;
   };
 }
@@ -201,6 +202,7 @@ export function CheckoutForm({
 
   const errorSummaryRef = useRef<HTMLDivElement | null>(null);
   const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
   const waTouchedRef = useRef(false);
   const submittingRef = useRef(false);
   const idempotencyStateRef = useRef<{
@@ -233,7 +235,12 @@ export function CheckoutForm({
   }, [alertFocusTick]);
 
   useEffect(() => {
-    if (!turnstileEnabled || !turnstileSiteKey || !isHydrated || items.length === 0) {
+    if (
+      !turnstileEnabled ||
+      !turnstileSiteKey.trim() ||
+      !isHydrated ||
+      items.length === 0
+    ) {
       return;
     }
 
@@ -246,7 +253,7 @@ export function CheckoutForm({
       if (cancelled || !container) return;
       const win = window as TurnstileWindow;
       if (!win.turnstile) return;
-      widgetId = win.turnstile.render(container, {
+      const renderedId = win.turnstile.render(container, {
         sitekey: turnstileSiteKey,
         callback: (token) => {
           setTurnstileToken(token);
@@ -255,6 +262,8 @@ export function CheckoutForm({
         'expired-callback': () => setTurnstileToken(''),
         'error-callback': () => setTurnstileToken(''),
       });
+      widgetId = renderedId;
+      turnstileWidgetIdRef.current = renderedId;
     };
 
     const win = window as TurnstileWindow;
@@ -281,9 +290,11 @@ export function CheckoutForm({
     return () => {
       cancelled = true;
       const w = window as TurnstileWindow;
-      if (widgetId && w.turnstile?.remove) {
-        w.turnstile.remove(widgetId);
+      const idToRemove = widgetId ?? turnstileWidgetIdRef.current;
+      if (idToRemove && w.turnstile?.remove) {
+        w.turnstile.remove(idToRemove);
       }
+      turnstileWidgetIdRef.current = null;
     };
   }, [turnstileEnabled, turnstileSiteKey, isHydrated, items.length]);
 
@@ -515,7 +526,14 @@ export function CheckoutForm({
       });
     }
 
-    if (turnstileEnabled && !turnstileToken.trim()) {
+    if (turnstileEnabled && !turnstileSiteKey.trim()) {
+      errors.turnstile =
+        'Konfigurasi verifikasi keamanan (NEXT_PUBLIC_TURNSTILE_SITE_KEY) belum tersedia.';
+      summary.push({
+        fieldId: 'turnstile-section',
+        message: errors.turnstile,
+      });
+    } else if (turnstileEnabled && !turnstileToken.trim()) {
       errors.turnstile = 'Selesaikan verifikasi keamanan Turnstile terlebih dahulu.';
       summary.push({
         fieldId: 'turnstile-section',
@@ -535,6 +553,7 @@ export function CheckoutForm({
     shippingAddress,
     shippingMethod,
     turnstileEnabled,
+    turnstileSiteKey,
     turnstileToken,
   ]);
 
@@ -583,8 +602,8 @@ export function CheckoutForm({
       })),
     };
 
-    const fingerprint = JSON.stringify(payload);
-    // Preserve the same Idempotency-Key across network retries of an unchanged checkout payload.
+    // Exclude single-use turnstileToken from fingerprint so retries after widget reset keep the same key.
+    const fingerprint = JSON.stringify({ ...payload, turnstileToken: '' });
     const idempotencyKey =
       idempotencyStateRef.current?.fingerprint === fingerprint
         ? idempotencyStateRef.current.key
@@ -593,6 +612,7 @@ export function CheckoutForm({
 
     submittingRef.current = true;
     setIsSubmitting(true);
+    let hasCommittedOrderId = false;
 
     try {
       const response = await fetch('/api/orders', {
@@ -601,7 +621,7 @@ export function CheckoutForm({
           'Content-Type': 'application/json',
           'Idempotency-Key': idempotencyKey,
         },
-        body: fingerprint,
+        body: JSON.stringify(payload),
       });
 
       const body = (await response.json().catch(() => ({}))) as Partial<PlaceOrderResult> & {
@@ -611,11 +631,14 @@ export function CheckoutForm({
       };
 
       if (!response.ok) {
-        if (body.orderId && body.token) {
-          setPendingOrderFallback({
-            orderId: body.orderId,
-            token: body.token,
-          });
+        if (body.orderId) {
+          hasCommittedOrderId = true;
+          if (body.token) {
+            setPendingOrderFallback({
+              orderId: body.orderId,
+              token: body.token,
+            });
+          }
         }
         throw new Error(body.error ?? 'Gagal memproses pesanan.');
       }
@@ -624,6 +647,7 @@ export function CheckoutForm({
         throw new Error('Respons pesanan dari server tidak lengkap.');
       }
 
+      hasCommittedOrderId = true;
       clearCart();
 
       const paymentUrl = body.order?.paymentUrl;
@@ -659,6 +683,14 @@ export function CheckoutForm({
     } catch (err) {
       submittingRef.current = false;
       setIsSubmitting(false);
+      // Turnstile tokens are single-use; reset the widget after pre-commit failures so retries get a fresh token.
+      if (turnstileEnabled && !hasCommittedOrderId) {
+        setTurnstileToken('');
+        const win = window as TurnstileWindow;
+        if (turnstileWidgetIdRef.current && win.turnstile?.reset) {
+          win.turnstile.reset(turnstileWidgetIdRef.current);
+        }
+      }
       setSubmitError(
         err instanceof Error
           ? err.message
@@ -1200,14 +1232,35 @@ export function CheckoutForm({
                   <p className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)]">
                     Verifikasi Keamanan
                   </p>
-                  <div
-                    ref={turnstileContainerRef}
-                    data-testid="turnstile-container"
-                  />
-                  {fieldErrors.turnstile && (
-                    <p className="mt-1.5 text-xs font-medium text-[var(--color-danger)]">
-                      {fieldErrors.turnstile}
-                    </p>
+                  {!turnstileSiteKey.trim() ? (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2 rounded-[var(--ptw-radius-sm)] border border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)] px-3 py-2 text-xs font-medium text-[var(--color-danger)]"
+                    >
+                      <WarningCircle
+                        size={16}
+                        weight="bold"
+                        aria-hidden="true"
+                        className="mt-0.5 shrink-0"
+                      />
+                      <p>
+                        Konfigurasi verifikasi keamanan
+                        (NEXT_PUBLIC_TURNSTILE_SITE_KEY) belum tersedia. Hubungi
+                        admin toko sebelum melanjutkan checkout.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <div
+                        ref={turnstileContainerRef}
+                        data-testid="turnstile-container"
+                      />
+                      {fieldErrors.turnstile && (
+                        <p className="mt-1.5 text-xs font-medium text-[var(--color-danger)]">
+                          {fieldErrors.turnstile}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
               )}

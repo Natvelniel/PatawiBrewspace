@@ -8,7 +8,13 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CartProvider, useCart } from '@/components/cart/CartProvider';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import {
+  CART_STORAGE_KEY,
+  CartProvider,
+  useCart,
+} from '@/components/cart/CartProvider';
 import { CartView } from '@/components/cart/CartView';
 import { CheckoutForm } from '@/components/cart/CheckoutForm';
 import { QrMenuList } from '@/components/catalog/QrMenuList';
@@ -854,5 +860,240 @@ describe('QrMenuList & CartView', () => {
 
     expect(plusWhole).not.toBeDisabled();
     expect(plusFine).not.toBeDisabled();
+  });
+
+  it('hydrates QrMenuList without mismatch when localStorage cart already has items', async () => {
+    window.localStorage.setItem(
+      CART_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        items: [
+          {
+            key: `${VARIANT_FIJNE_200.id}:Biji Utuh`,
+            productId: SAMPLE_PRODUCT.id,
+            productName: SAMPLE_PRODUCT.name,
+            imageUrl: SAMPLE_PRODUCT.imageUrl,
+            variantId: VARIANT_FIJNE_200.id,
+            sku: VARIANT_FIJNE_200.sku,
+            sizeGrams: VARIANT_FIJNE_200.sizeGrams,
+            weightGrams: VARIANT_FIJNE_200.weightGrams,
+            grindProfile: 'Biji Utuh',
+            priceRegular: VARIANT_FIJNE_200.priceRegular,
+            priceMember: VARIANT_FIJNE_200.priceMember,
+            stock: 3,
+            qty: 2,
+          },
+        ],
+      }),
+    );
+
+    const ssrHtml = renderToString(
+      <CartProvider>
+        <QrMenuList initialCatalog={MENU_CATALOG} />
+      </CartProvider>,
+    );
+
+    // SSR snapshot must ignore window.localStorage and render full catalog stock until client hydration.
+    expect(ssrHtml).toContain('Sisa 3');
+    expect(ssrHtml).not.toContain('Sisa 1');
+    expect(ssrHtml).not.toContain('di keranjang');
+
+    const container = document.createElement('div');
+    container.innerHTML = ssrHtml;
+    document.body.appendChild(container);
+
+    const recoverableErrors: unknown[] = [];
+    let root!: ReturnType<typeof hydrateRoot>;
+    await act(async () => {
+      root = hydrateRoot(
+        container,
+        <CartProvider>
+          <QrMenuList initialCatalog={MENU_CATALOG} />
+        </CartProvider>,
+        {
+          onRecoverableError: (err) => recoverableErrors.push(err),
+        },
+      );
+    });
+
+    expect(recoverableErrors).toHaveLength(0);
+    await waitFor(() => {
+      expect(container).toHaveTextContent('Sisa 1');
+      expect(container).toHaveTextContent('2 di keranjang');
+    });
+
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it('resets Turnstile widget and clears token on pre-commit 409 failure, and surfaces missing site key notice', async () => {
+    const fetchQuoteOk = async () =>
+      ({
+        ok: true,
+        json: async () => ({
+          shippingMethod: 'self_pickup',
+          shippingCost: 0,
+          totalWeightGrams: 240,
+          billableKg: 1,
+          label: 'Self Pick-up di Roastery',
+        }),
+      }) as Response;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (input === '/api/shipping/quote') return fetchQuoteOk();
+      throw new Error(`Unexpected URL: ${String(input)}`);
+    });
+
+    render(
+      <CartProvider>
+        <SeedCartOnMount />
+        <CheckoutForm
+          initialStoreStatus={OPEN_STORE}
+          shippingConfig={SHIPPING_CONFIG}
+          paymentConfig={PAYMENT_CONFIG}
+          turnstileEnabled
+          turnstileSiteKey=""
+        />
+      </CartProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Seed Item' }));
+
+    expect(
+      screen.getByText(/NEXT_PUBLIC_TURNSTILE_SITE_KEY/i),
+    ).toBeInTheDocument();
+
+    cleanup();
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+
+    let capturedCallback: ((token: string) => void) | undefined;
+    const resetMock = vi.fn();
+    const removeMock = vi.fn();
+    (
+      window as Window & {
+        turnstile?: {
+          render: (
+            el: HTMLElement,
+            opts: { callback: (token: string) => void },
+          ) => string;
+          reset: (id?: string) => void;
+          remove: (id: string) => void;
+        };
+      }
+    ).turnstile = {
+      render: (_el, opts) => {
+        capturedCallback = opts.callback;
+        return 'widget-99';
+      },
+      reset: resetMock,
+      remove: removeMock,
+    };
+
+    let orderAttempts = 0;
+    const orderBodies: Array<{ turnstileToken?: string }> = [];
+    const sentKeys: string[] = [];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (input === '/api/shipping/quote') return fetchQuoteOk();
+      if (input === '/api/orders') {
+        orderAttempts += 1;
+        const headers = init?.headers as Record<string, string>;
+        sentKeys.push(headers['Idempotency-Key']);
+        orderBodies.push(
+          JSON.parse(String(init?.body ?? '{}')) as { turnstileToken?: string },
+        );
+        if (orderAttempts === 1) {
+          return {
+            ok: false,
+            status: 409,
+            json: async () => ({ error: 'Stok produk tidak cukup.' }),
+          } as Response;
+        }
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({
+            orderId: 'PTW-20261213-TS01',
+            token: 'ts-token-123',
+            replayed: false,
+            order: {
+              id: 'PTW-20261213-TS01',
+              paymentProvider: 'cod_pickup',
+              paymentUrl: null,
+            },
+          }),
+        } as Response;
+      }
+      throw new Error(`Unexpected URL: ${String(input)}`);
+    });
+
+    render(
+      <CartProvider>
+        <SeedCartOnMount />
+        <CheckoutForm
+          initialStoreStatus={OPEN_STORE}
+          shippingConfig={SHIPPING_CONFIG}
+          paymentConfig={PAYMENT_CONFIG}
+          turnstileEnabled
+          turnstileSiteKey="site-key-123"
+        />
+      </CartProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Seed Item' }));
+    await waitFor(() => {
+      expect(capturedCallback).toBeDefined();
+    });
+
+    act(() => {
+      capturedCallback!('spent-token-1');
+    });
+
+    fireEvent.change(screen.getByLabelText(/Nama Lengkap/i), {
+      target: { value: 'Andi Wijaya' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '081234567890' },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
+    });
+
+    await waitFor(() => {
+      expect(resetMock).toHaveBeenCalledWith('widget-99');
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /Stok produk tidak cukup/i,
+    );
+
+    // Retrying without a fresh Turnstile token must be blocked client-side.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
+    });
+    expect(orderAttempts).toBe(1);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /verifikasi keamanan Turnstile/i,
+    );
+
+    // Re-verifying Turnstile allows retry with fresh token and preserved Idempotency-Key.
+    act(() => {
+      capturedCallback!('fresh-token-2');
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
+    });
+
+    await waitFor(() => {
+      expect(orderAttempts).toBe(2);
+    });
+    expect(orderBodies[0]?.turnstileToken).toBe('spent-token-1');
+    expect(orderBodies[1]?.turnstileToken).toBe('fresh-token-2');
+    expect(sentKeys[0]).toBe(sentKeys[1]);
+
+    delete (window as Window & { turnstile?: unknown }).turnstile;
   });
 });

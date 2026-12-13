@@ -195,7 +195,6 @@ export function QrMenuList({
     isMemberActive,
     setIsMemberActive,
     syncCatalog,
-    getRemainingStockForVariant,
   } = useCart();
   const { storeStatus, setStoreStatus } = useStoreStatus();
 
@@ -245,6 +244,15 @@ export function QrMenuList({
     const map = new Map<string, number>();
     for (const item of items) {
       map.set(item.productId, (map.get(item.productId) ?? 0) + item.qty);
+    }
+    return map;
+  }, [items]);
+
+  // Derive per-variant counts from `items` so SSR and initial hydration share the empty snapshot.
+  const variantCartQtyMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of items) {
+      map.set(item.variantId, (map.get(item.variantId) ?? 0) + item.qty);
     }
     return map;
   }, [items]);
@@ -434,7 +442,11 @@ export function QrMenuList({
                       );
                       const remainingTotalStock = activeVariants.reduce(
                         (sum, v) =>
-                          sum + getRemainingStockForVariant(v.id, v.stock),
+                          sum +
+                          Math.max(
+                            0,
+                            v.stock - (variantCartQtyMap.get(v.id) ?? 0),
+                          ),
                         0,
                       );
 
