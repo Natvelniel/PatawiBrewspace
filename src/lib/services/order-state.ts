@@ -18,28 +18,20 @@ import {
 import { getServerEnv, type ServerEnv } from '@/lib/config/env';
 import { getSql } from '@/lib/db/client';
 import type { AuthActor } from '@/lib/services/request-context';
-import type {
-  GrindProfile,
-  OrderDetail,
-  OrderItemDetail,
-  OrderStatus,
-  OrderStatusLogDto,
-  PaymentStatus,
-  ShippingMethod,
-  StockAdjustReason,
+import {
+  ALLOWED_TRANSITIONS,
+  type GrindProfile,
+  type OrderDetail,
+  type OrderItemDetail,
+  type OrderStatus,
+  type OrderStatusLogDto,
+  type PaymentStatus,
+  type ShippingMethod,
+  type StockAdjustReason,
 } from '@/lib/types/domain';
 import { orderLookupInputSchema } from '@/lib/validators/checkout';
 
-export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  'Menunggu Pembayaran': ['Baru', 'Kedaluwarsa', 'Dibatalkan'],
-  Baru: ['Diproses', 'Dibatalkan'],
-  Diproses: ['Siap Diambil', 'Dikirim', 'Dibatalkan'],
-  'Siap Diambil': ['Selesai'],
-  Dikirim: ['Selesai'],
-  Selesai: [],
-  Dibatalkan: [],
-  Kedaluwarsa: [],
-};
+export { ALLOWED_TRANSITIONS };
 
 const STOCK_HOLDING_STATUSES = new Set<OrderStatus>([
   'Menunggu Pembayaran',

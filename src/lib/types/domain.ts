@@ -18,6 +18,17 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  'Menunggu Pembayaran': ['Baru', 'Kedaluwarsa', 'Dibatalkan'],
+  Baru: ['Diproses', 'Dibatalkan'],
+  Diproses: ['Siap Diambil', 'Dikirim', 'Dibatalkan'],
+  'Siap Diambil': ['Selesai'],
+  Dikirim: ['Selesai'],
+  Selesai: [],
+  Dibatalkan: [],
+  Kedaluwarsa: [],
+};
+
 export const PAYMENT_STATUSES = [
   'unpaid',
   'paid',
