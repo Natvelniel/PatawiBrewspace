@@ -895,6 +895,27 @@ export async function processPaymentWebhook(
   };
 }
 
+async function verifyActorOwnsOrAdmin(
+  sql: postgres.Sql,
+  order: Pick<OrderRow, 'user_id'>,
+  actor: AuthActor | null,
+): Promise<boolean> {
+  if (!actor?.userId || !actor.emailConfirmed) {
+    return false;
+  }
+  if (order.user_id && order.user_id === actor.userId) {
+    return true;
+  }
+  const profiles = await sql<{ role: string }[]>`
+    SELECT role
+    FROM public.user_profiles
+    WHERE id = ${actor.userId}::uuid
+    LIMIT 1
+  `;
+  const role = profiles[0]?.role;
+  return role === 'admin' || role === 'owner';
+}
+
 async function authorizeSimulatorCaller(
   sql: postgres.Sql,
   order: OrderRow,
@@ -907,23 +928,54 @@ async function authorizeSimulatorCaller(
     }
   }
 
-  if (actor?.userId && actor.emailConfirmed) {
-    if (order.user_id && order.user_id === actor.userId) {
-      return true;
-    }
-    const profiles = await sql<{ role: string }[]>`
-      SELECT role
-      FROM public.user_profiles
-      WHERE id = ${actor.userId}::uuid
-      LIMIT 1
-    `;
-    const role = profiles[0]?.role;
-    if (role === 'admin' || role === 'owner') {
-      return true;
-    }
+  return verifyActorOwnsOrAdmin(sql, order, actor);
+}
+
+export async function getOrderForViewer(
+  input: {
+    orderId: string;
+    token?: string | null;
+    actor: AuthActor | null;
+  },
+  deps?: OrderStateDeps,
+): Promise<OrderDetail | null> {
+  const orderId = input.orderId.trim();
+  const token = input.token?.trim() ?? '';
+  if (!orderId || orderId.length > 64) {
+    return null;
   }
 
-  return false;
+  const sql = deps?.sql ?? getSql();
+  const rows = await sql<OrderRow[]>`
+    SELECT
+      id, user_id, token_hash, customer_name, customer_wa, shipping_method,
+      shipping_address, shipping_area_code, courier_name, tracking_number,
+      is_member_pricing, subtotal, shipping_cost, discount_total, grand_total,
+      status, payment_status, payment_provider, payment_ref, payment_url,
+      expires_at, paid_at, note, cancel_reason, created_at, updated_at
+    FROM public.orders
+    WHERE id = ${orderId}
+    LIMIT 1
+  `;
+
+  const row = rows[0];
+  if (!row) {
+    return null;
+  }
+
+  const authorized = token
+    ? Boolean(
+        row.token_hash &&
+          timingSafeEqualHex(row.token_hash, hashAccessToken(token)),
+      )
+    : await verifyActorOwnsOrAdmin(sql, row, input.actor);
+
+  if (!authorized) {
+    return null;
+  }
+
+  const { items, statusLogs } = await fetchOrderRelations(sql, row.id);
+  return mapOrderDetail(row, items, statusLogs, deps?.env);
 }
 
 export async function simulatePaymentAction(

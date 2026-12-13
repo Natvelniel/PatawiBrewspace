@@ -167,6 +167,19 @@ export async function getPublicStoreStatus(
   return resolveStoreStatusFailClosed(rows[0]?.value);
 }
 
+export async function getOptionalStoreStatus(
+  deps?: Pick<CatalogDeps, 'sql'>,
+): Promise<StoreStatusDto | null> {
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return null;
+  }
+  try {
+    return await getPublicStoreStatus(deps);
+  } catch {
+    return null;
+  }
+}
+
 export async function getPublicCatalog(
   deps?: CatalogDeps,
 ): Promise<CatalogResponse> {
