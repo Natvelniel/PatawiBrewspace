@@ -2,7 +2,7 @@
 
 import { CheckCircle, Eye, EyeSlash, Info, SignIn, UserPlus } from '@phosphor-icons/react';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser';
 
 export interface SupabaseAuthLike {
@@ -30,6 +30,15 @@ export interface SupabaseAuthLike {
       email: string;
       options?: { emailRedirectTo?: string };
     }) => Promise<{ error: { message: string } | null }>;
+    exchangeCodeForSession?: (authCode: string) => Promise<{
+      data: { session: unknown | null };
+      error: { message: string; code?: string } | null;
+    }>;
+    getUser?: () => Promise<{
+      data: { user: { id?: string; email_confirmed_at?: string | null } | null };
+      error: { message: string; code?: string } | null;
+    }>;
+    signOut?: () => Promise<{ error: { message: string } | null }>;
   };
 }
 
@@ -71,6 +80,30 @@ function formatAuthError(
   return err.message || 'Gagal memproses permintaan autentikasi.';
 }
 
+function cleanAuthCallbackQueryParams() {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  for (const key of [
+    'code',
+    'flow_id',
+    'error',
+    'error_code',
+    'error_description',
+  ]) {
+    url.searchParams.delete(key);
+  }
+  const cleanUrl = `${url.pathname}${url.search}${url.hash}`;
+  window.history.replaceState(window.history.state, '', cleanUrl);
+}
+
+function formatRedirectError(rawError: string): string {
+  const lower = rawError.toLowerCase();
+  if (lower.includes('expired') || lower.includes('invalid')) {
+    return 'Link verifikasi email tidak valid atau sudah kedaluwarsa. Silakan kirim ulang link verifikasi atau daftar kembali.';
+  }
+  return `Verifikasi email gagal: ${rawError}`;
+}
+
 export function AuthTabs({
   initialTab = 'login',
   authClient,
@@ -96,8 +129,111 @@ export function AuthTabs({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  const handledPkceRef = useRef(false);
+  const isMountedRef = useRef(true);
+  const authClientRef = useRef(authClient);
+  const onAuthSuccessRef = useRef(onAuthSuccess);
+
+  useEffect(() => {
+    authClientRef.current = authClient;
+  }, [authClient]);
+
+  useEffect(() => {
+    onAuthSuccessRef.current = onAuthSuccess;
+  }, [onAuthSuccess]);
+
   const resolveClient = (): SupabaseAuthLike =>
     authClient ?? (createSupabaseBrowserClient() as unknown as SupabaseAuthLike);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    if (typeof window === 'undefined' || handledPkceRef.current) {
+      return () => {
+        isMountedRef.current = false;
+      };
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code')?.trim() ?? '';
+    const errorDescription =
+      params.get('error_description')?.trim() ||
+      params.get('error')?.trim() ||
+      '';
+
+    if (!code && !errorDescription) {
+      return () => {
+        isMountedRef.current = false;
+      };
+    }
+
+    // Guard against React StrictMode double-invocation consuming the single-use PKCE verifier twice.
+    handledPkceRef.current = true;
+
+    void (async () => {
+      await Promise.resolve();
+      if (!isMountedRef.current) return;
+
+      if (errorDescription) {
+        cleanAuthCallbackQueryParams();
+        setErrorMessage(formatRedirectError(errorDescription));
+        return;
+      }
+
+      try {
+        const supabase =
+          authClientRef.current ??
+          (createSupabaseBrowserClient() as unknown as SupabaseAuthLike);
+        let verified = false;
+
+        // Check if detectSessionInUrl already completed the PKCE exchange during client initialization.
+        if (typeof supabase.auth.getUser === 'function') {
+          const userRes = await supabase.auth.getUser();
+          if (userRes.data?.user?.email_confirmed_at) {
+            verified = true;
+          }
+        }
+
+        if (
+          !verified &&
+          typeof supabase.auth.exchangeCodeForSession === 'function'
+        ) {
+          const { data, error } =
+            await supabase.auth.exchangeCodeForSession(code);
+          if (error) {
+            throw new Error(error.message);
+          }
+          verified = Boolean(data?.session);
+        }
+
+        if (!isMountedRef.current) return;
+        cleanAuthCallbackQueryParams();
+
+        if (!verified) {
+          setErrorMessage(
+            'Verifikasi email belum selesai. Silakan masuk kembali atau minta link verifikasi baru.',
+          );
+          return;
+        }
+
+        setStatusMessage(
+          'Email berhasil diverifikasi. Mengalihkan ke akun Anda...',
+        );
+        onAuthSuccessRef.current?.();
+        router.refresh();
+      } catch (err) {
+        if (!isMountedRef.current) return;
+        cleanAuthCallbackQueryParams();
+        const message =
+          err instanceof Error ? err.message : 'Gagal memverifikasi email.';
+        setErrorMessage(formatRedirectError(message));
+      }
+    })();
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, [router]);
 
   const switchTab = (nextTab: 'login' | 'register') => {
     setActiveTab(nextTab);

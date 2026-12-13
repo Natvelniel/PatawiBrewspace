@@ -8,6 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StrictMode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { AccountPortal } from '@/components/account/AccountPortal';
@@ -216,11 +217,13 @@ describe('SimulatorPanel', () => {
   beforeEach(() => {
     routerPushMock.mockReset();
     routerRefreshMock.mockReset();
+    window.history.replaceState({}, '', '/account');
   });
 
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    window.history.replaceState({}, '', '/account');
   });
 
   it('renders nothing when canSimulate is false', () => {
@@ -381,11 +384,13 @@ describe('Account Portal: MembershipCard, AuthTabs & OrderHistoryList', () => {
   beforeEach(() => {
     routerPushMock.mockReset();
     routerRefreshMock.mockReset();
+    window.history.replaceState({}, '', '/account');
   });
 
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    window.history.replaceState({}, '', '/account');
   });
 
   it('renders all 4 member_status states and submits MemberRequestForm with WA normalization', async () => {
@@ -593,6 +598,127 @@ describe('Account Portal: MembershipCard, AuthTabs & OrderHistoryList', () => {
 
     expect(screen.getByText('Email Belum Terverifikasi')).toBeInTheDocument();
     expect(document.getElementById('orders')).toBeInTheDocument();
+  });
+
+  it('AccountPortal resets sign-out loading state so re-login can sign out again without stuck button', async () => {
+    let resolveSignOut!: (value: { error: null }) => void;
+    const signOutMock = vi.fn(
+      () =>
+        new Promise<{ error: null }>((resolve) => {
+          resolveSignOut = resolve;
+        }),
+    );
+    const mockAuthClient = {
+      auth: {
+        signInWithPassword: vi.fn(),
+        signUp: vi.fn(),
+        signOut: signOutMock,
+      },
+    };
+    const profile = makeProfile();
+
+    const { rerender } = render(
+      <AccountPortal
+        authState="authenticated"
+        initialProfile={profile}
+        initialOrders={[]}
+        initialNextCursor={null}
+        authClient={mockAuthClient}
+      />,
+    );
+
+    const signOutBtn = screen.getByRole('button', { name: 'Keluar' });
+    fireEvent.click(signOutBtn);
+    expect(signOutBtn).toBeDisabled();
+    expect(signOutBtn).toHaveTextContent('Keluar...');
+
+    await act(async () => {
+      resolveSignOut({ error: null });
+    });
+
+    expect(signOutMock).toHaveBeenCalledTimes(1);
+    expect(routerRefreshMock).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <AccountPortal
+        authState="guest"
+        initialProfile={null}
+        initialOrders={[]}
+        initialNextCursor={null}
+        authClient={mockAuthClient}
+      />,
+    );
+
+    rerender(
+      <AccountPortal
+        authState="authenticated"
+        initialProfile={profile}
+        initialOrders={[]}
+        initialNextCursor={null}
+        authClient={mockAuthClient}
+      />,
+    );
+
+    const reLoginSignOutBtn = screen.getByRole('button', { name: 'Keluar' });
+    expect(reLoginSignOutBtn).not.toBeDisabled();
+    expect(reLoginSignOutBtn).toHaveTextContent('Keluar');
+
+    fireEvent.click(reLoginSignOutBtn);
+    await act(async () => {
+      resolveSignOut({ error: null });
+    });
+    expect(signOutMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('AuthTabs exchanges PKCE ?code= once under StrictMode, cleans URL, and handles ?error_description=', async () => {
+    window.history.replaceState({}, '', '/account?code=pkce-code-123');
+    const exchangeCodeForSession = vi.fn().mockResolvedValue({
+      data: { session: { user: { id: 'u1' } } },
+      error: null,
+    });
+    const onAuthSuccess = vi.fn();
+
+    const mockAuthClient = {
+      auth: {
+        signInWithPassword: vi.fn(),
+        signUp: vi.fn(),
+        exchangeCodeForSession,
+      },
+    };
+
+    const { unmount } = render(
+      <StrictMode>
+        <AuthTabs authClient={mockAuthClient} onAuthSuccess={onAuthSuccess} />
+      </StrictMode>,
+    );
+
+    await waitFor(() => {
+      expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
+      expect(exchangeCodeForSession).toHaveBeenCalledWith('pkce-code-123');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /Email berhasil diverifikasi/i,
+      );
+    });
+
+    expect(window.location.search).toBe('');
+    expect(onAuthSuccess).toHaveBeenCalledTimes(1);
+    expect(routerRefreshMock).toHaveBeenCalledTimes(1);
+
+    unmount();
+    window.history.replaceState(
+      {},
+      '',
+      '/account?error_description=Email+link+is+invalid+or+has+expired',
+    );
+
+    render(<AuthTabs authClient={mockAuthClient} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /Email link is invalid or has expired|kedaluwarsa|tidak valid/i,
+      );
+    });
+    expect(window.location.search).toBe('');
   });
 });
 

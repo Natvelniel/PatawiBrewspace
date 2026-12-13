@@ -4,7 +4,7 @@ import { ArrowClockwise, SignOut, WarningCircle } from '@phosphor-icons/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { AuthTabs } from '@/components/account/AuthTabs';
+import { AuthTabs, type SupabaseAuthLike } from '@/components/account/AuthTabs';
 import { MembershipCard } from '@/components/account/MembershipCard';
 import { OrderHistoryList } from '@/components/account/OrderHistoryList';
 import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser';
@@ -18,6 +18,7 @@ export interface AccountPortalProps {
   initialNextCursor: string | null;
   ordersError?: string | null;
   profileError?: string | null;
+  authClient?: SupabaseAuthLike;
 }
 
 export function AccountPortal({
@@ -28,6 +29,7 @@ export function AccountPortal({
   initialNextCursor,
   ordersError = null,
   profileError = null,
+  authClient,
 }: AccountPortalProps) {
   const router = useRouter();
   const [profileOverride, setProfileOverride] = useState<{
@@ -48,12 +50,16 @@ export function AccountPortal({
     setSignOutError(null);
 
     try {
-      const supabase = createSupabaseBrowserClient();
+      const supabase =
+        authClient ??
+        (createSupabaseBrowserClient() as unknown as SupabaseAuthLike);
+      if (!supabase.auth.signOut) {
+        throw new Error('Fungsi keluar akun tidak tersedia.');
+      }
       const { error } = await supabase.auth.signOut();
       if (error) {
         throw new Error(error.message);
       }
-      setProfileOverride({ base: initialProfile, next: null });
       router.refresh();
     } catch (err) {
       setSignOutError(
@@ -61,6 +67,7 @@ export function AccountPortal({
           ? err.message
           : 'Gagal keluar dari akun. Silakan muat ulang halaman.',
       );
+    } finally {
       setIsSigningOut(false);
     }
   };
@@ -104,7 +111,7 @@ export function AccountPortal({
 
       {authState === 'guest' && (
         <div className="space-y-6">
-          <AuthTabs />
+          <AuthTabs authClient={authClient} />
 
           <section
             id="orders"
