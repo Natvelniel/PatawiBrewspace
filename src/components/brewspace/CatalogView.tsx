@@ -129,7 +129,7 @@ export const CatalogView: React.FC = () => {
     searchQuery.trim().length > 0;
 
   return (
-    <div className="pb-28 md:pb-16 pt-4 space-y-5 px-4 sm:px-6 bg-[#FAF7F2] min-h-full font-sans">
+    <div className="pb-28 md:pb-16 pt-4 space-y-5 px-4 sm:px-6 bg-transparent min-h-full font-sans">
       <div className="flex items-center gap-2.5 max-w-2xl">
         <div className="flex-1 min-h-[44px] flex items-center ptw-surface-card rounded-full px-4 py-2 focus-within:border-[#26160F] transition-colors">
           <Search className="w-4 h-4 text-[#75645C] mr-2.5 shrink-0" />
@@ -312,7 +312,7 @@ export const CatalogView: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 mt-2 border-t border-[#F4EFE9]">
+                  <div className="flex items-center justify-between pt-2.5 mt-2 ptw-roast-divider">
                     <div className="tabular-nums">
                       <span className="flex items-center gap-1 font-mono text-[10.5px] font-bold text-[#C86826]">
                         <Star className="w-3 h-3 fill-[#C86826]" />
@@ -329,7 +329,7 @@ export const CatalogView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedProductModal(p)}
-                      className="min-h-[40px] ptw-btn-espresso text-white px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] ptw-btn-espresso ptw-sheen text-white px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5 text-[#FDB882]" />
                       <span className="text-white">Pilih</span>

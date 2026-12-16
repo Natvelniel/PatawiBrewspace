@@ -136,7 +136,7 @@ export const HomeView: React.FC = () => {
     searchQuery.trim().length > 0;
 
   return (
-    <div className="pb-28 md:pb-16 pt-4 space-y-6 px-4 sm:px-6 bg-[#FAF7F2] min-h-full font-sans">
+    <div className="pb-28 md:pb-16 pt-4 space-y-6 px-4 sm:px-6 bg-transparent min-h-full font-sans">
       {storeStatus && !storeStatus.is_open && (
         <div className="ptw-surface-espresso text-[#FDB882] rounded-2xl p-3.5 text-xs font-semibold flex items-center gap-2.5">
           <Flame className="w-4 h-4 text-[#C86826] shrink-0" />
@@ -260,19 +260,22 @@ export const HomeView: React.FC = () => {
       {/* 2. Desktop Bento Hero + Stacked Roast Log & Grind Guide */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-8 relative overflow-hidden rounded-[26px] ptw-surface-espresso text-white p-6 sm:p-8 min-h-[236px] lg:min-h-[292px] flex flex-col justify-between group">
-          <div className="absolute right-0 top-0 bottom-0 w-[60%] opacity-50 mix-blend-screen pointer-events-none">
+          <div className="absolute right-0 top-0 bottom-0 w-[60%] opacity-50 mix-blend-screen pointer-events-none overflow-hidden">
             <img
               src="/assets/c291c.png"
               alt="Artisan Roasting"
-              className="w-full h-full object-cover object-left"
+              className="w-full h-full object-cover object-left ptw-hero-drift"
             />
           </div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#1A0E08] via-[#1A0E08]/85 to-transparent pointer-events-none" />
 
           <div className="relative z-10 max-w-[85%] sm:max-w-[66%] space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 bg-[#865225]/85 text-[#FDB882] text-[10.5px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full border border-white/15 shadow-xs">
-              <Flame className="w-3.5 h-3.5 text-[#FDB882]" />
-              ROAST DROP • SENOPATI
+            <div className="inline-flex items-center gap-2 bg-[#865225]/85 text-[#FDB882] text-[10.5px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full border border-[#FDB882]/25 shadow-xs">
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-[#FDB882] ptw-ember-pulse"
+              />
+              <span>ROAST DROP • SENOPATI</span>
             </div>
             <h1 className="font-serif font-bold text-white tracking-tight leading-[1.1] text-[clamp(1.65rem,3.2vw,2.75rem)]">
               Batch Sangrai Baru
@@ -288,12 +291,12 @@ export const HomeView: React.FC = () => {
             <button
               type="button"
               onClick={handleClaimPromo}
-              className="min-h-[44px] ptw-btn-crema text-xs font-bold px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] ptw-btn-crema ptw-sheen text-xs font-bold px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer"
             >
               <span>Klaim Promo</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
-            <span className="font-mono text-[11px] font-bold bg-black/45 text-[#FDB882] px-3.5 py-2.5 rounded-full border border-white/15">
+            <span className="font-mono text-[11px] font-bold bg-black/50 text-[#FDB882] px-3.5 py-2.5 rounded-full border border-white/20">
               KODE: BEANS20
             </span>
           </div>
@@ -302,7 +305,7 @@ export const HomeView: React.FC = () => {
         {/* Right Bento Stack */}
         <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
           <div className="ptw-surface-card rounded-[24px] p-4 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[#FDF3EB] text-[#C86826] shrink-0 border border-[#FDB882]/40 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-2xl bg-[#FDF3EB] text-[#C86826] shrink-0 border border-[#DFB995] flex items-center justify-center shadow-2xs">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
@@ -320,7 +323,7 @@ export const HomeView: React.FC = () => {
 
           <div className="ptw-surface-card rounded-[24px] p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-11 h-11 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center shrink-0 border border-[#4D2E20] shadow-xs">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -343,6 +346,35 @@ export const HomeView: React.FC = () => {
               Panduan
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Live Roastery Ticker Strip */}
+      <div className="ptw-surface-espresso rounded-full py-2 px-3 overflow-hidden ptw-marquee-wrap">
+        <div className="ptw-marquee-track font-mono text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#FDB882] flex items-center whitespace-nowrap">
+          {[0, 1].map((dup) => (
+            <div
+              key={dup}
+              aria-hidden={dup === 1 || undefined}
+              className="flex items-center gap-5 pr-5"
+            >
+              <span className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C86826]" />
+                ROASTED IN SENOPATI
+              </span>
+              <span className="text-[#865225]">•</span>
+              <span>SMALL BATCH MICRO-LOT</span>
+              <span className="text-[#865225]">•</span>
+              <span>MAX 7 DAYS FRESH</span>
+              <span className="text-[#865225]">•</span>
+              <span>DIRECT TRADE 40+ FARMERS</span>
+              <span className="text-[#865225]">•</span>
+              <span>FREE CUSTOM GRIND</span>
+              <span className="text-[#865225]">•</span>
+              <span>CUPPING 85+ PTS</span>
+              <span className="text-[#865225]">•</span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -565,7 +597,7 @@ export const HomeView: React.FC = () => {
                       {p.flavorNotes.join(' · ')}
                     </p>
 
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 border-t border-[#F4EFE9]">
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 ptw-roast-divider">
                       <div className="min-w-0">
                         <span className="font-mono text-[10px] text-[#75645C] block leading-tight">
                           200G
@@ -578,7 +610,7 @@ export const HomeView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelectedProductModal(p)}
-                        className="w-11 h-11 sm:w-auto sm:h-10 sm:px-3.5 min-w-[44px] min-h-[40px] rounded-full ptw-btn-espresso flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
+                        className="w-11 h-11 sm:w-auto sm:h-10 sm:px-3.5 min-w-[44px] min-h-[40px] rounded-full ptw-btn-espresso ptw-sheen flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
                         title="Pilih Varian & Tambah"
                         aria-label={`Pilih varian ${p.name}`}
                       >

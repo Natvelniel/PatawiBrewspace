@@ -46,7 +46,7 @@ export const BrewSpaceCustomerApp: React.FC = () => {
   return (
     <div
       ref={topRef}
-      className="min-h-screen w-full bg-[#FAF7F2] text-[#26160F] flex flex-col selection:bg-[#C86826] selection:text-white"
+      className="min-h-screen w-full ptw-roastery-bg text-[#26160F] flex flex-col selection:bg-[#C86826] selection:text-white"
     >
       <div
         className={`min-h-screen w-full flex flex-col ptw-stage ${
@@ -57,11 +57,13 @@ export const BrewSpaceCustomerApp: React.FC = () => {
         <BrewSpaceHeader />
 
         <main className="flex-1 w-full max-w-6xl mx-auto">
-          {activeTab === 'home' && <HomeView />}
-          {activeTab === 'catalog' && <CatalogView />}
-          {activeTab === 'cart' && <CartView />}
-          {activeTab === 'tracking' && <TrackingView />}
-          {activeTab === 'profile' && <ProfileView />}
+          <div key={activeTab} className="ptw-tab-enter min-h-full">
+            {activeTab === 'home' && <HomeView />}
+            {activeTab === 'catalog' && <CatalogView />}
+            {activeTab === 'cart' && <CartView />}
+            {activeTab === 'tracking' && <TrackingView />}
+            {activeTab === 'profile' && <ProfileView />}
+          </div>
         </main>
 
         <BrewSpaceBottomNav />
