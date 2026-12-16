@@ -7,6 +7,7 @@ import {
   Flame,
   Droplets,
   Gauge,
+  Sparkles,
   CheckCircle2,
 } from 'lucide-react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
@@ -80,13 +81,13 @@ export const GrindGuideModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="ptw-grind-modal-title"
-      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-[#1E1916]/45 backdrop-blur-md select-none ${
+      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-[#160C07]/55 backdrop-blur-md select-none ${
         isClosing ? 'ptw-backdrop-out' : 'ptw-backdrop-in'
       }`}
       onClick={handleClose}
     >
       <div
-        className={`bg-[#FCFBF8] rounded-t-3xl md:rounded-2xl max-w-[460px] w-full p-5 pt-4 max-h-[90vh] overflow-y-auto overscroll-contain no-scrollbar ptw-surface-modal ${
+        className={`bg-[#FAF7F2] rounded-t-[28px] md:rounded-[28px] max-w-[460px] w-full p-5 pt-4 max-h-[90vh] overflow-y-auto overscroll-contain no-scrollbar ptw-surface-modal ${
           isClosing
             ? 'ptw-sheet-out md:ptw-modal-out'
             : 'ptw-sheet-in md:ptw-modal-in'
@@ -94,21 +95,21 @@ export const GrindGuideModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pb-3 flex justify-center md:hidden">
-          <div className="w-12 h-1 bg-[#D8D0C4] rounded-full" />
+          <div className="w-12 h-1 bg-[#D9CEC5] rounded-full" />
         </div>
-        <div className="flex items-center justify-between pb-3.5 border-b border-[#E5DFD5]">
+        <div className="flex items-center justify-between pb-3.5 border-b border-[#ECE4DA]">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#1E1916] text-[#FCFBF8] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center shadow-xs shrink-0">
               <Coffee className="w-5 h-5" />
             </div>
             <div>
               <h3
                 id="ptw-grind-modal-title"
-                className="font-serif text-[18px] font-bold text-[#1E1916] leading-tight"
+                className="font-serif text-[18px] font-bold text-[#26160F] leading-tight"
               >
                 Panduan Profil Gilingan
               </h3>
-              <p className="text-[11px] text-[#6E645E] mt-0.5">
+              <p className="text-[11px] font-mono text-[#75645C] mt-0.5 uppercase tracking-wider">
                 Patawi Roastery Senopati
               </p>
             </div>
@@ -116,7 +117,7 @@ export const GrindGuideModal: React.FC = () => {
           <button
             type="button"
             onClick={handleClose}
-            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#6E645E] hover:text-[#1E1916] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#5C4D46] hover:text-[#26160F] flex items-center justify-center cursor-pointer"
             title="Tutup Panduan"
             aria-label="Tutup Panduan"
           >
@@ -130,41 +131,42 @@ export const GrindGuideModal: React.FC = () => {
             return (
               <div
                 key={idx}
-                className={`p-3.5 rounded-xl border transition-all ${
+                className={`p-3.5 rounded-2xl border transition-all ${
                   g.recommended
-                    ? 'bg-[#FAF6F0] border-2 border-[#1E1916]'
-                    : 'bg-white border border-[#E5DFD5]'
+                    ? 'bg-[#FAF5EF] border-2 border-[#C86826] shadow-xs ring-1 ring-[#C86826]/20'
+                    : 'bg-white border border-[#ECE4DA] depth-card hover:bg-[#FAF7F2]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 flex-wrap">
                   <div className="flex items-center gap-2 min-w-0">
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                      className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
                         g.recommended
-                          ? 'bg-[#1E1916] text-[#FCFBF8]'
-                          : 'bg-[#F3EFE8] text-[#6E645E]'
+                          ? 'bg-[#26160F] text-[#FDB882]'
+                          : 'bg-[#EFE8E0] text-[#865225]'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
-                    <h4 className="text-[13.5px] font-bold text-[#1E1916] leading-tight whitespace-nowrap">
+                    <h4 className="text-[13.5px] font-bold text-[#26160F] leading-tight whitespace-nowrap">
                       {g.title}
                     </h4>
                   </div>
                   {g.recommended && (
-                    <span className="text-[10px] font-semibold bg-[#F3EFE8] text-[#B85D2B] px-2.5 py-0.5 rounded-md border border-[#E5DFD5] shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold bg-[#FDB882] text-[#26160F] px-2.5 py-0.5 rounded-full border border-[#C86826]/30 shadow-2xs shrink-0">
+                      <Sparkles className="w-3 h-3 text-[#C86826]" />
                       Sangat Dianjurkan
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#4A423D] mt-2 leading-relaxed">
+                <p className="text-xs text-[#5C4D46] mt-2 leading-relaxed">
                   {g.desc}
                 </p>
-                <div className="mt-2.5 flex items-start gap-1.5 text-[11px] bg-[#FCFBF8] border border-[#E5DFD5] px-2.5 py-1.5 rounded-lg">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#B85D2B] shrink-0 mt-0.5" />
+                <div className="mt-2.5 flex items-start gap-1.5 text-[11px] bg-[#F4EFE9] border border-[#ECE4DA] px-2.5 py-1.5 rounded-xl">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#C86826] shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1 leading-snug">
-                    <span className="text-[#6E645E]">Cocok untuk: </span>
-                    <strong className="text-[#1E1916]">{g.gear}</strong>
+                    <span className="text-[#75645C]">Cocok untuk: </span>
+                    <strong className="text-[#26160F]">{g.gear}</strong>
                   </div>
                 </div>
               </div>
@@ -172,11 +174,11 @@ export const GrindGuideModal: React.FC = () => {
           })}
         </div>
 
-        <div className="mt-4 pt-3.5 border-t border-[#E5DFD5]">
+        <div className="mt-4 pt-3.5 border-t border-[#ECE4DA]">
           <button
             type="button"
             onClick={handleClose}
-            className="w-full min-h-[46px] ptw-btn-espresso py-3 rounded-full font-semibold text-xs flex items-center justify-center cursor-pointer"
+            className="w-full min-h-[46px] ptw-btn-espresso py-3 rounded-full font-bold text-xs flex items-center justify-center cursor-pointer"
           >
             Mengerti, Lanjutkan Belanja
           </button>

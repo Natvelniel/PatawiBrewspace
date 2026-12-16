@@ -136,13 +136,13 @@ export const FilterModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="ptw-filter-modal-title"
-      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#1E1916]/45 backdrop-blur-md select-none p-0 md:p-4 ${
+      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#160C07]/55 backdrop-blur-md select-none p-0 md:p-4 ${
         isClosing ? 'ptw-backdrop-out' : 'ptw-backdrop-in'
       }`}
       onClick={handleClose}
     >
       <div
-        className={`w-full max-w-[440px] bg-[#FCFBF8] rounded-t-3xl md:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden ptw-surface-modal font-sans ${
+        className={`w-full max-w-[440px] bg-[#FAF7F2] rounded-t-[28px] md:rounded-[28px] max-h-[92vh] flex flex-col overflow-hidden ptw-surface-modal font-sans ${
           isClosing
             ? 'ptw-sheet-out md:ptw-modal-out'
             : 'ptw-sheet-in md:ptw-modal-in'
@@ -150,15 +150,15 @@ export const FilterModal: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pt-3 pb-1 flex justify-center md:hidden">
-          <div className="w-12 h-1 bg-[#D8D0C4] rounded-full" />
+          <div className="w-12 h-1 bg-[#D9CEC5] rounded-full" />
         </div>
 
-        <div className="px-6 py-4 flex items-center justify-between border-b border-[#E5DFD5] bg-white">
+        <div className="px-6 py-4 flex items-center justify-between border-b border-[#ECE4DA] bg-white/85 backdrop-blur-md">
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="w-4 h-4 text-[#B85D2B]" />
+            <SlidersHorizontal className="w-4 h-4 text-[#C86826]" />
             <h3
               id="ptw-filter-modal-title"
-              className="font-serif text-[18px] font-bold text-[#1E1916]"
+              className="font-serif text-[18px] font-bold text-[#26160F]"
             >
               Filter &amp; Urutkan
             </h3>
@@ -167,14 +167,14 @@ export const FilterModal: React.FC = () => {
             <button
               type="button"
               onClick={resetFilter}
-              className="min-h-[36px] text-xs text-[#6E645E] hover:text-[#1E1916] flex items-center gap-1 font-semibold cursor-pointer px-3 py-1.5 rounded-lg hover:bg-[#F3EFE8] transition-colors"
+              className="min-h-[36px] text-xs text-[#75645C] hover:text-[#26160F] flex items-center gap-1 font-semibold cursor-pointer px-3 py-1.5 rounded-full hover:bg-[#EFE8E0] transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset
             </button>
             <button
               type="button"
               onClick={handleClose}
-              className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#6E645E] hover:text-[#1E1916] flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#5C4D46] hover:text-[#26160F] flex items-center justify-center cursor-pointer"
               aria-label="Tutup Filter"
             >
               <X className="w-4 h-4" />
@@ -184,7 +184,7 @@ export const FilterModal: React.FC = () => {
 
         <div className="p-6 overflow-y-auto overscroll-contain space-y-5 no-scrollbar text-xs">
           <div>
-            <label className="font-semibold text-[#1E1916] block mb-2 text-xs">
+            <label className="font-bold text-[#26160F] block mb-2 text-xs">
               Metode Seduh &amp; Karakter
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -197,10 +197,10 @@ export const FilterModal: React.FC = () => {
                     onClick={() =>
                       setFilterCriteria((prev) => ({ ...prev, category: c }))
                     }
-                    className={`px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#1E1916] text-[#FCFBF8]'
-                        : 'bg-white text-[#4A423D] border border-[#E5DFD5] hover:bg-[#FAF7F2]'
+                        ? 'bg-[#26160F] text-[#FDB882] shadow-xs'
+                        : 'bg-white text-[#5C4D46] border border-[#ECE4DA] hover:bg-[#FAF7F2]'
                     }`}
                   >
                     {c}
@@ -211,7 +211,7 @@ export const FilterModal: React.FC = () => {
           </div>
 
           <div>
-            <label className="font-semibold text-[#1E1916] block mb-2 text-xs">
+            <label className="font-bold text-[#26160F] block mb-2 text-xs">
               Profil Sangrai (Roast Level)
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -224,10 +224,10 @@ export const FilterModal: React.FC = () => {
                     onClick={() =>
                       setFilterCriteria((prev) => ({ ...prev, roast: r }))
                     }
-                    className={`px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#1E1916] text-[#FCFBF8]'
-                        : 'bg-white text-[#4A423D] border border-[#E5DFD5] hover:bg-[#FAF7F2]'
+                        ? 'bg-[#26160F] text-[#FDB882] shadow-xs'
+                        : 'bg-white text-[#5C4D46] border border-[#ECE4DA] hover:bg-[#FAF7F2]'
                     }`}
                   >
                     {r}
@@ -238,7 +238,7 @@ export const FilterModal: React.FC = () => {
           </div>
 
           <div>
-            <label className="font-semibold text-[#1E1916] block mb-2 text-xs">
+            <label className="font-bold text-[#26160F] block mb-2 text-xs">
               Proses Kopi (Processing Method)
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -251,10 +251,10 @@ export const FilterModal: React.FC = () => {
                     onClick={() =>
                       setFilterCriteria((prev) => ({ ...prev, process: p }))
                     }
-                    className={`px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#1E1916] text-[#FCFBF8]'
-                        : 'bg-white text-[#4A423D] border border-[#E5DFD5] hover:bg-[#FAF7F2]'
+                        ? 'bg-[#26160F] text-[#FDB882] shadow-xs'
+                        : 'bg-white text-[#5C4D46] border border-[#ECE4DA] hover:bg-[#FAF7F2]'
                     }`}
                   >
                     {p}
@@ -265,7 +265,7 @@ export const FilterModal: React.FC = () => {
           </div>
 
           <div>
-            <label className="font-semibold text-[#1E1916] block mb-2 text-xs">
+            <label className="font-bold text-[#26160F] block mb-2 text-xs">
               Rentang Harga (Kemasan 200g)
             </label>
             <div className="grid grid-cols-1 gap-1.5">
@@ -280,12 +280,12 @@ export const FilterModal: React.FC = () => {
                     }
                     className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#1E1916] text-[#FCFBF8] border-[#1E1916]'
-                        : 'bg-white text-[#4A423D] border-[#E5DFD5] hover:bg-[#FAF7F2]'
+                        ? 'bg-[#26160F] text-white border-[#26160F]'
+                        : 'bg-white text-[#5C4D46] border-[#ECE4DA] hover:bg-[#FAF7F2]'
                     }`}
                   >
                     <span>{pr.label}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#FCFBF8]" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#FDB882]" />}
                   </button>
                 );
               })}
@@ -293,8 +293,8 @@ export const FilterModal: React.FC = () => {
           </div>
 
           <div>
-            <label className="font-semibold text-[#1E1916] flex items-center gap-1.5 mb-2 text-xs">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#B85D2B]" /> Urutkan
+            <label className="font-bold text-[#26160F] flex items-center gap-1.5 mb-2 text-xs">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#C86826]" /> Urutkan
               Berdasarkan
             </label>
             <div className="grid grid-cols-1 gap-1.5">
@@ -309,12 +309,12 @@ export const FilterModal: React.FC = () => {
                     }
                     className={`flex items-center justify-between px-3.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#1E1916] text-[#FCFBF8] border-[#1E1916]'
-                        : 'bg-white text-[#4A423D] border-[#E5DFD5] hover:bg-[#FAF7F2]'
+                        ? 'bg-[#26160F] text-white border-[#26160F]'
+                        : 'bg-white text-[#5C4D46] border-[#ECE4DA] hover:bg-[#FAF7F2]'
                     }`}
                   >
                     <span>{s.label}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#FCFBF8]" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#FDB882]" />}
                   </button>
                 );
               })}
@@ -322,14 +322,14 @@ export const FilterModal: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 bg-white border-t border-[#E5DFD5] flex items-center gap-3">
+        <div className="p-4 bg-white border-t border-[#ECE4DA] flex items-center gap-3 rim-light">
           <button
             type="button"
             onClick={() => {
               handleClose();
               showToast(`Filter diterapkan: ${matchingCount} biji kopi ditemukan`);
             }}
-            className="w-full min-h-[46px] ptw-btn-espresso py-3.5 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full min-h-[46px] ptw-btn-espresso py-3.5 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             Tampilkan {matchingCount} Biji Kopi
           </button>
