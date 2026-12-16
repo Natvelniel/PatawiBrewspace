@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   X,
   Coffee,
@@ -14,6 +14,34 @@ import { useBrewSpace } from '@/context/BrewSpaceProvider';
 
 export const GrindGuideModal: React.FC = () => {
   const { showGrindGuide, setShowGrindGuide } = useBrewSpace();
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleClose = useCallback(() => {
+    if (isClosing || !showGrindGuide) return;
+    setIsClosing(true);
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setShowGrindGuide(false);
+      setIsClosing(false);
+      closeTimerRef.current = null;
+    }, 180);
+  }, [isClosing, showGrindGuide, setShowGrindGuide]);
+
+  useEffect(() => {
+    if (!showGrindGuide) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showGrindGuide, handleClose]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   if (!showGrindGuide) return null;
 
@@ -50,31 +78,46 @@ export const GrindGuideModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-200 select-none"
-      onClick={() => setShowGrindGuide(false)}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ptw-grind-modal-title"
+      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-[#160C07]/55 backdrop-blur-md select-none ${
+        isClosing ? 'ptw-backdrop-out' : 'ptw-backdrop-in'
+      }`}
+      onClick={handleClose}
     >
       <div
-        className="bg-[#FAF7F2] rounded-3xl max-w-[440px] w-full p-5 shadow-2xl border border-[#ECE4DA] max-h-[90vh] overflow-y-auto no-scrollbar depth-card rim-light"
+        className={`bg-[#FAF7F2] rounded-t-[28px] md:rounded-[28px] max-w-[460px] w-full p-5 pt-4 max-h-[90vh] overflow-y-auto overscroll-contain no-scrollbar ptw-surface-modal ${
+          isClosing
+            ? 'ptw-sheet-out md:ptw-modal-out'
+            : 'ptw-sheet-in md:ptw-modal-in'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="pb-3 flex justify-center md:hidden">
+          <div className="w-12 h-1 bg-[#D9CEC5] rounded-full" />
+        </div>
         <div className="flex items-center justify-between pb-3.5 border-b border-[#ECE4DA]">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center shadow-xs shrink-0">
               <Coffee className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-serif text-[18px] font-bold text-[#26160F] leading-tight">
+              <h3
+                id="ptw-grind-modal-title"
+                className="font-serif text-[18px] font-bold text-[#26160F] leading-tight"
+              >
                 Panduan Profil Gilingan
               </h3>
-              <p className="text-xs text-[#75645C] mt-0.5">
+              <p className="text-[11px] font-mono text-[#75645C] mt-0.5 uppercase tracking-wider">
                 Patawi Roastery Senopati
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={() => setShowGrindGuide(false)}
-            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full bg-[#EFE8E0] text-[#75645C] hover:text-[#26160F] hover:bg-[#E5DCD2] flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+            onClick={handleClose}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#5C4D46] hover:text-[#26160F] flex items-center justify-center cursor-pointer"
             title="Tutup Panduan"
             aria-label="Tutup Panduan"
           >
@@ -134,8 +177,8 @@ export const GrindGuideModal: React.FC = () => {
         <div className="mt-4 pt-3.5 border-t border-[#ECE4DA]">
           <button
             type="button"
-            onClick={() => setShowGrindGuide(false)}
-            className="w-full min-h-[44px] bg-[#26160F] hover:bg-[#3E2419] text-[#FDB882] py-3 rounded-2xl font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+            onClick={handleClose}
+            className="w-full min-h-[46px] ptw-btn-espresso py-3 rounded-full font-bold text-xs flex items-center justify-center cursor-pointer"
           >
             Mengerti, Lanjutkan Belanja
           </button>

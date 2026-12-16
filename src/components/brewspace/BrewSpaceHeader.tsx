@@ -59,7 +59,7 @@ export const BrewSpaceHeader: React.FC = () => {
         {/* Desktop Primary Tabs (Full Responsive Web Navigation) */}
         <nav
           aria-label="Navigasi Utama"
-          className="hidden md:flex items-center gap-1 bg-[#EFE8E0]/80 p-1 rounded-2xl border border-[#ECE4DA]"
+          className="hidden md:flex items-center gap-1 bg-[#EFE8E0]/90 p-1 rounded-full border border-[#ECE4DA] shadow-[inset_0_1px_2px_rgba(38,22,15,0.06)]"
         >
           {desktopTabs.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -68,15 +68,18 @@ export const BrewSpaceHeader: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative px-3.5 py-2 rounded-xl text-xs transition-all cursor-pointer flex items-center gap-1.5 min-h-[38px] ${
+                className={`relative px-4 py-2 rounded-full text-xs transition-all duration-150 cursor-pointer flex items-center gap-1.5 min-h-[38px] ${
                   isActive
-                    ? 'bg-[#26160F] text-[#FDB882] font-bold shadow-xs'
-                    : 'text-[#5C4D46] hover:text-[#26160F] hover:bg-white/60 font-semibold'
+                    ? 'ptw-btn-espresso font-bold'
+                    : 'text-[#5C4D46] hover:text-[#26160F] hover:bg-white/75 font-semibold active:scale-[0.96]'
                 }`}
               >
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && tab.badge > 0 && (
-                  <span className="bg-[#C86826] text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full leading-tight">
+                  <span
+                    key={`${tab.id}-${tab.badge}`}
+                    className="bg-[#C86826] text-white font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.2 rounded-full leading-tight ptw-badge-bump"
+                  >
                     {tab.badge}
                   </span>
                 )}
@@ -90,7 +93,7 @@ export const BrewSpaceHeader: React.FC = () => {
           {isAdminRole && (
             <Link
               href="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 bg-[#26160F] hover:bg-[#3E2419] text-[#FDB882] px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#382015] shadow-xs transition-colors min-h-[36px]"
+              className="hidden sm:inline-flex items-center gap-1.5 ptw-btn-espresso px-3.5 py-1.5 rounded-full text-[11px] font-bold min-h-[36px]"
             >
               <Flame className="w-3.5 h-3.5" />
               <span>Admin Roastery</span>
@@ -99,7 +102,7 @@ export const BrewSpaceHeader: React.FC = () => {
           {isDeliveryRole && (
             <Link
               href="/delivery"
-              className="hidden sm:inline-flex items-center gap-1.5 bg-[#865225] hover:bg-[#6E421D] text-white px-3 py-1.5 rounded-full text-[11px] font-bold shadow-xs transition-colors min-h-[36px]"
+              className="hidden sm:inline-flex items-center gap-1.5 bg-[#865225] hover:bg-[#6E421D] text-white px-3.5 py-1.5 rounded-full text-[11px] font-bold shadow-xs transition-all active:scale-[0.96] min-h-[36px]"
             >
               <Bike className="w-3.5 h-3.5 text-[#FDB882]" />
               <span>Kurir DO</span>
@@ -112,13 +115,13 @@ export const BrewSpaceHeader: React.FC = () => {
               setActiveTab('tracking');
               showToast(`Anda memiliki ${activeOrdersCount} pesanan aktif`);
             }}
-            className="relative w-9 h-9 rounded-full text-[#5C4D46] hover:bg-[#EFE8E0] hover:text-[#26160F] flex items-center justify-center transition-colors cursor-pointer"
+            className="relative w-10 h-10 rounded-full ptw-btn-surface flex items-center justify-center cursor-pointer"
             title="Notifikasi Pesanan"
             aria-label="Notifikasi Pesanan"
           >
             <Bell className="w-4 h-4" />
             {activeOrdersCount > 0 && (
-              <span className="absolute top-2 right-2 w-2 h-2 bg-[#C86826] rounded-full ring-2 ring-[#FAF7F2]" />
+              <span className="absolute top-2 right-2 w-2 h-2 bg-[#C86826] rounded-full ring-2 ring-white" />
             )}
           </button>
 
@@ -126,7 +129,7 @@ export const BrewSpaceHeader: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowAuthModal(true)}
-              className="flex items-center gap-2 p-1 pl-2.5 pr-1 rounded-full bg-[#EFE8E0]/80 hover:bg-[#E5DCD2] border border-[#ECE4DA] transition-all cursor-pointer active:scale-95 min-h-[38px]"
+              className="flex items-center gap-2 p-1 pl-3 pr-1 rounded-full ptw-btn-surface min-h-[40px] cursor-pointer"
               title="Kelola Akun"
             >
               <span className="text-[11px] font-bold text-[#26160F] max-w-[90px] truncate hidden sm:inline">
@@ -144,7 +147,7 @@ export const BrewSpaceHeader: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowAuthModal(true)}
-              className="flex items-center gap-1.5 bg-[#26160F] hover:bg-[#3E2419] text-[#FDB882] px-3.5 py-2 rounded-full text-xs font-bold shadow-xs cursor-pointer active:scale-95 transition-all min-h-[38px]"
+              className="flex items-center gap-1.5 ptw-btn-espresso px-4 py-2 rounded-full text-xs font-bold cursor-pointer min-h-[40px]"
             >
               <LogIn className="w-3.5 h-3.5" /> Masuk
             </button>

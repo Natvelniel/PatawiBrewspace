@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   X,
@@ -36,6 +36,34 @@ export const AuthModal: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleClose = useCallback(() => {
+    if (isClosing || !showAuthModal) return;
+    setIsClosing(true);
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setShowAuthModal(false);
+      setIsClosing(false);
+      closeTimerRef.current = null;
+    }, 180);
+  }, [isClosing, showAuthModal, setShowAuthModal]);
+
+  useEffect(() => {
+    if (!showAuthModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showAuthModal, handleClose]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   if (!showAuthModal) return null;
 
@@ -81,24 +109,36 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/65 backdrop-blur-xs transition-opacity animate-in fade-in select-none p-0 md:p-4"
-      onClick={() => setShowAuthModal(false)}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ptw-auth-modal-title"
+      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#160C07]/55 backdrop-blur-md select-none p-0 md:p-4 ${
+        isClosing ? 'ptw-backdrop-out' : 'ptw-backdrop-in'
+      }`}
+      onClick={handleClose}
     >
       <div
-        className="w-full max-w-[420px] bg-[#FAF7F2] rounded-t-[32px] md:rounded-[32px] max-h-[92vh] flex flex-col shadow-2xl border border-[#ECE4DA] overflow-hidden animate-in slide-in-from-bottom duration-300"
+        className={`w-full max-w-[420px] bg-[#FAF7F2] rounded-t-[28px] md:rounded-[28px] max-h-[92vh] flex flex-col overflow-hidden ptw-surface-modal ${
+          isClosing
+            ? 'ptw-sheet-out md:ptw-modal-out'
+            : 'ptw-sheet-in md:ptw-modal-in'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pt-3 pb-1 flex justify-center md:hidden">
           <div className="w-12 h-1 bg-[#D9CEC5] rounded-full" />
         </div>
 
-        <div className="px-6 py-4 flex items-center justify-between border-b border-[#ECE4DA] bg-white/80 backdrop-blur-md">
+        <div className="px-6 py-4 flex items-center justify-between border-b border-[#ECE4DA] bg-white/85 backdrop-blur-md">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center font-serif text-sm font-bold shadow-xs">
               P
             </div>
             <div>
-              <h3 className="font-serif text-[17px] font-bold text-[#26160F] leading-tight">
+              <h3
+                id="ptw-auth-modal-title"
+                className="font-serif text-[17px] font-bold text-[#26160F] leading-tight"
+              >
                 {isLoggedIn
                   ? 'Akun Patawi Coffee'
                   : authMode === 'login'
@@ -114,15 +154,15 @@ export const AuthModal: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setShowAuthModal(false)}
-            className="w-8 h-8 rounded-full bg-[#EFE8E0] text-[#75645C] hover:text-[#26160F] hover:bg-[#E5DCD2] flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+            onClick={handleClose}
+            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#5C4D46] hover:text-[#26160F] flex items-center justify-center cursor-pointer"
             aria-label="Tutup"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-5 no-scrollbar">
+        <div className="p-6 overflow-y-auto overscroll-contain space-y-5 no-scrollbar">
           {isLoggedIn && currentUser ? (
             <div className="space-y-4">
               <div className="bg-white p-4.5 rounded-2xl depth-card space-y-3">
@@ -166,8 +206,8 @@ export const AuthModal: React.FC = () => {
                   {isAdmin && (
                     <Link
                       href="/admin"
-                      onClick={() => setShowAuthModal(false)}
-                      className="min-h-[44px] w-full bg-[#26160F] hover:bg-[#3E2419] text-[#FDB882] rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-center gap-2"
+                      onClick={handleClose}
+                      className="min-h-[44px] w-full ptw-btn-espresso rounded-full px-4 py-3 text-xs font-bold flex items-center justify-center gap-2"
                     >
                       <Flame className="w-4 h-4" /> Masuk ke Konsol Admin
                     </Link>
@@ -175,8 +215,8 @@ export const AuthModal: React.FC = () => {
                   {isDelivery && (
                     <Link
                       href="/delivery"
-                      onClick={() => setShowAuthModal(false)}
-                      className="min-h-[44px] w-full bg-[#865225] hover:bg-[#6E421D] text-white rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-center gap-2"
+                      onClick={handleClose}
+                      className="min-h-[44px] w-full bg-[#865225] hover:bg-[#6E421D] text-white rounded-full px-4 py-3 text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all active:scale-[0.96]"
                     >
                       <Bike className="w-4 h-4 text-[#FDB882]" /> Masuk ke Portal Kurir DO
                     </Link>
@@ -305,7 +345,7 @@ export const AuthModal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full min-h-[46px] bg-[#26160F] hover:bg-[#C86826] disabled:opacity-60 text-white py-3 rounded-2xl font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[46px] ptw-btn-espresso py-3 rounded-full font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>
                     {loading

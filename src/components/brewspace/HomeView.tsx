@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Search,
   SlidersHorizontal,
@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   BookOpen,
   Star,
+  Plus,
 } from 'lucide-react';
 import {
   useBrewSpace,
@@ -46,11 +47,21 @@ export const HomeView: React.FC = () => {
     catalogLoading,
   } = useBrewSpace();
 
+  const [poppedFavId, setPoppedFavId] = useState<string | null>(null);
+  const popTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleToggleFavorite = (productId: string) => {
+    setPoppedFavId(productId);
+    if (popTimerRef.current) clearTimeout(popTimerRef.current);
+    popTimerRef.current = setTimeout(() => setPoppedFavId(null), 260);
+    void toggleFavorite(productId);
+  };
+
   const categories = [
-    { id: 'Single Origin', label: 'Single Origin', icon: Globe },
-    { id: 'Espresso', label: 'Espresso', icon: Coffee },
-    { id: 'Filter Roast', label: 'Filter Roast', icon: Flower2 },
-    { id: 'Cold Brew', label: 'Cold Brew', icon: Snowflake },
+    { id: 'Single Origin', label: 'Single Origin', vibe: 'Eksplorasi Rasa', icon: Globe },
+    { id: 'Espresso', label: 'Espresso', vibe: 'Bold & Creamy', icon: Coffee },
+    { id: 'Filter Roast', label: 'Filter Roast', vibe: 'Fruity & Clean', icon: Flower2 },
+    { id: 'Cold Brew', label: 'Cold Brew', vibe: 'Smooth & Sweet', icon: Snowflake },
   ];
 
   const roastPills: BrewRoastFilter[] = ['Semua', 'Light', 'Medium', 'Medium-Dark'];
@@ -125,23 +136,23 @@ export const HomeView: React.FC = () => {
     searchQuery.trim().length > 0;
 
   return (
-    <div className="pb-24 pt-4 space-y-5 px-4 sm:px-6 bg-[#FAF7F2] min-h-full font-sans">
+    <div className="pb-28 md:pb-16 pt-4 space-y-6 px-4 sm:px-6 bg-[#FAF7F2] min-h-full font-sans">
       {storeStatus && !storeStatus.is_open && (
-        <div className="bg-[#26160F] text-[#FDB882] rounded-2xl p-3.5 border border-[#382015] text-xs font-semibold flex items-center gap-2.5 shadow-sm">
+        <div className="ptw-surface-espresso text-[#FDB882] rounded-2xl p-3.5 text-xs font-semibold flex items-center gap-2.5">
           <Flame className="w-4 h-4 text-[#C86826] shrink-0" />
           <span>{storeStatus.closed_message}</span>
         </div>
       )}
 
-      {/* 1. Search Bar & Filter Drawer Trigger */}
-      <div className="flex items-center gap-2.5">
-        <div className="flex-1 min-h-[44px] flex items-center bg-white rounded-2xl px-4 py-2 border border-[#ECE4DA] shadow-[0_2px_8px_rgba(22,12,7,0.04)] focus-within:border-[#26160F] transition-colors rim-light">
+      {/* 1. Compact Ergonomic Search Bar & Filter Trigger */}
+      <div className="flex items-center gap-2.5 max-w-2xl">
+        <div className="flex-1 min-h-[44px] flex items-center ptw-surface-card rounded-full px-4 py-2 focus-within:border-[#26160F] transition-colors">
           <Search className="w-4 h-4 text-[#75645C] mr-2.5 shrink-0" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari single origin, blend, sangrai..."
+            placeholder="Cari single origin, blend, atau rasa..."
             className="w-full bg-transparent text-xs text-[#26160F] placeholder-[#75645C] focus:outline-hidden font-sans"
           />
           {searchQuery && (
@@ -158,10 +169,8 @@ export const HomeView: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowFilterModal(true)}
-          className={`w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl border transition-all shrink-0 cursor-pointer active:scale-95 ${
-            hasActiveFilters
-              ? 'bg-[#26160F] text-[#FDB882] border-[#26160F] shadow-sm rim-light'
-              : 'bg-white hover:bg-[#F4EFE9] border-[#ECE4DA] text-[#5C4D46] shadow-xs depth-card'
+          className={`w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
+            hasActiveFilters ? 'ptw-btn-espresso' : 'ptw-btn-surface'
           }`}
           title="Filter & Urutkan Produk"
           aria-label="Buka Filter dan Pengurutan"
@@ -173,11 +182,11 @@ export const HomeView: React.FC = () => {
       {/* Active Filters Pill Bar */}
       {hasActiveFilters && (
         <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-          <span className="text-[10.5px] font-bold text-[#75645C] uppercase tracking-wider mr-1">
+          <span className="text-[10.5px] font-mono font-bold text-[#75645C] uppercase tracking-wider mr-1">
             Filter:
           </span>
           {selectedCategory !== 'Semua' && (
-            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold shadow-xs">
+            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold shadow-xs">
               {selectedCategory}
               <button
                 type="button"
@@ -185,14 +194,15 @@ export const HomeView: React.FC = () => {
                   setSelectedCategory('Semua');
                   setFilterCriteria((prev) => ({ ...prev, category: 'Semua' }));
                 }}
-                className="hover:text-white cursor-pointer ml-0.5"
+                className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                aria-label={`Hapus filter kategori ${selectedCategory}`}
               >
                 ×
               </button>
             </span>
           )}
           {selectedRoast !== 'Semua' && (
-            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold shadow-xs">
+            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold shadow-xs">
               Sangrai: {selectedRoast}
               <button
                 type="button"
@@ -200,35 +210,38 @@ export const HomeView: React.FC = () => {
                   setSelectedRoast('Semua');
                   setFilterCriteria((prev) => ({ ...prev, roast: 'Semua' }));
                 }}
-                className="hover:text-white cursor-pointer ml-0.5"
+                className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                aria-label={`Hapus filter sangrai ${selectedRoast}`}
               >
                 ×
               </button>
             </span>
           )}
           {filterCriteria.process !== 'Semua' && (
-            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold shadow-xs">
+            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold shadow-xs">
               Proses: {filterCriteria.process}
               <button
                 type="button"
                 onClick={() =>
                   setFilterCriteria((prev) => ({ ...prev, process: 'Semua' }))
                 }
-                className="hover:text-white cursor-pointer ml-0.5"
+                className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                aria-label={`Hapus filter proses ${filterCriteria.process}`}
               >
                 ×
               </button>
             </span>
           )}
           {filterCriteria.maxPrice > 0 && (
-            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold shadow-xs">
-              Harga: &le; {filterCriteria.maxPrice.toLocaleString('id-ID')}
+            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold shadow-xs tabular-nums">
+              Harga &le; {filterCriteria.maxPrice.toLocaleString('id-ID')}
               <button
                 type="button"
                 onClick={() =>
                   setFilterCriteria((prev) => ({ ...prev, maxPrice: 0 }))
                 }
-                className="hover:text-white cursor-pointer ml-0.5"
+                className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                aria-label="Hapus filter rentang harga"
               >
                 ×
               </button>
@@ -237,88 +250,120 @@ export const HomeView: React.FC = () => {
           <button
             type="button"
             onClick={resetFilter}
-            className="text-[10.5px] text-[#C86826] hover:underline font-bold ml-auto cursor-pointer"
+            className="text-[11px] text-[#C86826] hover:underline font-bold ml-auto cursor-pointer px-2 py-1"
           >
             Reset Semua
           </button>
         </div>
       )}
 
-      {/* 2. Hero Promo Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2D1A12] via-[#24130C] to-[#1A0D07] text-white p-5 sm:p-7 shadow-[0_8px_24px_rgba(22,12,7,0.25)] border border-[#382015] rim-light-dark">
-        <div className="absolute right-0 top-0 bottom-0 w-[55%] opacity-40 mix-blend-screen pointer-events-none">
-          <img
-            src="/assets/c291c.png"
-            alt="Artisan Roasting"
-            className="w-full h-full object-cover object-left"
-          />
-        </div>
-
-        <div className="relative z-10 max-w-[78%] sm:max-w-[60%]">
-          <div className="inline-flex items-center gap-1.5 bg-[#865225]/80 text-[#FDB882] text-[11px] font-bold px-3 py-1 rounded-full mb-2.5 border border-white/10 shadow-xs">
-            <Flame className="w-3.5 h-3.5 text-[#E08A44]" />
-            PROMO ARTISAN
+      {/* 2. Desktop Bento Hero + Stacked Roast Log & Grind Guide */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-8 relative overflow-hidden rounded-[26px] ptw-surface-espresso text-white p-6 sm:p-8 min-h-[236px] lg:min-h-[292px] flex flex-col justify-between group">
+          <div className="absolute right-0 top-0 bottom-0 w-[60%] opacity-50 mix-blend-screen pointer-events-none">
+            <img
+              src="/assets/c291c.png"
+              alt="Artisan Roasting"
+              className="w-full h-full object-cover object-left"
+            />
           </div>
-          <h1 className="font-serif text-[24px] sm:text-[32px] font-bold text-white tracking-tight leading-tight">
-            Batch Sangrai Baru
-          </h1>
-          <p className="text-xs sm:text-sm text-[#E0D5CE] mt-1.5 leading-relaxed line-clamp-2">
-            Diskon spesial biji kopi sangrai segar pilihan roaster! Gunakan kupon
-            BEANS20 di keranjang.
-          </p>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#1A0E08] via-[#1A0E08]/85 to-transparent pointer-events-none" />
 
-          <div className="flex items-center gap-2 mt-4 flex-wrap">
-            <span className="text-[11px] font-semibold bg-black/50 text-[#E0D5CE] px-2.5 py-1.5 rounded-lg border border-white/10">
-              Kupon BEANS20
-            </span>
+          <div className="relative z-10 max-w-[85%] sm:max-w-[66%] space-y-2.5">
+            <div className="inline-flex items-center gap-1.5 bg-[#865225]/85 text-[#FDB882] text-[10.5px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full border border-white/15 shadow-xs">
+              <Flame className="w-3.5 h-3.5 text-[#FDB882]" />
+              ROAST DROP • SENOPATI
+            </div>
+            <h1 className="font-serif font-bold text-white tracking-tight leading-[1.1] text-[clamp(1.65rem,3.2vw,2.75rem)]">
+              Batch Sangrai Baru
+            </h1>
+            <p className="text-xs sm:text-sm text-[#E5D7CE] leading-relaxed line-clamp-2 max-w-md">
+              Biji kopi micro-lot baru turun dari mesin sangrai. Klaim kupon{' '}
+              <span className="font-mono font-bold text-[#FDB882]">BEANS20</span>{' '}
+              langsung di keranjangmu.
+            </p>
+          </div>
+
+          <div className="relative z-10 flex items-center gap-2.5 mt-5 flex-wrap">
             <button
               type="button"
               onClick={handleClaimPromo}
-              className="min-h-[44px] inline-flex items-center gap-1.5 bg-[#FDB882] hover:bg-[#E08A44] text-[#26160F] text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition-all cursor-pointer active:scale-95"
+              className="min-h-[44px] ptw-btn-crema text-xs font-bold px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer"
             >
-              Klaim Promo <ArrowRight className="w-3.5 h-3.5" />
+              <span>Klaim Promo</span>
+              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+            </button>
+            <span className="font-mono text-[11px] font-bold bg-black/45 text-[#FDB882] px-3.5 py-2.5 rounded-full border border-white/15">
+              KODE: BEANS20
+            </span>
+          </div>
+        </div>
+
+        {/* Right Bento Stack */}
+        <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
+          <div className="ptw-surface-card rounded-[24px] p-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-[#FDF3EB] text-[#C86826] shrink-0 border border-[#FDB882]/40 flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#865225] block">
+                BATCH SENOPATI • MAKS. 7 HARI
+              </span>
+              <h2 className="font-serif text-[15px] font-bold text-[#26160F] mt-0.5 leading-snug">
+                Jaminan Sangrai Segar
+              </h2>
+              <p className="text-[11px] text-[#75645C] mt-0.5 line-clamp-2">
+                Dikemas dengan katup satu arah tepat setelah fase resting optimal.
+              </p>
+            </div>
+          </div>
+
+          <div className="ptw-surface-card rounded-[24px] p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center shrink-0 shadow-xs">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#865225] block">
+                  CUSTOM GRINDING
+                </span>
+                <h3 className="text-xs font-bold text-[#26160F] truncate mt-0.5">
+                  Bingung Pilih Gilingan?
+                </h3>
+                <p className="text-[11px] text-[#75645C] truncate">
+                  Cek panduan V60, Espresso, &amp; Cold Brew
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowGrindGuide(true)}
+              className="shrink-0 min-h-[40px] ptw-btn-surface text-xs font-bold text-[#26160F] px-3.5 py-2 rounded-full cursor-pointer"
+            >
+              Panduan
             </button>
           </div>
         </div>
       </div>
 
-      {/* 3. Fresh Roast Guarantee Card */}
-      <div className="flex items-center gap-3 bg-white border border-[#ECE4DA] rounded-2xl p-3.5 depth-card rim-light">
-        <div className="p-2.5 bg-[#FAF7F2] rounded-xl text-[#865225] shrink-0 border border-[#ECE4DA]">
-          <ShieldCheck className="w-5 h-5 text-[#C86826]" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xs font-bold text-[#26160F] truncate">
-              Jaminan Sangrai Segar
-            </h2>
-            <span className="text-[10px] font-bold bg-[#F4EFE9] text-[#865225] px-2 py-0.5 rounded-md">
-              MAKS. 7 HARI
-            </span>
-          </div>
-          <p className="text-[11px] text-[#75645C] mt-0.5 truncate">
-            Dikurasi dan disangrai tepat sebelum masa resting seduhan
-          </p>
-        </div>
-      </div>
-
-      {/* 4. Kategori Pilihan */}
+      {/* 3. Kategori Metode Seduh (dengan Gen-Z Vibe Cue) */}
       <div>
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h3 className="font-serif text-[18px] font-bold text-[#26160F]">
-              Kategori Metode Seduh
+            <h3 className="font-serif text-[19px] font-bold text-[#26160F]">
+              Pilih Vibe Seduhanmu
             </h3>
             <p className="text-xs text-[#75645C]">
-              Pilih karakter seduh favoritmu
+              Filter cepat sesuai karakter rasa favoritmu
             </p>
           </div>
           <button
             type="button"
             onClick={() => setActiveTab('catalog')}
-            className="text-xs font-bold text-[#865225] hover:underline cursor-pointer min-h-[44px] flex items-center"
+            className="text-xs font-bold text-[#865225] hover:text-[#26160F] cursor-pointer min-h-[44px] flex items-center gap-1 px-2"
           >
-            Lihat Semua &gt;
+            <span>Lihat Semua</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -338,16 +383,14 @@ export const HomeView: React.FC = () => {
                   setSelectedCategory(next);
                   setFilterCriteria((prev) => ({ ...prev, category: next }));
                 }}
-                className={`shrink-0 min-h-[48px] flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border transition-all cursor-pointer active:scale-95 ${
-                  isSelected
-                    ? 'bg-[#26160F] text-[#FDB882] border-[#26160F] shadow-sm rim-light'
-                    : 'bg-white text-[#5C4D46] border-[#ECE4DA] hover:bg-[#FAF7F2] depth-card'
+                className={`shrink-0 min-h-[54px] flex items-center gap-3 px-4 py-2.5 rounded-full cursor-pointer ${
+                  isSelected ? 'ptw-btn-espresso' : 'ptw-btn-surface'
                 }`}
               >
                 <div
-                  className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                     isSelected
-                      ? 'bg-white/10 text-[#FDB882]'
+                      ? 'bg-white/12 text-[#FDB882]'
                       : 'bg-[#FAF7F2] text-[#865225]'
                   }`}
                 >
@@ -355,14 +398,21 @@ export const HomeView: React.FC = () => {
                 </div>
                 <div className="text-left">
                   <span className="text-xs font-bold whitespace-nowrap block leading-tight">
-                    {cat.label}
+                    {cat.label}{' '}
+                    <span
+                      className={`font-mono text-[10px] ${
+                        isSelected ? 'text-[#FDB882]/80' : 'text-[#865225]'
+                      }`}
+                    >
+                      ({count})
+                    </span>
                   </span>
                   <span
-                    className={`text-[10px] ${
-                      isSelected ? 'text-[#FDB882]/80' : 'text-[#75645C]'
+                    className={`text-[10.5px] whitespace-nowrap block ${
+                      isSelected ? 'text-[#E5D7CE]' : 'text-[#75645C]'
                     }`}
                   >
-                    {count} varian
+                    {cat.vibe}
                   </span>
                 </div>
               </button>
@@ -371,12 +421,12 @@ export const HomeView: React.FC = () => {
         </div>
       </div>
 
-      {/* 5. Filter Profil Sangrai (Pills) */}
+      {/* 4. Filter Profil Sangrai */}
       <div>
-        <span className="text-[11px] font-bold text-[#75645C] tracking-wider uppercase block mb-2">
-          Filter Profil Sangrai:
+        <span className="text-[11px] font-mono font-bold text-[#75645C] tracking-wider uppercase block mb-2">
+          Profil Sangrai:
         </span>
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           {roastPills.map((roast) => {
             const isSelected = selectedRoast === roast;
             return (
@@ -388,10 +438,8 @@ export const HomeView: React.FC = () => {
                   setSelectedRoast(next);
                   setFilterCriteria((prev) => ({ ...prev, roast: next }));
                 }}
-                className={`shrink-0 min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-95 flex items-center justify-center ${
-                  isSelected
-                    ? 'bg-[#26160F] text-white shadow-xs'
-                    : 'bg-white text-[#5C4D46] border border-[#ECE4DA] hover:bg-[#F4EFE9]'
+                className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold cursor-pointer flex items-center justify-center ${
+                  isSelected ? 'ptw-btn-espresso' : 'ptw-btn-surface'
                 }`}
               >
                 {roast === 'Semua' ? 'Semua Sangrai' : roast}
@@ -401,24 +449,36 @@ export const HomeView: React.FC = () => {
         </div>
       </div>
 
-      {/* 6. Grid Produk (2 kolom mobile, 3-4 kolom desktop responsif) */}
+      {/* 5. Grid Produk Concentric Editorial (4:5) */}
       <div>
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3.5">
           <div className="flex items-center gap-2">
-            <h3 className="font-serif text-[18px] font-bold text-[#26160F]">
+            <h3 className="font-serif text-[19px] font-bold text-[#26160F]">
               Koleksi Biji Kopi
             </h3>
             <span className="w-2 h-2 rounded-full bg-[#C86826]" />
           </div>
-          <span className="text-xs text-[#75645C] font-semibold">
-            {catalogLoading
-              ? 'Memuat...'
-              : `Menampilkan ${filteredProducts.length} Varian`}
+          <span className="text-xs font-mono text-[#75645C] font-semibold tabular-nums">
+            {catalogLoading ? 'Memuat...' : `${filteredProducts.length} Varian`}
           </span>
         </div>
 
-        {!catalogLoading && filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-3xl p-8 border border-[#ECE4DA] text-center space-y-3 depth-card">
+        {catalogLoading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            {[0, 1, 2, 3].map((slot) => (
+              <div
+                key={slot}
+                className="ptw-surface-card rounded-[26px] p-3 space-y-3"
+              >
+                <div className="aspect-[4/5] w-full rounded-[14px] ptw-shimmer" />
+                <div className="h-3 w-1/2 rounded-full ptw-shimmer" />
+                <div className="h-4 w-5/6 rounded-full ptw-shimmer" />
+                <div className="h-9 w-full rounded-full ptw-shimmer" />
+              </div>
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="ptw-surface-card rounded-[26px] p-8 text-center space-y-3">
             <Coffee className="w-10 h-10 text-[#C86826] mx-auto opacity-70" />
             <h4 className="font-serif text-base font-bold text-[#26160F]">
               Tidak Ada Kopi yang Cocok
@@ -429,41 +489,51 @@ export const HomeView: React.FC = () => {
             <button
               type="button"
               onClick={resetFilter}
-              className="min-h-[44px] bg-[#26160F] text-[#FDB882] text-xs font-bold px-5 py-2.5 rounded-xl transition-all cursor-pointer hover:bg-[#382015] active:scale-95"
+              className="min-h-[44px] ptw-btn-espresso text-xs font-bold px-5 py-2.5 rounded-full cursor-pointer"
             >
               Reset Semua Filter
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {filteredProducts.map((p) => {
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            {filteredProducts.map((p, idx) => {
               const isFav = favorites.includes(p.id);
               return (
-                <div
+                <article
                   key={p.id}
-                  onClick={() => setSelectedProductModal(p)}
-                  className="bg-white rounded-3xl depth-card depth-card-hover rim-light p-3 flex flex-col justify-between group cursor-pointer border border-[#ECE4DA]"
+                  style={{ animationDelay: `${Math.min(idx, 3) * 35}ms` }}
+                  className="ptw-surface-card ptw-surface-card-interactive rounded-[26px] p-3 flex flex-col justify-between group ptw-card-reveal"
                 >
-                  <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[#FAF7F2] mb-2.5">
-                    <img
-                      src={p.image}
-                      alt={p.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <span className="absolute top-2 left-2 text-[9.5px] font-bold bg-[#26160F]/90 text-[#FDB882] px-2 py-0.5 rounded-md backdrop-blur-xs whitespace-nowrap shadow-xs">
-                      {p.tag || p.process}
+                  <div className="relative mb-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProductModal(p)}
+                      aria-label={`Lihat detail ${p.name}`}
+                      className="relative aspect-[4/5] w-full rounded-[14px] overflow-hidden bg-[#FAF7F2] ptw-img-frame block cursor-pointer"
+                    >
+                      <img
+                        src={p.image}
+                        alt={p.name}
+                        className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300 ease-out"
+                      />
+                    </button>
+                    <span className="pointer-events-none absolute top-2.5 left-2.5 font-mono text-[10px] font-bold uppercase tracking-wider bg-[#26160F]/90 text-[#FDB882] px-2.5 py-0.5 rounded-full backdrop-blur-xs whitespace-nowrap shadow-xs">
+                      {p.roastLevel}
                     </span>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void toggleFavorite(p.id);
-                      }}
-                      className="absolute top-2 right-2 w-8 h-8 min-w-[32px] min-h-[32px] bg-white/95 backdrop-blur-xs rounded-full text-[#75645C] hover:text-red-500 flex items-center justify-center transition-colors shadow-xs active:scale-90"
-                      aria-label="Simpan Favorit"
+                      onClick={() => handleToggleFavorite(p.id)}
+                      className={`absolute top-2 right-2 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#5C4D46] hover:text-red-500 flex items-center justify-center cursor-pointer ${
+                        poppedFavId === p.id ? 'ptw-heart-pop' : ''
+                      }`}
+                      aria-label={
+                        isFav
+                          ? `Hapus ${p.name} dari favorit`
+                          : `Simpan ${p.name} ke favorit`
+                      }
                     >
                       <Heart
-                        className={`w-3.5 h-3.5 ${
+                        className={`w-4 h-4 ${
                           isFav ? 'fill-red-500 text-red-500' : ''
                         }`}
                       />
@@ -471,109 +541,84 @@ export const HomeView: React.FC = () => {
                   </div>
 
                   <div className="flex-1 flex flex-col">
-                    <div className="flex items-center justify-between text-[10.5px] font-bold text-[#865225]">
-                      <span className="truncate uppercase tracking-wider pr-1 font-semibold">
+                    <div className="flex items-center justify-between text-[10.5px] font-mono font-bold text-[#865225]">
+                      <span className="truncate uppercase tracking-wider pr-1">
                         {p.region}
                       </span>
-                      <span className="flex items-center gap-0.5 text-[#C86826] shrink-0 font-bold ml-auto text-[11px]">
+                      <span className="flex items-center gap-0.5 text-[#C86826] shrink-0 font-bold ml-auto text-[11px] tabular-nums">
                         <Star className="w-3 h-3 fill-[#C86826]" />
                         {p.rating}
                       </span>
                     </div>
 
-                    <h4 className="font-serif text-[15px] font-bold text-[#26160F] mt-1 line-clamp-2 min-h-[2.5rem] leading-snug">
-                      {p.name}
-                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProductModal(p)}
+                      className="text-left w-full cursor-pointer mt-1"
+                    >
+                      <h4 className="font-serif text-[15px] sm:text-[16px] font-bold text-[#26160F] line-clamp-2 min-h-[2.5rem] leading-snug group-hover:text-[#865225] transition-colors">
+                        {p.name}
+                      </h4>
+                    </button>
 
-                    <p className="text-[11px] text-[#75645C] mt-0.5 line-clamp-1 leading-relaxed">
-                      {p.flavorNotes.join(', ')}
+                    <p className="text-[11px] text-[#75645C] mt-1 mb-3 line-clamp-1 leading-relaxed">
+                      {p.flavorNotes.join(' · ')}
                     </p>
 
-                    <div className="flex items-center gap-1 mt-1.5 mb-2.5 flex-wrap">
-                      <span className="text-[9.5px] font-semibold bg-[#F4EFE9] text-[#865225] px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
-                        {p.roastLevel}
-                      </span>
-                      <span className="text-[9.5px] font-semibold bg-[#FAF7F2] border border-[#ECE4DA] text-[#5C4D46] px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
-                        {p.process}
-                      </span>
-                      {p.altitude && (
-                        <span className="text-[9px] font-medium text-[#75645C] bg-white border border-[#ECE4DA] px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
-                          {p.altitude}
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 border-t border-[#F4EFE9]">
+                      <div className="min-w-0">
+                        <span className="font-mono text-[10px] text-[#75645C] block leading-tight">
+                          200G
                         </span>
-                      )}
-                    </div>
-
-                    <div className="mt-auto flex items-center justify-between pt-2 border-t border-[#F4EFE9]">
-                      <div>
-                        <span className="text-[10px] text-[#75645C] block leading-tight">
-                          200 gram
-                        </span>
-                        <span className="font-serif text-[15px] font-bold text-[#26160F] leading-tight">
+                        <span className="font-serif text-[15px] font-bold text-[#26160F] leading-tight tabular-nums">
                           Rp {p.basePrice.toLocaleString('id-ID')}
                         </span>
                       </div>
 
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedProductModal(p);
-                        }}
-                        className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-[#26160F] hover:bg-[#C86826] text-white flex items-center justify-center transition-all shadow-xs cursor-pointer active:scale-95"
+                        onClick={() => setSelectedProductModal(p)}
+                        className="w-11 h-11 sm:w-auto sm:h-10 sm:px-3.5 min-w-[44px] min-h-[40px] rounded-full ptw-btn-espresso flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
                         title="Pilih Varian & Tambah"
-                        aria-label="Pilih Varian dan Tambah ke Keranjang"
+                        aria-label={`Pilih varian ${p.name}`}
                       >
-                        <ShoppingBag className="w-4 h-4 text-[#FDB882]" />
+                        <ShoppingBag className="w-4 h-4 sm:hidden text-[#FDB882]" />
+                        <Plus className="hidden sm:inline w-3.5 h-3.5 text-[#FDB882]" />
+                        <span className="hidden sm:inline text-white">Pilih</span>
                       </button>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
         )}
       </div>
 
-      {/* 7. Banner Edukasi Penggilingan & Storytelling */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-[#FAF7F2] rounded-3xl p-4 flex items-center justify-between gap-3 border border-[#ECE4DA] depth-card rim-light shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center shrink-0 shadow-xs">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-[#26160F]">
-                Butuh Biji yang Digiling?
-              </h4>
-              <p className="text-[11px] text-[#75645C] mt-0.5">
-                Pilih gilingan Kasar (Cold Brew), Sedang (V60), atau Halus
-                (Espresso)
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowGrindGuide(true)}
-            className="shrink-0 min-h-[44px] bg-white text-[#26160F] hover:bg-[#FAF7F2] text-xs font-bold px-4 py-2 rounded-xl border border-[#ECE4DA] shadow-xs transition-colors cursor-pointer active:scale-95 flex items-center justify-center"
-          >
-            Panduan
-          </button>
-        </div>
-
-        <div className="bg-white rounded-3xl p-5 border border-[#ECE4DA] shadow-xs depth-card rim-light">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#865225] uppercase tracking-wider mb-1.5">
+      {/* 6. Storytelling Roastery Card */}
+      <div className="ptw-surface-card rounded-[26px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5 max-w-2xl">
+          <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#865225] uppercase tracking-wider">
             <Award className="w-4 h-4 text-[#C86826]" />
-            Etis &amp; Berkelanjutan
+            Direct Trade &amp; Berkelanjutan
           </div>
-          <h3 className="font-serif text-[17px] font-bold text-[#26160F] leading-snug">
+          <h3 className="font-serif text-[18px] font-bold text-[#26160F] leading-snug">
             Dari Petani Lokal Langsung ke Cangkir Anda
           </h3>
-          <p className="text-xs text-[#5C4D46] mt-1.5 leading-relaxed">
+          <p className="text-xs text-[#5C4D46] leading-relaxed">
             Patawi Coffee bermitra langsung dengan lebih dari 40 keluarga petani
             kopi di Gayo, Toraja, Kintamani, dan Flores dengan harga panen yang
-            adil.
+            adil serta sangrai mikro setiap minggu.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab('catalog')}
+          className="shrink-0 min-h-[44px] ptw-btn-surface text-[#26160F] text-xs font-bold px-5 py-2.5 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>Jelajahi Katalog</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
       </div>
     </div>
   );

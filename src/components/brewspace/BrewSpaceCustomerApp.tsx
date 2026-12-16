@@ -16,29 +16,56 @@ import { AuthModal } from './AuthModal';
 import { FilterModal } from './FilterModal';
 
 export const BrewSpaceCustomerApp: React.FC = () => {
-  const { activeTab, toastMessage } = useBrewSpace();
+  const {
+    activeTab,
+    toastMessage,
+    selectedProductModal,
+    showAuthModal,
+    showFilterModal,
+    showGrindGuide,
+  } = useBrewSpace();
   const topRef = useRef<HTMLDivElement>(null);
+
+  const isProductFocused = Boolean(selectedProductModal);
+  const isAnyModalOpen =
+    isProductFocused || showAuthModal || showFilterModal || showGrindGuide;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!isAnyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isAnyModalOpen]);
 
   return (
     <div
       ref={topRef}
       className="min-h-screen w-full bg-[#FAF7F2] text-[#26160F] flex flex-col selection:bg-[#C86826] selection:text-white"
     >
-      <BrewSpaceHeader />
+      <div
+        className={`min-h-screen w-full flex flex-col ptw-stage ${
+          isProductFocused ? 'ptw-stage-blurred' : ''
+        }`}
+        aria-hidden={isProductFocused || undefined}
+      >
+        <BrewSpaceHeader />
 
-      <main className="flex-1 w-full max-w-6xl mx-auto">
-        {activeTab === 'home' && <HomeView />}
-        {activeTab === 'catalog' && <CatalogView />}
-        {activeTab === 'cart' && <CartView />}
-        {activeTab === 'tracking' && <TrackingView />}
-        {activeTab === 'profile' && <ProfileView />}
-      </main>
+        <main className="flex-1 w-full max-w-6xl mx-auto">
+          {activeTab === 'home' && <HomeView />}
+          {activeTab === 'catalog' && <CatalogView />}
+          {activeTab === 'cart' && <CartView />}
+          {activeTab === 'tracking' && <TrackingView />}
+          {activeTab === 'profile' && <ProfileView />}
+        </main>
 
-      <BrewSpaceBottomNav />
+        <BrewSpaceBottomNav />
+      </div>
 
       <ProductDetailModal />
       <GrindGuideModal />
@@ -46,7 +73,11 @@ export const BrewSpaceCustomerApp: React.FC = () => {
       <FilterModal />
 
       {toastMessage && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#26160F] text-[#FAF7F2] px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl border border-[#382015] rim-light-dark flex items-center gap-2.5 animate-in fade-in slide-in-from-top-3 max-w-[90%] text-center">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-20 left-1/2 z-50 ptw-surface-espresso text-[#FAF7F2] px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2.5 ptw-toast-in max-w-[90%]"
+        >
           <Sparkles className="w-4 h-4 text-[#FDB882] shrink-0" />
           <span className="leading-snug">{toastMessage}</span>
         </div>

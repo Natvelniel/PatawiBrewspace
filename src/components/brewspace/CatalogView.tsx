@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Search,
   Plus,
@@ -26,6 +26,16 @@ export const CatalogView: React.FC = () => {
     resetFilter,
     products,
   } = useBrewSpace();
+
+  const [poppedFavId, setPoppedFavId] = useState<string | null>(null);
+  const popTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleToggleFavorite = (productId: string) => {
+    setPoppedFavId(productId);
+    if (popTimerRef.current) clearTimeout(popTimerRef.current);
+    popTimerRef.current = setTimeout(() => setPoppedFavId(null), 260);
+    void toggleFavorite(productId);
+  };
 
   const origins = [
     'Semua Asal',
@@ -119,9 +129,9 @@ export const CatalogView: React.FC = () => {
     searchQuery.trim().length > 0;
 
   return (
-    <div className="pb-24 pt-4 space-y-4 px-4 sm:px-6 bg-[#FAF7F2] min-h-full font-sans">
-      <div className="flex items-center gap-2.5">
-        <div className="flex-1 min-h-[44px] flex items-center bg-white rounded-2xl px-4 py-2 border border-[#ECE4DA] shadow-[0_2px_8px_rgba(22,12,7,0.04)] focus-within:border-[#26160F] transition-colors rim-light">
+    <div className="pb-28 md:pb-16 pt-4 space-y-5 px-4 sm:px-6 bg-[#FAF7F2] min-h-full font-sans">
+      <div className="flex items-center gap-2.5 max-w-2xl">
+        <div className="flex-1 min-h-[44px] flex items-center ptw-surface-card rounded-full px-4 py-2 focus-within:border-[#26160F] transition-colors">
           <Search className="w-4 h-4 text-[#75645C] mr-2.5 shrink-0" />
           <input
             type="text"
@@ -144,10 +154,8 @@ export const CatalogView: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowFilterModal(true)}
-          className={`w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl border transition-all shrink-0 cursor-pointer active:scale-95 ${
-            hasActiveFilters
-              ? 'bg-[#26160F] text-[#FDB882] border-[#26160F] shadow-sm rim-light'
-              : 'bg-white hover:bg-[#F4EFE9] border-[#ECE4DA] text-[#5C4D46] shadow-xs depth-card'
+          className={`w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
+            hasActiveFilters ? 'ptw-btn-espresso' : 'ptw-btn-surface'
           }`}
           title="Filter & Urutkan Katalog"
           aria-label="Buka Filter dan Pengurutan Katalog"
@@ -165,10 +173,8 @@ export const CatalogView: React.FC = () => {
               key={org}
               type="button"
               onClick={() => setSelectedOrigin(org)}
-              className={`shrink-0 min-h-[38px] px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
-                isSelected
-                  ? 'bg-[#26160F] text-[#FDB882] shadow-xs'
-                  : 'bg-white text-[#5C4D46] border border-[#ECE4DA] hover:bg-[#F4EFE9]'
+              className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold cursor-pointer ${
+                isSelected ? 'ptw-btn-espresso' : 'ptw-btn-surface'
               }`}
             >
               {org}
@@ -180,30 +186,32 @@ export const CatalogView: React.FC = () => {
       {/* Active Filter Chips Strip */}
       {hasActiveFilters && (
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10.5px] font-bold text-[#75645C] uppercase tracking-wider mr-1">
+          <span className="text-[10.5px] font-mono font-bold text-[#75645C] uppercase tracking-wider mr-1">
             Filter:
           </span>
           {selectedOrigin !== 'Semua Asal' && (
-            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold">
+            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold">
               Asal: {selectedOrigin}
               <button
                 type="button"
                 onClick={() => setSelectedOrigin('Semua Asal')}
-                className="hover:text-white cursor-pointer ml-0.5"
+                className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                aria-label={`Hapus filter asal ${selectedOrigin}`}
               >
                 ×
               </button>
             </span>
           )}
           {filterCriteria.category !== 'Semua' && (
-            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold">
+            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold">
               Seduh: {filterCriteria.category}
               <button
                 type="button"
                 onClick={() =>
                   setFilterCriteria((prev) => ({ ...prev, category: 'Semua' }))
                 }
-                className="hover:text-white cursor-pointer ml-0.5"
+                className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                aria-label={`Hapus filter seduh ${filterCriteria.category}`}
               >
                 ×
               </button>
@@ -212,7 +220,7 @@ export const CatalogView: React.FC = () => {
           <button
             type="button"
             onClick={resetFilter}
-            className="text-[10.5px] text-[#C86826] hover:underline font-bold ml-auto cursor-pointer"
+            className="text-[11px] text-[#C86826] hover:underline font-bold ml-auto cursor-pointer px-2 py-1"
           >
             Reset Semua
           </button>
@@ -221,7 +229,7 @@ export const CatalogView: React.FC = () => {
 
       {/* Catalog List (1 col mobile, 2 cols desktop) */}
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-3xl p-8 border border-[#ECE4DA] text-center space-y-3 depth-card">
+        <div className="ptw-surface-card rounded-[26px] p-8 text-center space-y-3">
           <Coffee className="w-10 h-10 text-[#C86826] mx-auto opacity-70" />
           <h4 className="font-serif text-base font-bold text-[#26160F]">
             Katalog Tidak Ditemukan
@@ -232,91 +240,103 @@ export const CatalogView: React.FC = () => {
           <button
             type="button"
             onClick={resetFilter}
-            className="min-h-[44px] bg-[#26160F] text-[#FDB882] text-xs font-bold px-5 py-2.5 rounded-xl cursor-pointer"
+            className="min-h-[44px] ptw-btn-espresso text-xs font-bold px-5 py-2.5 rounded-full cursor-pointer"
           >
             Reset Semua Filter
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {filtered.map((p) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filtered.map((p, idx) => {
             const isFav = favorites.includes(p.id);
             return (
-              <div
+              <article
                 key={p.id}
-                onClick={() => setSelectedProductModal(p)}
-                className="bg-white rounded-3xl border border-[#ECE4DA] p-3.5 depth-card depth-card-hover rim-light flex gap-3.5 cursor-pointer"
+                style={{ animationDelay: `${Math.min(idx, 3) * 35}ms` }}
+                className="ptw-surface-card ptw-surface-card-interactive rounded-[26px] p-3.5 flex gap-3.5 group ptw-card-reveal"
               >
-                <div className="relative w-28 h-28 rounded-2xl overflow-hidden bg-[#FAF7F2] shrink-0 border border-[#ECE4DA]">
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductModal(p)}
+                  aria-label={`Lihat detail ${p.name}`}
+                  className="relative w-28 h-28 rounded-[14px] overflow-hidden bg-[#FAF7F2] shrink-0 ptw-img-frame cursor-pointer block text-left"
+                >
                   <img
                     src={p.image}
                     alt={p.name}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300 ease-out"
                   />
-                  <span className="absolute top-1.5 left-1.5 text-[9px] font-bold bg-[#26160F]/90 text-[#FDB882] px-1.5 py-0.5 rounded-md">
+                  <span className="absolute top-1.5 left-1.5 font-mono text-[9.5px] font-bold uppercase bg-[#26160F]/90 text-[#FDB882] px-2 py-0.5 rounded-full">
                     {p.roastLevel}
                   </span>
-                </div>
+                </button>
 
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold text-[#865225] uppercase tracking-wider truncate">
+                      <span className="text-[10.5px] font-mono font-bold text-[#865225] uppercase tracking-wider truncate">
                         {p.region} • {p.altitude}
                       </span>
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void toggleFavorite(p.id);
-                        }}
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-[#75645C] hover:text-red-500 shrink-0"
-                        aria-label="Simpan Favorit"
+                        onClick={() => handleToggleFavorite(p.id)}
+                        className={`w-10 h-10 min-w-[40px] min-h-[40px] -my-1.5 -mr-1.5 rounded-full hover:bg-[#FAF7F2] flex items-center justify-center text-[#75645C] hover:text-red-500 shrink-0 cursor-pointer transition-colors ${
+                          poppedFavId === p.id ? 'ptw-heart-pop' : ''
+                        }`}
+                        aria-label={
+                          isFav
+                            ? `Hapus ${p.name} dari favorit`
+                            : `Simpan ${p.name} ke favorit`
+                        }
                       >
                         <Heart
-                          className={`w-3.5 h-3.5 ${
+                          className={`w-4 h-4 ${
                             isFav ? 'fill-red-500 text-red-500' : ''
                           }`}
                         />
                       </button>
                     </div>
 
-                    <h4 className="font-serif text-[16px] font-bold text-[#26160F] line-clamp-1 mt-0.5">
-                      {p.name}
-                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProductModal(p)}
+                      className="text-left w-full cursor-pointer"
+                    >
+                      <h4 className="font-serif text-[16px] font-bold text-[#26160F] line-clamp-1 mt-0.5 group-hover:text-[#865225] transition-colors">
+                        {p.name}
+                      </h4>
+                    </button>
 
                     <p className="text-[11px] text-[#75645C] line-clamp-1 mt-0.5">
-                      {p.flavorNotes.join(', ')}
+                      {p.flavorNotes.join(' · ')}
                     </p>
                   </div>
 
                   <div className="flex items-center justify-between pt-2 mt-2 border-t border-[#F4EFE9]">
-                    <div>
-                      <span className="flex items-center gap-1 text-[10.5px] font-bold text-[#C86826]">
+                    <div className="tabular-nums">
+                      <span className="flex items-center gap-1 font-mono text-[10.5px] font-bold text-[#C86826]">
                         <Star className="w-3 h-3 fill-[#C86826]" />
-                        {p.rating} • Cupping {p.scores.cuppingScore}
+                        {p.rating} · {p.scores.cuppingScore} PTS
                       </span>
                       <span className="font-serif text-[15px] font-bold text-[#26160F]">
                         Rp {p.basePrice.toLocaleString('id-ID')}{' '}
-                        <span className="text-[10px] font-sans font-normal text-[#75645C]">
-                          / 200g
+                        <span className="font-mono text-[10px] font-normal text-[#75645C]">
+                          / 200G
                         </span>
                       </span>
                     </div>
 
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedProductModal(p);
-                      }}
-                      className="min-h-[38px] bg-[#26160F] hover:bg-[#C86826] text-white px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                      onClick={() => setSelectedProductModal(p)}
+                      className="min-h-[40px] ptw-btn-espresso text-white px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5 text-[#FDB882]" /> Pilih
+                      <Plus className="w-3.5 h-3.5 text-[#FDB882]" />
+                      <span className="text-white">Pilih</span>
                     </button>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
