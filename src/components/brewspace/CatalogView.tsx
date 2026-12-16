@@ -165,7 +165,7 @@ export const CatalogView: React.FC = () => {
       </div>
 
       {/* Origin Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar -mx-2 px-2 py-3 -my-2">
         {origins.map((org) => {
           const isSelected = selectedOrigin === org;
           return (

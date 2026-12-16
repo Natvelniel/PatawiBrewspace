@@ -399,7 +399,7 @@ export const HomeView: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-2 px-2 py-3 -my-2">
           {categories.map((cat) => {
             const Icon = cat.icon;
             const isSelected = selectedCategory === cat.id;
@@ -458,7 +458,7 @@ export const HomeView: React.FC = () => {
         <span className="text-[11px] font-mono font-bold text-[#75645C] tracking-wider uppercase block mb-2">
           Profil Sangrai:
         </span>
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar -mx-2 px-2 py-3 -my-2">
           {roastPills.map((roast) => {
             const isSelected = selectedRoast === roast;
             return (
