@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 import { BrewSpaceHeader } from './BrewSpaceHeader';
 import { BrewSpaceBottomNav } from './BrewSpaceBottomNav';
@@ -46,7 +46,7 @@ export const BrewSpaceCustomerApp: React.FC = () => {
   return (
     <div
       ref={topRef}
-      className="min-h-screen w-full ptw-roastery-bg text-[#26160F] flex flex-col selection:bg-[#C86826] selection:text-white"
+      className="min-h-screen w-full bg-[#FCFBF8] text-[#1E1916] flex flex-col selection:bg-[#B85D2B] selection:text-white"
     >
       <div
         className={`min-h-screen w-full flex flex-col ptw-stage ${
@@ -78,9 +78,9 @@ export const BrewSpaceCustomerApp: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 left-1/2 z-50 ptw-surface-espresso text-[#FAF7F2] px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2.5 ptw-toast-in max-w-[90%]"
+          className="fixed top-20 left-1/2 z-50 bg-[#1E1916] text-[#FCFBF8] border border-[#352D28] shadow-[0_12px_28px_-6px_rgba(30,25,22,0.3)] px-4 py-2.5 rounded-full text-xs font-medium flex items-center gap-2 ptw-toast-in max-w-[90%]"
         >
-          <Sparkles className="w-4 h-4 text-[#FDB882] shrink-0" />
+          <Check className="w-3.5 h-3.5 text-[#F3E3D3] shrink-0" />
           <span className="leading-snug">{toastMessage}</span>
         </div>
       )}

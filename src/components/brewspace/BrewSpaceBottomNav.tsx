@@ -67,13 +67,13 @@ export const BrewSpaceBottomNav: React.FC = () => {
     >
       <div
         ref={dockRef}
-        className="pointer-events-auto relative max-w-md mx-auto rounded-full ptw-surface-espresso px-2 py-1.5 backdrop-blur-xl flex items-center justify-around"
+        className="pointer-events-auto relative max-w-md mx-auto rounded-full bg-white/95 border border-[#E5DFD5] shadow-[0_10px_30px_-6px_rgba(30,25,22,0.14)] px-1.5 py-1.5 backdrop-blur-lg flex items-center justify-around"
       >
-        {/* Gliding Crema Indicator Pill */}
+        {/* Gliding Espresso Charcoal Active Pill */}
         {pill.width > 0 && (
           <span
             aria-hidden="true"
-            className="ptw-sliding-pill bg-[#FDB882] rounded-full absolute top-1.5 bottom-1.5 left-0 shadow-[0_4px_12px_rgba(253,184,130,0.35)] pointer-events-none"
+            className="ptw-sliding-pill bg-[#1E1916] rounded-full absolute top-1.5 bottom-1.5 left-0 shadow-xs pointer-events-none"
             style={{
               width: pill.width,
               transform: `translateX(${pill.left}px)`,
@@ -96,8 +96,8 @@ export const BrewSpaceBottomNav: React.FC = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`relative z-10 flex flex-col items-center justify-center px-3 py-1.5 rounded-full transition-colors duration-200 cursor-pointer min-w-[58px] min-h-[44px] active:scale-[0.96] ${
                 isActive
-                  ? `text-[#26160F] ${useStaticBg ? 'bg-[#FDB882] shadow-sm' : ''}`
-                  : 'text-[#E5D7CE]/80 hover:text-white group'
+                  ? `text-[#FCFBF8] ${useStaticBg ? 'bg-[#1E1916]' : ''}`
+                  : 'text-[#6E645E] hover:text-[#1E1916] group'
               }`}
               aria-label={tab.label}
             >
@@ -105,18 +105,14 @@ export const BrewSpaceBottomNav: React.FC = () => {
                 <Icon
                   className={`w-4 h-4 transition-colors ${
                     isActive
-                      ? 'text-[#26160F]'
-                      : 'text-[#E5D7CE]/80 group-hover:text-white'
+                      ? 'text-[#FCFBF8]'
+                      : 'text-[#6E645E] group-hover:text-[#1E1916]'
                   }`}
                 />
                 {tab.badge !== undefined && tab.badge > 0 && (
                   <span
                     key={`dock-${tab.id}-${tab.badge}`}
-                    className={`absolute -top-1.5 -right-2.5 font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.2 rounded-full leading-none shadow-xs ptw-badge-bump ${
-                      isActive
-                        ? 'bg-[#26160F] text-[#FDB882] border border-[#FDB882]/40'
-                        : 'bg-[#C86826] text-white'
-                    }`}
+                    className="absolute -top-1.5 -right-2.5 bg-[#B85D2B] text-white font-mono tabular-nums text-[10px] font-bold px-1.5 py-0.2 rounded-full leading-none ptw-badge-bump"
                   >
                     {tab.badge}
                   </span>
@@ -125,8 +121,8 @@ export const BrewSpaceBottomNav: React.FC = () => {
               <span
                 className={`text-[10.5px] tracking-tight mt-0.5 whitespace-nowrap ${
                   isActive
-                    ? 'font-bold text-[#26160F]'
-                    : 'font-medium text-[#E5D7CE]/80 group-hover:text-white'
+                    ? 'font-semibold text-[#FCFBF8]'
+                    : 'font-medium text-[#6E645E] group-hover:text-[#1E1916]'
                 }`}
               >
                 {tab.label}
