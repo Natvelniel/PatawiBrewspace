@@ -64,6 +64,7 @@ describe('getSql', () => {
     expect(postgresMock).toHaveBeenCalledWith(VALID_STAGING_ENV.DATABASE_URL, {
       prepare: false,
       max: 2,
+      max_pipeline: 0,
       idle_timeout: 20,
       connect_timeout: 10,
     });

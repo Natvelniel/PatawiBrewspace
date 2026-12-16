@@ -11,13 +11,17 @@ export function getSql(): postgres.Sql {
 
   if (!globalForDb.__patawiSql) {
     const env = getServerEnv();
-    // Disable prepared statements and cap pool size for Supabase Transaction Pooler (port 6543).
-    globalForDb.__patawiSql = postgres(env.DATABASE_URL, {
+    // Disable prepared statements and pipelining for Supabase Supavisor Transaction Pooler (port 6543).
+    const poolOptions: postgres.Options<Record<string, postgres.PostgresType>> & {
+      max_pipeline: number;
+    } = {
       prepare: false,
       max: 2,
+      max_pipeline: 0,
       idle_timeout: 20,
       connect_timeout: 10,
-    });
+    };
+    globalForDb.__patawiSql = postgres(env.DATABASE_URL, poolOptions);
   }
 
   return globalForDb.__patawiSql;
