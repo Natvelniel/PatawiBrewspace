@@ -174,6 +174,9 @@ export async function getMyOrders(
           subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
           payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
           cancel_reason, created_at, updated_at,
+          fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+          is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+          delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string,
           to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at
         FROM public.orders
         WHERE user_id = ${profile.id}::uuid
@@ -188,6 +191,9 @@ export async function getMyOrders(
           subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
           payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
           cancel_reason, created_at, updated_at,
+          fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+          is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+          delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string,
           to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at
         FROM public.orders
         WHERE user_id = ${profile.id}::uuid

@@ -28,6 +28,11 @@ export interface UserProfileRow {
   member_status: MemberStatus;
   member_tier: string;
   business_name: string | null;
+  loyalty_points?: number;
+  avatar_url?: string | null;
+  courier_vehicle?: string | null;
+  courier_plate?: string | null;
+  courier_status?: 'available' | 'busy' | 'offline';
 }
 
 export function mapUserProfileRow(
@@ -44,6 +49,19 @@ export function mapUserProfileRow(
     memberTier: row.member_tier,
     businessName: row.business_name ?? null,
     emailConfirmed,
+    ...(row.loyalty_points !== undefined
+      ? { loyaltyPoints: Number(row.loyalty_points) }
+      : {}),
+    ...(row.avatar_url !== undefined ? { avatarUrl: row.avatar_url } : {}),
+    ...(row.courier_vehicle !== undefined
+      ? { courierVehicle: row.courier_vehicle }
+      : {}),
+    ...(row.courier_plate !== undefined
+      ? { courierPlate: row.courier_plate }
+      : {}),
+    ...(row.courier_status !== undefined
+      ? { courierStatus: row.courier_status }
+      : {}),
   };
 }
 
@@ -73,7 +91,8 @@ export async function requireUser(
   const sql = deps?.sql ?? getSql();
   const rows = await sql<UserProfileRow[]>`
     SELECT
-      id, email, full_name, phone_wa, role, member_status, member_tier, business_name
+      id, email, full_name, phone_wa, role, member_status, member_tier, business_name,
+      loyalty_points, avatar_url, courier_vehicle, courier_plate, courier_status
     FROM public.user_profiles
     WHERE id = ${actor.userId}::uuid
     LIMIT 1
@@ -97,6 +116,24 @@ export async function requireAdmin(
   const profile = await requireUser(request, deps);
   if (profile.role !== 'admin' && profile.role !== 'owner') {
     throw new AuthError(403, 'Akses ditolak. Diperlukan hak akses admin.');
+  }
+  return profile;
+}
+
+/**
+ * Require an authenticated user whose Postgres profile holds delivery, admin, or owner role.
+ */
+export async function requireDelivery(
+  request?: Request,
+  deps?: AuthGuardDeps,
+): Promise<UserProfileDto> {
+  const profile = await requireUser(request, deps);
+  if (
+    profile.role !== 'delivery' &&
+    profile.role !== 'admin' &&
+    profile.role !== 'owner'
+  ) {
+    throw new AuthError(403, 'Akses ditolak. Diperlukan hak akses kurir DO.');
   }
   return profile;
 }

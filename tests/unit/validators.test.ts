@@ -49,7 +49,7 @@ describe('domain constants', () => {
       'refunded',
     ]);
     expect(MEMBER_STATUSES).toEqual(['none', 'pending', 'active', 'suspended']);
-    expect(USER_ROLES).toEqual(['customer', 'admin', 'owner']);
+    expect(USER_ROLES).toEqual(['customer', 'admin', 'owner', 'delivery']);
     expect(SHIPPING_METHODS).toEqual(['self_pickup', 'in_house', 'expedition']);
     expect(STOCK_ADJUST_REASONS).toContain('admin_adjust');
     expect(STOCK_ADJUST_REASONS).toContain('order_reserve');
@@ -96,6 +96,7 @@ describe('safeImageUrlSchema', () => {
   it('accepts safe local /img paths and HTTPS Supabase Storage URLs', () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     expect(safeImageUrlSchema.safeParse('/img/fijne.svg').success).toBe(true);
+    expect(safeImageUrlSchema.safeParse('/assets/da276.png').success).toBe(true);
     expect(safeImageUrlSchema.safeParse('/img/roast/mazzel_200.png').success).toBe(
       true,
     );

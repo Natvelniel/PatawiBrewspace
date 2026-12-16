@@ -46,8 +46,14 @@ export const MEMBER_STATUSES = [
 ] as const;
 export type MemberStatus = (typeof MEMBER_STATUSES)[number];
 
-export const USER_ROLES = ['customer', 'admin', 'owner'] as const;
+export const USER_ROLES = ['customer', 'admin', 'owner', 'delivery'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+
+export const COURIER_SERVICES = ['gosend', 'jne_reg', 'jne_yes', 'pickup'] as const;
+export type CourierService = (typeof COURIER_SERVICES)[number];
+
+export const FULFILLMENT_TYPES = ['delivery', 'pickup'] as const;
+export type FulfillmentType = (typeof FULFILLMENT_TYPES)[number];
 
 export const SHIPPING_METHODS = [
   'self_pickup',
@@ -120,6 +126,19 @@ export interface ProductDto {
   version: number;
   deletedAt?: string | null;
   variants: ProductVariantDto[];
+  subtitle?: string;
+  region?: string;
+  altitude?: string;
+  process?: string;
+  flavorNotes?: string[];
+  acidityScore?: string;
+  bodyScore?: string;
+  sweetnessScore?: string;
+  cuppingScore?: number;
+  roastDateLabel?: string;
+  rating?: number;
+  badgeTag?: string | null;
+  brewMethods?: string[];
 }
 
 export interface AdminProductDto extends ProductDto {
@@ -199,7 +218,80 @@ export interface CheckoutInput {
   paymentMode: PaymentMode;
   note?: string;
   turnstileToken?: string;
+  voucherCode?: string;
+  fulfillmentType?: FulfillmentType;
+  courierService?: CourierService;
+  customerEmail?: string;
+  destinationCity?: string;
+  postalCode?: string;
+  isGuest?: boolean;
+  paymentChannel?: 'qris' | 'snap';
   items: CartItemInput[];
+}
+
+export interface BrewSpaceOrderStepDto {
+  id: number;
+  title: string;
+  subtitle: string;
+  time: string;
+  status: 'completed' | 'current' | 'pending';
+}
+
+export interface VoucherDto {
+  code: string;
+  discountType: 'nominal' | 'percent';
+  discountAmount: number;
+  percentValue: number | null;
+  minSpend: number;
+  description: string;
+  maxUses: number | null;
+  usedCount: number;
+  isActive: boolean;
+  expiresAt: string | null;
+}
+
+export interface AdminReportsResponse {
+  totalRevenue: number;
+  completedOrdersCount: number;
+  totalOrdersCount: number;
+  aov: number;
+  totalStockKg: number;
+  lowStockCount: number;
+  weeklyRevenue: Array<{
+    dayLabel: string;
+    dateKey: string;
+    revenue: number;
+    ordersCount: number;
+  }>;
+}
+
+export interface DeliveryEarningDto {
+  id: string;
+  orderId: string;
+  amount: number;
+  status: 'credited' | 'paid_out';
+  createdAt: string;
+}
+
+export interface DeliveryDashboardResponse {
+  courier: {
+    id: string;
+    fullName: string;
+    phoneWa: string | null;
+    avatarUrl: string;
+    courierVehicle: string;
+    courierPlate: string;
+    courierStatus: 'available' | 'busy' | 'offline';
+  };
+  activeOrders: OrderDetail[];
+  pendingRoasteryOrders: OrderDetail[];
+  historyOrders: OrderDetail[];
+  earnings: {
+    totalEarnings: number;
+    todayEarnings: number;
+    completedCount: number;
+    recentEntries: DeliveryEarningDto[];
+  };
 }
 
 export interface OrderItemDetail {
@@ -251,6 +343,23 @@ export interface OrderDetail {
   items: OrderItemDetail[];
   statusLogs?: OrderStatusLogDto[];
   canSimulate?: boolean;
+  fulfillmentType?: FulfillmentType;
+  courierService?: CourierService;
+  customerEmail?: string;
+  destinationCity?: string | null;
+  postalCode?: string | null;
+  isGuest?: boolean;
+  voucherCode?: string | null;
+  readyForDelivery?: boolean;
+  handedOverAt?: string | null;
+  pickedUpAt?: string | null;
+  deliveredAt?: string | null;
+  assignedCourierId?: string | null;
+  pickupPin?: string | null;
+  ppnAmount?: number;
+  courierCommission?: number;
+  qrString?: string | null;
+  steps?: BrewSpaceOrderStepDto[];
 }
 
 export interface UserProfileDto {
@@ -263,6 +372,11 @@ export interface UserProfileDto {
   memberTier: string;
   businessName: string | null;
   emailConfirmed?: boolean;
+  loyaltyPoints?: number;
+  avatarUrl?: string | null;
+  courierVehicle?: string | null;
+  courierPlate?: string | null;
+  courierStatus?: 'available' | 'busy' | 'offline';
 }
 
 export interface StockMovementDto {

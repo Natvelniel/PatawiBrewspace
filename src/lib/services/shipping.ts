@@ -5,12 +5,39 @@ import {
   type AuthActor,
 } from '@/lib/services/request-context';
 import type {
+  CourierService,
   ShippingConfigDto,
   ShippingMethod,
   ShippingQuoteInput,
   ShippingQuoteResult,
 } from '@/lib/types/domain';
 import { shippingQuoteInputSchema } from '@/lib/validators/checkout';
+
+export const FIXED_COURIER_RATES: Record<
+  CourierService,
+  { fee: number; label: string; estimatedNote: string }
+> = {
+  gosend: {
+    fee: 15000,
+    label: 'GoSend Instant (Jakarta)',
+    estimatedNote: 'Kilat 25-40 Menit dari Senopati Roastery',
+  },
+  jne_reg: {
+    fee: 22000,
+    label: 'JNE Regular / SiCepat',
+    estimatedNote: 'Estimasi 2-3 Hari Se-Indonesia',
+  },
+  jne_yes: {
+    fee: 35000,
+    label: 'JNE YES (Next Day)',
+    estimatedNote: 'Besok Sampai Seluruh Pulau Jawa & Kota Besar',
+  },
+  pickup: {
+    fee: 0,
+    label: 'Pick Up Sendiri di Outlet Senopati',
+    estimatedNote: 'Jl. Senopati No. 42, Kebayoran Baru, Jakarta Selatan',
+  },
+};
 
 export class ShippingError extends Error {
   constructor(
@@ -39,13 +66,32 @@ export function computeShippingFromConfig(
   totalWeightGrams: number,
   shippingMethod: ShippingMethod,
   shippingAreaCode?: string,
+  courierService?: CourierService,
 ): ShippingQuoteResult {
+  const billableKg = Math.max(1, Math.ceil(totalWeightGrams / 1000));
+
+  if (courierService && courierService in FIXED_COURIER_RATES) {
+    const preset = FIXED_COURIER_RATES[courierService];
+    return {
+      shippingMethod:
+        courierService === 'pickup'
+          ? 'self_pickup'
+          : courierService === 'gosend'
+            ? 'in_house'
+            : 'expedition',
+      shippingCost: preset.fee,
+      totalWeightGrams,
+      billableKg,
+      label: preset.label,
+      estimatedNote: preset.estimatedNote,
+    };
+  }
+
   const config = parseJsonSetting<ShippingConfigDto>(rawConfig);
   if (!config?.methods) {
     throw new ShippingError(503, 'Konfigurasi pengiriman tidak tersedia.');
   }
 
-  const billableKg = Math.max(1, Math.ceil(totalWeightGrams / 1000));
   const areaKey = (shippingAreaCode ?? '').trim().toLowerCase();
 
   if (shippingMethod === 'self_pickup') {
@@ -198,6 +244,7 @@ export async function calculateShippingQuote(
     totalWeightGrams,
     parsed.data.shippingMethod,
     parsed.data.shippingAreaCode,
+    parsed.data.courierService,
   );
 }
 

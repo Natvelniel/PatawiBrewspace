@@ -9,6 +9,8 @@ const KNOWN_HTTP_ERROR_NAMES = new Set([
   'MemberServiceError',
   'InventoryError',
   'AdminOrderError',
+  'VoucherError',
+  'BrewSpaceOpsError',
   'ServiceHttpError',
 ]);
 

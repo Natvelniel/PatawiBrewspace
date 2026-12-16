@@ -69,4 +69,49 @@ describe('getSql', () => {
       connect_timeout: 10,
     });
   });
+
+  it('wraps sql.begin via sql.reserve() to run BEGIN, COMMIT, and release on success', async () => {
+    Object.assign(process.env, VALID_STAGING_ENV);
+    const unsafe = vi.fn(async (_query: string) => []);
+    const release = vi.fn();
+    const reservedConn = Object.assign(
+      vi.fn(async () => [{ ok: true }]),
+      { unsafe, release },
+    );
+    (mockSqlInstance as typeof mockSqlInstance & { reserve?: ReturnType<typeof vi.fn> }).reserve = vi.fn(
+      async () => reservedConn,
+    );
+
+    const sql = getSql();
+    const out = await sql.begin(async (tx) => {
+      expect(tx).toBe(reservedConn);
+      return 'tx-ok';
+    });
+
+    expect(out).toBe('tx-ok');
+    expect(unsafe.mock.calls.map((c) => c[0])).toEqual(['BEGIN', 'COMMIT']);
+    expect(release).toHaveBeenCalledTimes(1);
+    delete (mockSqlInstance as typeof mockSqlInstance & { reserve?: unknown }).reserve;
+  });
+
+  it('rolls back and releases reserved connection when sql.begin callback throws', async () => {
+    Object.assign(process.env, VALID_STAGING_ENV);
+    const unsafe = vi.fn(async (_query: string) => []);
+    const release = vi.fn();
+    const reservedConn = Object.assign(vi.fn(), { unsafe, release });
+    (mockSqlInstance as typeof mockSqlInstance & { reserve?: ReturnType<typeof vi.fn> }).reserve = vi.fn(
+      async () => reservedConn,
+    );
+
+    const sql = getSql();
+    await expect(
+      sql.begin('read write', async () => {
+        throw new Error('boom');
+      }),
+    ).rejects.toThrow('boom');
+
+    expect(unsafe.mock.calls.map((c) => c[0])).toEqual(['BEGIN read write', 'ROLLBACK']);
+    expect(release).toHaveBeenCalledTimes(1);
+    delete (mockSqlInstance as typeof mockSqlInstance & { reserve?: unknown }).reserve;
+  });
 });

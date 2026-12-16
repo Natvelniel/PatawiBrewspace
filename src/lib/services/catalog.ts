@@ -41,6 +41,19 @@ export interface ProductRow {
   is_active: boolean;
   version: number;
   deleted_at?: string | Date | null;
+  subtitle?: string;
+  region?: string;
+  altitude?: string;
+  process?: string;
+  flavor_notes?: string[];
+  acidity_score?: string;
+  body_score?: string;
+  sweetness_score?: string;
+  cupping_score?: number | string;
+  roast_date_label?: string;
+  rating?: number | string;
+  badge_tag?: string | null;
+  brew_methods?: string[];
 }
 
 export interface ProductVariantRow {
@@ -95,6 +108,13 @@ export function mapProductRow(
   p: ProductRow,
   variants: ProductVariantDto[],
 ): ProductDto {
+  const parsedFlavorNotes = Array.isArray(p.flavor_notes) && p.flavor_notes.length > 0
+    ? p.flavor_notes
+    : p.tasting_notes
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
   return {
     id: p.id,
     categoryId: p.category_id,
@@ -106,6 +126,19 @@ export function mapProductRow(
     isActive: Boolean(p.is_active),
     version: Number(p.version),
     variants,
+    subtitle: p.subtitle ?? '',
+    region: p.region ?? '',
+    altitude: p.altitude ?? '',
+    process: p.process ?? 'Washed',
+    flavorNotes: parsedFlavorNotes,
+    acidityScore: p.acidity_score ?? 'Medium',
+    bodyScore: p.body_score ?? 'Medium',
+    sweetnessScore: p.sweetness_score ?? 'Sedang',
+    cuppingScore: p.cupping_score !== undefined ? Number(p.cupping_score) : 85.0,
+    roastDateLabel: p.roast_date_label ?? 'Sangrai: Fresh Batch',
+    rating: p.rating !== undefined ? Number(p.rating) : 4.8,
+    badgeTag: p.badge_tag ?? null,
+    brewMethods: Array.isArray(p.brew_methods) ? p.brew_methods : [],
   };
 }
 
@@ -208,11 +241,14 @@ export async function getPublicCatalog(
       ORDER BY sort_order ASC, name ASC
     `,
     sql<ProductRow[]>`
-      SELECT id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version
+      SELECT
+        id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version,
+        subtitle, region, altitude, process, flavor_notes, acidity_score, body_score,
+        sweetness_score, cupping_score, roast_date_label, rating, badge_tag, brew_methods
       FROM public.products
       WHERE is_active = true
         AND deleted_at IS NULL
-      ORDER BY name ASC
+      ORDER BY id ASC, name ASC
     `,
     sql<ProductVariantRow[]>`
       SELECT

@@ -9,7 +9,7 @@ import {
 } from '@/lib/types/domain';
 
 const WA_CANONICAL_REGEX = /^628\d{8,14}$/;
-const LOCAL_IMAGE_REGEX = /^\/img\/[a-zA-Z0-9._/-]+$/;
+const LOCAL_IMAGE_REGEX = /^\/(?:img|assets)\/[a-zA-Z0-9._/-]+$/;
 const SUPABASE_HOST_REGEX = /^[a-z0-9-]+\.supabase\.co$/i;
 const SUPABASE_PUBLIC_PREFIX = '/storage/v1/object/public/';
 
@@ -107,7 +107,7 @@ export const safeImageUrlSchema = z
   .min(1, 'URL gambar wajib diisi')
   .refine(
     isSafeImageUrl,
-    'URL gambar harus berupa path /img/... yang aman atau URL publik HTTPS Supabase Storage.',
+    'URL gambar harus berupa path /img/... atau /assets/... yang aman atau URL publik HTTPS Supabase Storage.',
   );
 
 export const grindProfileSchema = z.enum(GRIND_PROFILES);

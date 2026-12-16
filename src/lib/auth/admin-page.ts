@@ -24,6 +24,16 @@ export function isBetaLogsEnabled(): boolean {
 }
 
 export async function resolveAdminPageAccess(): Promise<AdminPageAccessResult> {
+  return resolveRolePageAccess(['admin', 'owner']);
+}
+
+export async function resolveDeliveryPageAccess(): Promise<AdminPageAccessResult> {
+  return resolveRolePageAccess(['delivery', 'admin', 'owner']);
+}
+
+async function resolveRolePageAccess(
+  allowedRoles: ReadonlyArray<string>,
+): Promise<AdminPageAccessResult> {
   const showBetaLogs = isBetaLogsEnabled();
 
   let verifiedActor: { userId: string; emailConfirmed: boolean } | null = null;
@@ -45,13 +55,14 @@ export async function resolveAdminPageAccess(): Promise<AdminPageAccessResult> {
     const sql = getSql();
     const rows = await sql<UserProfileRow[]>`
       SELECT
-        id, email, full_name, phone_wa, role, member_status, member_tier, business_name
+        id, email, full_name, phone_wa, role, member_status, member_tier, business_name,
+        loyalty_points, avatar_url, courier_vehicle, courier_plate, courier_status
       FROM public.user_profiles
       WHERE id = ${verifiedActor.userId}::uuid
       LIMIT 1
     `;
     const row = rows[0];
-    if (!row || (row.role !== 'admin' && row.role !== 'owner')) {
+    if (!row || !allowedRoles.includes(row.role)) {
       return { status: 'forbidden', showBetaLogs };
     }
     return {
@@ -60,7 +71,7 @@ export async function resolveAdminPageAccess(): Promise<AdminPageAccessResult> {
       showBetaLogs,
     };
   } catch (err) {
-    console.error('resolveAdminPageAccess DB query failed', err);
+    console.error('resolveRolePageAccess DB query failed', err);
     return { status: 'db_unavailable', showBetaLogs };
   }
 }

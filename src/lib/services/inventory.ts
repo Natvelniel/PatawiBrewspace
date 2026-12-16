@@ -153,12 +153,18 @@ export async function listAdminProducts(
     `,
     options?.includeDeleted
       ? sql<ProductRow[]>`
-          SELECT id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
+          SELECT
+            id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at,
+            subtitle, region, altitude, process, flavor_notes, acidity_score, body_score,
+            sweetness_score, cupping_score, roast_date_label, rating, badge_tag, brew_methods
           FROM public.products
           ORDER BY name ASC
         `
       : sql<ProductRow[]>`
-          SELECT id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
+          SELECT
+            id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at,
+            subtitle, region, altitude, process, flavor_notes, acidity_score, body_score,
+            sweetness_score, cupping_score, roast_date_label, rating, badge_tag, brew_methods
           FROM public.products
           WHERE deleted_at IS NULL
           ORDER BY name ASC
@@ -219,18 +225,36 @@ export async function createAdminProduct(
     return await sql.begin(async (tx) => {
       const insertedProducts = await tx<ProductRow[]>`
         INSERT INTO public.products (
-          id, category_id, roast_id, name, description, tasting_notes, image_url, is_active
+          id, category_id, roast_id, name, description, tasting_notes, image_url, is_active,
+          subtitle, region, altitude, process, flavor_notes, acidity_score, body_score,
+          sweetness_score, cupping_score, roast_date_label, rating, badge_tag, brew_methods
         ) VALUES (
           ${productId},
           ${data.categoryId},
           ${data.roastId},
           ${data.name},
           ${data.description},
-          ${data.tastingNotes},
+          ${data.tastingNotes || data.flavorNotes.join(', ')},
           ${data.imageUrl},
-          ${data.isActive}
+          ${data.isActive},
+          ${data.subtitle},
+          ${data.region},
+          ${data.altitude},
+          ${data.process},
+          ${tx.array(data.flavorNotes)}::text[],
+          ${data.acidityScore},
+          ${data.bodyScore},
+          ${data.sweetnessScore},
+          ${data.cuppingScore},
+          ${data.roastDateLabel},
+          ${data.rating},
+          ${data.badgeTag ?? null},
+          ${tx.array(data.brewMethods)}::text[]
         )
-        RETURNING id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
+        RETURNING
+          id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at,
+          subtitle, region, altitude, process, flavor_notes, acidity_score, body_score,
+          sweetness_score, cupping_score, roast_date_label, rating, badge_tag, brew_methods
       `;
 
       const createdProduct = insertedProducts[0];
@@ -305,6 +329,18 @@ export async function updateAdminProduct(
 
   await assertCategoryAndRoastExist(sql, data.categoryId, data.roastId);
 
+  const rawRecord =
+    rawInput && typeof rawInput === 'object'
+      ? (rawInput as Record<string, unknown>)
+      : {};
+  const hasBrewMetadata =
+    'region' in rawRecord ||
+    'altitude' in rawRecord ||
+    'process' in rawRecord ||
+    'flavorNotes' in rawRecord ||
+    'brewMethods' in rawRecord ||
+    'cuppingScore' in rawRecord;
+
   try {
     return await sql.begin(async (tx) => {
       const updatedProducts = await tx<ProductRow[]>`
@@ -323,7 +359,7 @@ export async function updateAdminProduct(
         RETURNING id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
       `;
 
-      const updatedProduct = updatedProducts[0];
+      let updatedProduct = updatedProducts[0];
       if (!updatedProduct) {
         const existing = await tx<{ id: string; deleted_at: string | null }[]>`
           SELECT id, deleted_at
@@ -338,6 +374,34 @@ export async function updateAdminProduct(
           409,
           'Konflik versi produk: data telah diperbarui oleh admin lain.',
         );
+      }
+
+      if (hasBrewMetadata) {
+        const enrichedRows = await tx<ProductRow[]>`
+          UPDATE public.products
+          SET subtitle = COALESCE(NULLIF(${data.subtitle}, ''), subtitle),
+              region = COALESCE(NULLIF(${data.region}, ''), region),
+              altitude = COALESCE(NULLIF(${data.altitude}, ''), altitude),
+              process = COALESCE(NULLIF(${data.process}, ''), process),
+              flavor_notes = CASE WHEN cardinality(${tx.array(data.flavorNotes)}::text[]) > 0 THEN ${tx.array(data.flavorNotes)}::text[] ELSE flavor_notes END,
+              acidity_score = COALESCE(NULLIF(${data.acidityScore}, ''), acidity_score),
+              body_score = COALESCE(NULLIF(${data.bodyScore}, ''), body_score),
+              sweetness_score = COALESCE(NULLIF(${data.sweetnessScore}, ''), sweetness_score),
+              cupping_score = ${data.cuppingScore},
+              roast_date_label = COALESCE(NULLIF(${data.roastDateLabel}, ''), roast_date_label),
+              rating = ${data.rating},
+              badge_tag = COALESCE(${data.badgeTag ?? null}, badge_tag),
+              brew_methods = CASE WHEN cardinality(${tx.array(data.brewMethods)}::text[]) > 0 THEN ${tx.array(data.brewMethods)}::text[] ELSE brew_methods END,
+              tasting_notes = COALESCE(NULLIF(${data.tastingNotes || data.flavorNotes.join(', ')}, ''), tasting_notes)
+          WHERE id = ${productId}
+          RETURNING
+            id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at,
+            subtitle, region, altitude, process, flavor_notes, acidity_score, body_score,
+            sweetness_score, cupping_score, roast_date_label, rating, badge_tag, brew_methods
+        `;
+        if (enrichedRows[0]) {
+          updatedProduct = enrichedRows[0];
+        }
       }
 
       const keptVariantIds: string[] = [];

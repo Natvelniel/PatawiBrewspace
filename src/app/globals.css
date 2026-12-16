@@ -1,8 +1,26 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
   --font-display: var(--font-playfair), Georgia, serif;
+
+  --color-coffee-dark: #26160F;
+  --color-coffee-darker: #160C07;
+  --color-coffee-card-dark: #2D1A12;
+  --color-coffee-border-dark: #382015;
+  --color-coffee-cream: #FAF7F2;
+  --color-coffee-subtle: #F3EFEA;
+  --color-coffee-border: #ECE4DA;
+  --color-coffee-accent: #C86826;
+  --color-coffee-accent-hover: #D47A33;
+  --color-coffee-crema: #FDB882;
+  --color-coffee-copper: #865225;
+  --color-coffee-muted: #75645C;
+  --color-coffee-secondary: #5C4D46;
+
+  --shadow-warm-card: 0 4px 16px rgba(22, 12, 7, 0.06);
+  --shadow-warm-card-dark: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
 /* Layer 1: Primitives */
@@ -107,4 +125,43 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Patawi BrewSpace tactile depth & scrollbar utilities */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.rim-light {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.rim-light-dark {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.depth-card {
+  background-color: #FAF7F2;
+  border: 1px solid #ECE4DA;
+  box-shadow: 0 4px 16px rgba(22, 12, 7, 0.06);
+  border-radius: 1rem;
+}
+
+.depth-card-dark {
+  background-color: #26160F;
+  border: 1px solid #382015;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  border-radius: 1rem;
+}
+
+.depth-card-hover {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+.depth-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -4px rgba(38, 22, 15, 0.1), 0 4px 10px -2px rgba(38, 22, 15, 0.04);
 }

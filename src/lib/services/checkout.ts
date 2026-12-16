@@ -10,17 +10,25 @@ import {
 } from '@/lib/services/catalog';
 import type { AuthActor } from '@/lib/services/request-context';
 import {
+  buildBrewSpaceOrderSteps,
+  type OrderRow as BaseOrderRow,
+} from '@/lib/services/order-state';
+import {
+  computeVoucherDiscount,
+  type VoucherRow,
+} from '@/lib/services/vouchers';
+import {
   computeShippingFromConfig,
   ShippingError,
 } from '@/lib/services/shipping';
 import type {
   CheckoutInput,
+  CourierService,
+  FulfillmentType,
   GrindProfile,
   OrderDetail,
   OrderItemDetail,
   OrderStatus,
-  PaymentStatus,
-  ShippingMethod,
 } from '@/lib/types/domain';
 import { checkoutInputSchema } from '@/lib/validators/checkout';
 
@@ -87,32 +95,8 @@ interface ProductCheckRow {
   deleted_at: string | null;
 }
 
-interface OrderRow {
-  id: string;
-  user_id: string | null;
-  customer_name: string;
-  customer_wa: string;
-  shipping_method: ShippingMethod;
-  shipping_address: string;
-  shipping_area_code: string | null;
-  courier_name: string | null;
-  tracking_number: string | null;
-  is_member_pricing: boolean;
-  subtotal: number;
-  shipping_cost: number;
-  discount_total: number;
-  grand_total: number;
-  status: OrderStatus;
-  payment_status: PaymentStatus;
-  payment_provider: string | null;
-  payment_ref: string | null;
-  payment_url: string | null;
-  expires_at: string | Date | null;
-  paid_at: string | Date | null;
-  note: string;
-  cancel_reason: string | null;
-  created_at: string | Date;
-  updated_at: string | Date;
+interface OrderRow extends BaseOrderRow {
+  qr_string?: string | null;
 }
 
 interface OrderItemRow {
@@ -147,6 +131,22 @@ function mapOrderItemRow(row: OrderItemRow): OrderItemDetail {
 }
 
 function mapOrderRow(row: OrderRow, items: OrderItemDetail[]): OrderDetail {
+  const createdAt = toIsoString(row.created_at) ?? new Date().toISOString();
+  const paidAt = toIsoString(row.paid_at);
+  const handedOverAt = toIsoString(row.handed_over_at);
+  const pickedUpAt = toIsoString(row.picked_up_at);
+  const deliveredAt = toIsoString(row.delivered_at);
+  const fulfillmentType: FulfillmentType =
+    row.fulfillment_type ??
+    (row.shipping_method === 'self_pickup' ? 'pickup' : 'delivery');
+  const courierService: CourierService =
+    row.courier_service ??
+    (row.shipping_method === 'self_pickup'
+      ? 'pickup'
+      : row.shipping_method === 'in_house'
+        ? 'gosend'
+        : 'jne_reg');
+
   return {
     id: row.id,
     userId: row.user_id,
@@ -168,12 +168,39 @@ function mapOrderRow(row: OrderRow, items: OrderItemDetail[]): OrderDetail {
     paymentRef: row.payment_ref,
     paymentUrl: row.payment_url,
     expiresAt: toIsoString(row.expires_at),
-    paidAt: toIsoString(row.paid_at),
+    paidAt,
     note: row.note ?? '',
     cancelReason: row.cancel_reason,
-    createdAt: toIsoString(row.created_at) ?? new Date().toISOString(),
+    createdAt,
     updatedAt: toIsoString(row.updated_at) ?? new Date().toISOString(),
     items,
+    fulfillmentType,
+    courierService,
+    customerEmail: row.customer_email ?? '',
+    destinationCity: row.destination_city ?? null,
+    postalCode: row.postal_code ?? null,
+    isGuest: Boolean(row.is_guest),
+    voucherCode: row.voucher_code ?? null,
+    readyForDelivery: Boolean(row.ready_for_delivery),
+    handedOverAt,
+    pickedUpAt,
+    deliveredAt,
+    assignedCourierId: row.assigned_courier_id ?? null,
+    pickupPin: row.pickup_pin ?? null,
+    ppnAmount: Number(row.ppn_amount ?? 0),
+    courierCommission: Number(row.courier_commission ?? 0),
+    qrString: row.qr_string ?? null,
+    steps: buildBrewSpaceOrderSteps({
+      status: row.status,
+      paymentStatus: row.payment_status,
+      fulfillmentType,
+      courierService,
+      readyForDelivery: Boolean(row.ready_for_delivery),
+      pickedUpAt,
+      deliveredAt,
+      paidAt,
+      createdAt,
+    }),
   };
 }
 
@@ -320,6 +347,7 @@ export async function placeOrderAtomic(
   interface TxCommittedResult {
     orderId: string;
     rawToken: string;
+    rawRow: OrderRow;
     order: OrderDetail;
     paymentItems: Array<{
       id: string;
@@ -441,12 +469,26 @@ export async function placeOrderAtomic(
 
       let shippingCost: number;
       let shippingLabel: string;
+      const courierService: CourierService =
+        data.courierService ??
+        (data.shippingMethod === 'self_pickup'
+          ? 'pickup'
+          : data.shippingMethod === 'in_house'
+            ? 'gosend'
+            : 'jne_reg');
+      const fulfillmentType: FulfillmentType =
+        data.fulfillmentType ??
+        (data.shippingMethod === 'self_pickup' || courierService === 'pickup'
+          ? 'pickup'
+          : 'delivery');
+
       try {
         const quote = computeShippingFromConfig(
           settingsMap.get('shipping_config'),
           totalWeightGrams,
           data.shippingMethod,
           data.shippingAreaCode,
+          data.courierService,
         );
         shippingCost = quote.shippingCost;
         shippingLabel = quote.label;
@@ -457,8 +499,63 @@ export async function placeOrderAtomic(
         throw err;
       }
 
-      const discountTotal = 0;
-      const grandTotal = subtotal + shippingCost - discountTotal;
+      let discountTotal = 0;
+      let appliedVoucherCode: string | null = null;
+      const requestedVoucher = data.voucherCode?.trim().toUpperCase() ?? '';
+      if (requestedVoucher) {
+        const voucherRows = await tx<VoucherRow[]>`
+          SELECT
+            code, discount_type, discount_amount, percent_value, min_spend,
+            description, max_uses, used_count, is_active, expires_at
+          FROM public.vouchers
+          WHERE code = ${requestedVoucher}
+          FOR UPDATE
+        `;
+        const vRow = voucherRows[0];
+        if (!vRow) {
+          throw new CheckoutError(400, 'Kode voucher tidak ditemukan.');
+        }
+        const check = computeVoucherDiscount(
+          {
+            discountType: vRow.discount_type,
+            discountAmount: Number(vRow.discount_amount),
+            percentValue:
+              vRow.percent_value !== null ? Number(vRow.percent_value) : null,
+            minSpend: Number(vRow.min_spend),
+            isActive: Boolean(vRow.is_active),
+            maxUses: vRow.max_uses !== null ? Number(vRow.max_uses) : null,
+            usedCount: Number(vRow.used_count ?? 0),
+            expiresAt: toIsoString(vRow.expires_at),
+          },
+          subtotal,
+          now,
+        );
+        if (!check.valid) {
+          throw new CheckoutError(400, check.message);
+        }
+        discountTotal = check.discountAmount;
+        appliedVoucherCode = vRow.code;
+
+        await tx`
+          UPDATE public.vouchers
+          SET used_count = used_count + 1
+          WHERE code = ${vRow.code}
+        `;
+      }
+
+      const grandTotal = Math.max(0, subtotal - discountTotal + shippingCost);
+      const ppnAmount = Math.round(grandTotal * (11 / 111));
+      const courierCommission =
+        fulfillmentType === 'delivery'
+          ? courierService === 'gosend'
+            ? 12000
+            : 10000
+          : 0;
+      const pickupPin =
+        fulfillmentType === 'pickup'
+          ? Array.from({ length: 4 }, () => crypto.randomInt(1, 10)).join(' ')
+          : null;
+      const isGuest = data.isGuest ?? !actor?.userId;
       const isCod = data.paymentMode === 'cod_pickup';
       const initialStatus: OrderStatus = isCod
         ? 'Baru'
@@ -499,7 +596,9 @@ export async function placeOrderAtomic(
           id, user_id, token_hash, idempotency_key, customer_name, customer_wa,
           shipping_method, shipping_address, shipping_area_code,
           is_member_pricing, subtotal, shipping_cost, discount_total, grand_total,
-          status, payment_status, payment_provider, expires_at, note
+          status, payment_status, payment_provider, expires_at, note,
+          fulfillment_type, courier_service, customer_email, destination_city,
+          postal_code, is_guest, voucher_code, pickup_pin, ppn_amount, courier_commission
         ) VALUES (
           ${orderId},
           ${actor?.userId ?? null},
@@ -519,14 +618,27 @@ export async function placeOrderAtomic(
           ${'unpaid'},
           ${paymentProvider},
           ${expiresAt},
-          ${data.note}
+          ${data.note},
+          ${fulfillmentType},
+          ${courierService},
+          ${data.customerEmail || ''},
+          ${data.destinationCity || null},
+          ${data.postalCode || null},
+          ${isGuest},
+          ${appliedVoucherCode},
+          ${pickupPin},
+          ${ppnAmount},
+          ${courierCommission}
         )
         RETURNING
           id, user_id, customer_name, customer_wa, shipping_method, shipping_address,
           shipping_area_code, courier_name, tracking_number, is_member_pricing,
           subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
           payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
-          cancel_reason, created_at, updated_at
+          cancel_reason, created_at, updated_at,
+          fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+          is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+          delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
       `;
 
       const insertedOrderItems = await tx<OrderItemRow[]>`
@@ -614,6 +726,7 @@ export async function placeOrderAtomic(
       return {
         orderId,
         rawToken,
+        rawRow: insertedOrders[0],
         order: mapOrderRow(
           insertedOrders[0],
           insertedOrderItems.map(mapOrderItemRow),
@@ -647,6 +760,7 @@ export async function placeOrderAtomic(
         customerName: txResult.order.customerName,
         customerWa: txResult.order.customerWa,
         orderAccessToken: txResult.rawToken,
+        paymentChannel: data.paymentChannel ?? 'qris',
         items: txResult.paymentItems,
       });
 
@@ -666,9 +780,21 @@ export async function placeOrderAtomic(
 
       if (updatedOrders[0]) {
         txResult.order = mapOrderRow(
-          updatedOrders[0],
+          {
+            ...txResult.rawRow,
+            ...updatedOrders[0],
+            qr_string: paymentResult.qrString ?? null,
+          },
           txResult.order.items,
         );
+      }
+
+      if (data.paymentChannel === 'qris' && paymentResult.qrString) {
+        await sql`
+          UPDATE public.orders
+          SET qr_string = ${paymentResult.qrString}
+          WHERE id = ${txResult.orderId}
+        `;
       }
     } catch (err) {
       console.error('Payment initialization failed after order commit', {

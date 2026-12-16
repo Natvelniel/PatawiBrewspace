@@ -1,0 +1,1207 @@
+'use client';
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser';
+import type {
+  AdminReportsResponse,
+  BrewSpaceOrderStepDto,
+  CatalogResponse,
+  CourierService,
+  DeliveryDashboardResponse,
+  GrindProfile as DomainGrindProfile,
+  OrderDetail,
+  OrderStatus,
+  ProductDto,
+  StoreStatusDto,
+  UserProfileDto,
+  VoucherDto,
+} from '@/lib/types/domain';
+
+export type BrewActiveTab = 'home' | 'catalog' | 'cart' | 'tracking' | 'profile';
+export type BrewPackageWeight = '200g' | '500g' | '1kg';
+export type BrewGrindProfile = 'whole' | 'coarse' | 'medium' | 'fine';
+export type BrewRoastFilter = 'Semua' | 'Light' | 'Medium' | 'Medium-Dark';
+
+export interface BrewFilterCriteria {
+  category: string;
+  roast: BrewRoastFilter;
+  process: string;
+  maxPrice: number;
+  sortBy: 'featured' | 'rating' | 'price-asc' | 'price-desc' | 'cupping';
+}
+
+export interface BrewCoffeeProduct {
+  id: string;
+  categoryId: string | null;
+  roastId: string | null;
+  name: string;
+  subtitle: string;
+  region: string;
+  altitude: string;
+  roastLevel: string;
+  process: string;
+  flavorNotes: string[];
+  scores: {
+    acidity: string;
+    body: string;
+    sweetness: string;
+    cuppingScore: number;
+  };
+  roastDate: string;
+  basePrice: number;
+  image: string;
+  stock: number;
+  rating: number;
+  tag?: string;
+  description: string;
+  brewMethods: string[];
+  isActive: boolean;
+  version: number;
+  variants: ProductDto['variants'];
+}
+
+export interface BrewCartItem {
+  id: string;
+  productId: string;
+  variantId: string;
+  product: BrewCoffeeProduct;
+  weight: BrewPackageWeight;
+  grind: BrewGrindProfile;
+  grindLabel: string;
+  price: number;
+  quantity: number;
+  notes?: string;
+}
+
+export interface BrewCustomerInfo {
+  name: string;
+  email: string;
+  phone: string;
+  isGuest: boolean;
+  destinationCity?: string;
+  postalCode?: string;
+}
+
+export interface BrewOrderView {
+  id: string;
+  orderNumber: string;
+  type: 'delivery' | 'pickup';
+  date: string;
+  items: Array<{
+    id: string;
+    productId: string;
+    name: string;
+    weightLabel: string;
+    grindLabel: string;
+    price: number;
+    quantity: number;
+    image: string;
+  }>;
+  subtotal: number;
+  discount: number;
+  shippingFee: number;
+  total: number;
+  ppnAmount: number;
+  dbStatus: OrderStatus;
+  status: 'processing' | 'roasting' | 'on_the_way' | 'ready_pickup' | 'delivered';
+  currentStepIndex: number;
+  steps: BrewSpaceOrderStepDto[];
+  customerInfo: BrewCustomerInfo;
+  courierService: CourierService;
+  trackingCode?: string;
+  isPaymentVerified: boolean;
+  readyForDelivery: boolean;
+  address: string;
+  paymentStatus: OrderDetail['paymentStatus'];
+  paymentUrl?: string | null;
+  qrString?: string | null;
+  canSimulate?: boolean;
+  accessToken?: string | null;
+  voucherCode?: string | null;
+  courier?: {
+    name: string;
+    vehicle: string;
+    plateNumber: string;
+    avatar: string;
+    etaMinutes: number;
+    etaTime: string;
+    distance: string;
+  };
+  pickupPin?: string;
+  pickupLocation?: {
+    name: string;
+    address: string;
+    hours: string;
+  };
+  raw: OrderDetail;
+}
+
+const CART_STORAGE_KEY = 'patawi_brewspace_cart_v1';
+const GUEST_ORDERS_STORAGE_KEY = 'patawi_brewspace_guest_orders_v1';
+const GUEST_FAV_STORAGE_KEY = 'patawi_brewspace_guest_favs_v1';
+
+const GRIND_TO_DOMAIN: Record<BrewGrindProfile, DomainGrindProfile> = {
+  whole: 'Biji Utuh',
+  coarse: 'Giling Kasar',
+  medium: 'Giling Medium',
+  fine: 'Giling Halus',
+};
+
+const GRIND_LABELS: Record<BrewGrindProfile, string> = {
+  whole: 'Biji Utuh (Whole Bean)',
+  coarse: 'Giling Kasar (Cold Brew, French Press)',
+  medium: 'Giling Sedang (V60, Aeropress)',
+  fine: 'Giling Halus (Espresso, Tubruk)',
+};
+
+const WEIGHT_TO_GRAMS: Record<BrewPackageWeight, number> = {
+  '200g': 200,
+  '500g': 500,
+  '1kg': 1000,
+};
+
+function mapRoastLabel(roastId: string | null): string {
+  switch (roastId) {
+    case 'light':
+      return 'Light';
+    case 'light-med':
+      return 'Light-Med';
+    case 'medium':
+      return 'Medium';
+    case 'medium-dark':
+    case 'dark':
+      return 'Medium-Dark';
+    default:
+      return 'Medium';
+  }
+}
+
+export function mapProductDtoToBrew(
+  p: ProductDto,
+  isMemberActive = false,
+): BrewCoffeeProduct {
+  const activeVariants = (p.variants ?? []).filter((v) => v.isActive);
+  const v200 =
+    activeVariants.find((v) => v.sizeGrams === 200) ?? activeVariants[0];
+  const basePrice = v200
+    ? isMemberActive
+      ? v200.priceMember
+      : v200.priceRegular
+    : 90000;
+  const stockKg = Number(
+    activeVariants
+      .reduce((sum, v) => sum + (v.stock * v.sizeGrams) / 1000, 0)
+      .toFixed(1),
+  );
+
+  return {
+    id: p.id,
+    categoryId: p.categoryId,
+    roastId: p.roastId,
+    name: p.name,
+    subtitle: p.subtitle || '',
+    region: p.region || 'NUSANTARA',
+    altitude: p.altitude || '1.400 MDPL',
+    roastLevel: mapRoastLabel(p.roastId),
+    process: p.process || 'Washed',
+    flavorNotes:
+      p.flavorNotes && p.flavorNotes.length > 0
+        ? p.flavorNotes
+        : p.tastingNotes
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+    scores: {
+      acidity: p.acidityScore || 'Medium',
+      body: p.bodyScore || 'Medium',
+      sweetness: p.sweetnessScore || 'Tinggi',
+      cuppingScore: p.cuppingScore ?? 85.0,
+    },
+    roastDate: p.roastDateLabel || 'Sangrai: Fresh Batch',
+    basePrice,
+    image: p.imageUrl || '/assets/da276.png',
+    stock: stockKg,
+    rating: p.rating ?? 4.8,
+    tag: p.badgeTag ?? undefined,
+    description: p.description || '',
+    brewMethods:
+      p.brewMethods && p.brewMethods.length > 0
+        ? p.brewMethods
+        : ['Single Origin'],
+    isActive: p.isActive,
+    version: p.version,
+    variants: p.variants ?? [],
+  };
+}
+
+export function mapOrderDetailToBrew(
+  o: OrderDetail,
+  productsById: Map<string, BrewCoffeeProduct>,
+  accessToken?: string | null,
+): BrewOrderView {
+  const steps = o.steps ?? [];
+  const currentIdx = Math.max(
+    0,
+    steps.findIndex((s) => s.status === 'current'),
+  );
+  const completedIdx = o.status === 'Selesai' ? 5 : currentIdx;
+
+  let uiStatus: BrewOrderView['status'] = 'processing';
+  if (o.status === 'Selesai') uiStatus = 'delivered';
+  else if (o.status === 'Siap Diambil') uiStatus = 'ready_pickup';
+  else if (o.status === 'Dikirim' || o.readyForDelivery) uiStatus = 'on_the_way';
+  else if (o.status === 'Diproses') uiStatus = 'roasting';
+
+  const type =
+    o.fulfillmentType ??
+    (o.shippingMethod === 'self_pickup' ? 'pickup' : 'delivery');
+  const courierService: CourierService =
+    o.courierService ??
+    (type === 'pickup'
+      ? 'pickup'
+      : o.shippingMethod === 'in_house'
+        ? 'gosend'
+        : 'jne_reg');
+
+  const dateLabel = (() => {
+    const d = new Date(o.createdAt);
+    if (Number.isNaN(d.getTime())) return o.createdAt;
+    const t = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(d);
+    return `${t} WIB`;
+  })();
+
+  return {
+    id: o.id,
+    orderNumber: o.id,
+    type,
+    date: dateLabel,
+    items: (o.items ?? []).map((it) => {
+      const prod = productsById.get(it.productId);
+      const weightLabel =
+        it.sizeGramsSnapshot >= 1000
+          ? `${it.sizeGramsSnapshot / 1000}kg`
+          : `${it.sizeGramsSnapshot}g`;
+      return {
+        id: it.id,
+        productId: it.productId,
+        name: it.productNameSnapshot,
+        weightLabel,
+        grindLabel: it.grindProfile,
+        price: it.unitPrice,
+        quantity: it.qty,
+        image: prod?.image || '/assets/da276.png',
+      };
+    }),
+    subtotal: o.subtotal,
+    discount: o.discountTotal,
+    shippingFee: o.shippingCost,
+    total: o.grandTotal,
+    ppnAmount: o.ppnAmount ?? Math.round(o.grandTotal * (11 / 111)),
+    dbStatus: o.status,
+    status: uiStatus,
+    currentStepIndex: completedIdx,
+    steps,
+    customerInfo: {
+      name: o.customerName,
+      email: o.customerEmail || '',
+      phone: o.customerWa,
+      isGuest: Boolean(o.isGuest),
+      destinationCity: o.destinationCity ?? undefined,
+      postalCode: o.postalCode ?? undefined,
+    },
+    courierService,
+    trackingCode: o.trackingNumber ?? undefined,
+    isPaymentVerified: o.paymentStatus === 'paid',
+    readyForDelivery: Boolean(o.readyForDelivery),
+    address: o.shippingAddress,
+    paymentStatus: o.paymentStatus,
+    paymentUrl: o.paymentUrl,
+    qrString: o.qrString,
+    canSimulate: o.canSimulate,
+    accessToken: accessToken ?? null,
+    voucherCode: o.voucherCode ?? null,
+    courier:
+      type === 'delivery' && courierService === 'gosend'
+        ? {
+            name: o.courierName || 'Rian Hidayat',
+            vehicle: 'Honda Vario 160 Hitam',
+            plateNumber: 'B 4521 SRX',
+            avatar: '/assets/9e21e.png',
+            etaMinutes: 20,
+            etaTime: 'Segera',
+            distance: '2.5 km',
+          }
+        : undefined,
+    pickupPin: o.pickupPin ?? undefined,
+    pickupLocation:
+      type === 'pickup'
+        ? {
+            name: 'Roastery Senopati Flagship',
+            address: 'Jl. Senopati No. 42, Kebayoran Baru, Jakarta Selatan',
+            hours: 'Buka sampai 22:00 WIB',
+          }
+        : undefined,
+    raw: o,
+  };
+}
+
+interface StoredCartRow {
+  id: string;
+  productId: string;
+  variantId: string;
+  weight: BrewPackageWeight;
+  grind: BrewGrindProfile;
+  quantity: number;
+  notes?: string;
+}
+
+interface GuestOrderRef {
+  orderId: string;
+  token: string;
+}
+
+interface BrewSpaceContextValue {
+  activeTab: BrewActiveTab;
+  setActiveTab: (tab: BrewActiveTab) => void;
+  searchQuery: string;
+  setSearchQuery: (q: string) => void;
+  selectedRoast: BrewRoastFilter;
+  setSelectedRoast: (r: BrewRoastFilter) => void;
+  selectedCategory: string;
+  setSelectedCategory: (cat: string) => void;
+  selectedOrigin: string;
+  setSelectedOrigin: (origin: string) => void;
+  filterCriteria: BrewFilterCriteria;
+  setFilterCriteria: React.Dispatch<React.SetStateAction<BrewFilterCriteria>>;
+  showFilterModal: boolean;
+  setShowFilterModal: (v: boolean) => void;
+  resetFilter: () => void;
+
+  // Auth & Profile
+  currentUser: UserProfileDto | null;
+  isLoggedIn: boolean;
+  authLoading: boolean;
+  showAuthModal: boolean;
+  setShowAuthModal: (v: boolean) => void;
+  signInWithPassword: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  signUpWithEmail: (
+    fullName: string,
+    email: string,
+    password: string,
+  ) => Promise<{ ok: boolean; needsEmailConfirmation?: boolean; error?: string }>;
+  logout: () => Promise<void>;
+
+  // Catalog & Favorites
+  products: BrewCoffeeProduct[];
+  catalogLoading: boolean;
+  storeStatus: StoreStatusDto | null;
+  isMemberActive: boolean;
+  refreshCatalog: () => Promise<void>;
+  favorites: string[];
+  toggleFavorite: (productId: string) => Promise<void>;
+
+  // Cart & Vouchers
+  cart: BrewCartItem[];
+  addToCart: (
+    product: BrewCoffeeProduct,
+    weight: BrewPackageWeight,
+    grind: BrewGrindProfile,
+    quantity: number,
+    notes?: string,
+  ) => void;
+  updateCartItemQty: (id: string, delta: number) => void;
+  removeFromCart: (id: string) => void;
+  updateCartItemNotes: (id: string, notes: string) => void;
+  clearCart: () => void;
+  cartCount: number;
+  subtotal: number;
+  discount: number;
+  total: number;
+  appliedVoucher: VoucherDto | null;
+  applyVoucher: (code: string) => Promise<{ success: boolean; message: string }>;
+  removeVoucher: () => void;
+
+  // Orders & Checkout
+  orders: BrewOrderView[];
+  refreshOrders: () => Promise<void>;
+  placeOrder: (params: {
+    type: 'delivery' | 'pickup';
+    address: string;
+    customerInfo: BrewCustomerInfo;
+    courierService: CourierService;
+  }) => Promise<{ order: BrewOrderView; token: string | null }>;
+  simulateOrderPayment: (orderId: string, token?: string | null) => Promise<BrewOrderView | null>;
+  refreshSingleOrder: (orderId: string, token?: string | null) => Promise<BrewOrderView | null>;
+  resendInvoiceEmail: (orderId: string, email?: string, token?: string | null) => Promise<void>;
+
+  // Modals & Toast
+  selectedProductModal: BrewCoffeeProduct | null;
+  setSelectedProductModal: (p: BrewCoffeeProduct | null) => void;
+  showGrindGuide: boolean;
+  setShowGrindGuide: (v: boolean) => void;
+  toastMessage: string | null;
+  showToast: (msg: string) => void;
+
+  // Admin & Delivery Data Hooks
+  fetchAdminReports: () => Promise<AdminReportsResponse>;
+  fetchDeliveryDashboard: () => Promise<DeliveryDashboardResponse>;
+}
+
+const BrewSpaceContext = createContext<BrewSpaceContextValue | undefined>(undefined);
+
+export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
+  const [activeTab, setActiveTab] = useState<BrewActiveTab>('home');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRoast, setSelectedRoast] = useState<BrewRoastFilter>('Semua');
+  const [selectedCategory, setSelectedCategory] = useState('Semua');
+  const [selectedOrigin, setSelectedOrigin] = useState('Semua Asal');
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [filterCriteria, setFilterCriteria] = useState<BrewFilterCriteria>({
+    category: 'Semua',
+    roast: 'Semua',
+    process: 'Semua',
+    maxPrice: 0,
+    sortBy: 'featured',
+  });
+
+  const [currentUser, setCurrentUser] = useState<UserProfileDto | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  const [rawProducts, setRawProducts] = useState<ProductDto[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [storeStatus, setStoreStatus] = useState<StoreStatusDto | null>(null);
+  const [isMemberActive, setIsMemberActive] = useState(false);
+
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [storedCart, setStoredCart] = useState<StoredCartRow[]>([]);
+  const [appliedVoucher, setAppliedVoucher] = useState<VoucherDto | null>(null);
+  const [orders, setOrders] = useState<BrewOrderView[]>([]);
+
+  const [selectedProductModal, setSelectedProductModal] =
+    useState<BrewCoffeeProduct | null>(null);
+  const [showGrindGuide, setShowGrindGuide] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 3200);
+  }, []);
+
+  const products = useMemo(
+    () => rawProducts.map((p) => mapProductDtoToBrew(p, isMemberActive)),
+    [rawProducts, isMemberActive],
+  );
+
+  const productsById = useMemo(
+    () => new Map(products.map((p) => [p.id, p])),
+    [products],
+  );
+
+  const refreshCatalog = useCallback(async () => {
+    try {
+      const res = await fetch('/api/catalog', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as CatalogResponse;
+      setRawProducts(data.products ?? []);
+      setStoreStatus(data.storeStatus ?? null);
+      setIsMemberActive(Boolean(data.isMemberActive));
+    } catch {
+      // Keep last known catalog on transient network failure.
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, []);
+
+  const refreshOrders = useCallback(async () => {
+    const nextOrders: BrewOrderView[] = [];
+    const seenIds = new Set<string>();
+
+    if (currentUser) {
+      try {
+        const res = await fetch('/api/me/orders?limit=25', { cache: 'no-store' });
+        if (res.ok) {
+          const data = (await res.json()) as { items?: OrderDetail[] };
+          for (const o of data.items ?? []) {
+            if (!seenIds.has(o.id)) {
+              seenIds.add(o.id);
+              nextOrders.push(mapOrderDetailToBrew(o, productsById));
+            }
+          }
+        }
+      } catch {
+        // Ignore transient network errors during poll.
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const rawGuest = localStorage.getItem(GUEST_ORDERS_STORAGE_KEY);
+        const guestRefs: GuestOrderRef[] = rawGuest ? JSON.parse(rawGuest) : [];
+        for (const ref of guestRefs.slice(0, 8)) {
+          if (seenIds.has(ref.orderId)) continue;
+          const res = await fetch(
+            `/api/orders/${encodeURIComponent(ref.orderId)}?token=${encodeURIComponent(ref.token)}`,
+            { cache: 'no-store' },
+          );
+          if (res.ok) {
+            const payload = (await res.json()) as { order?: OrderDetail };
+            if (payload.order) {
+              seenIds.add(payload.order.id);
+              nextOrders.push(
+                mapOrderDetailToBrew(payload.order, productsById, ref.token),
+              );
+            }
+          }
+        }
+      } catch {
+        // Ignore malformed guest order cache.
+      }
+    }
+
+    nextOrders.sort(
+      (a, b) =>
+        new Date(b.raw.createdAt).getTime() - new Date(a.raw.createdAt).getTime(),
+    );
+    setOrders(nextOrders);
+  }, [currentUser, productsById]);
+
+  const refreshSessionAndFavorites = useCallback(async () => {
+    try {
+      const meRes = await fetch('/api/me', { cache: 'no-store' });
+      if (meRes.ok) {
+        const profile = (await meRes.json()) as UserProfileDto;
+        setCurrentUser(profile);
+        setIsMemberActive(profile.memberStatus === 'active');
+
+        const favRes = await fetch('/api/favorites', { cache: 'no-store' });
+        if (favRes.ok) {
+          const favJson = (await favRes.json()) as { favorites?: string[] };
+          setFavorites(favJson.favorites ?? []);
+        }
+      } else {
+        setCurrentUser(null);
+        setIsMemberActive(false);
+        if (typeof window !== 'undefined') {
+          const savedFavs = localStorage.getItem(GUEST_FAV_STORAGE_KEY);
+          setFavorites(savedFavs ? JSON.parse(savedFavs) : []);
+        }
+      }
+    } catch {
+      setCurrentUser(null);
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  // Initial hydration + localStorage cart restore + Supabase auth listener.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        try {
+          const rawCart = localStorage.getItem(CART_STORAGE_KEY);
+          if (rawCart) {
+            setStoredCart(JSON.parse(rawCart));
+          }
+        } catch {
+          // Ignore invalid cart cache.
+        }
+      }
+      void refreshCatalog();
+      void refreshSessionAndFavorites();
+    }, 0);
+
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { data } = supabase.auth.onAuthStateChange(() => {
+        void refreshSessionAndFavorites();
+        void refreshCatalog();
+      });
+      return () => {
+        clearTimeout(timer);
+        data.subscription.unsubscribe();
+      };
+    } catch {
+      return () => clearTimeout(timer);
+    }
+  }, [refreshCatalog, refreshSessionAndFavorites]);
+
+  // Persist cart to localStorage.
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(storedCart));
+    }
+  }, [storedCart]);
+
+  // Refresh orders whenever user or catalog changes.
+  useEffect(() => {
+    if (catalogLoading) return;
+    const timer = setTimeout(() => {
+      void refreshOrders();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [catalogLoading, currentUser, refreshOrders]);
+
+  // Hydrate full cart items from live catalog.
+  const cart: BrewCartItem[] = useMemo(() => {
+    const items: BrewCartItem[] = [];
+    for (const row of storedCart) {
+      const product = productsById.get(row.productId);
+      if (!product) continue;
+      const targetGrams = WEIGHT_TO_GRAMS[row.weight];
+      const variant =
+        product.variants.find((v) => v.id === row.variantId) ??
+        product.variants.find((v) => v.sizeGrams === targetGrams) ??
+        product.variants[0];
+      if (!variant) continue;
+
+      const unitPrice = isMemberActive
+        ? variant.priceMember
+        : variant.priceRegular;
+      items.push({
+        id: row.id,
+        productId: product.id,
+        variantId: variant.id,
+        product,
+        weight: row.weight,
+        grind: row.grind,
+        grindLabel: GRIND_LABELS[row.grind],
+        price: unitPrice,
+        quantity: row.quantity,
+        notes: row.notes,
+      });
+    }
+    return items;
+  }, [storedCart, productsById, isMemberActive]);
+
+  const cartCount = useMemo(
+    () => cart.reduce((acc, item) => acc + item.quantity, 0),
+    [cart],
+  );
+  const subtotal = useMemo(
+    () => cart.reduce((acc, item) => acc + item.price * item.quantity, 0),
+    [cart],
+  );
+  const discount = useMemo(() => {
+    if (!appliedVoucher || !appliedVoucher.isActive) return 0;
+    if (subtotal < appliedVoucher.minSpend) return 0;
+    if (
+      appliedVoucher.discountType === 'percent' &&
+      appliedVoucher.percentValue
+    ) {
+      return Math.min(
+        subtotal,
+        Math.round((subtotal * appliedVoucher.percentValue) / 100),
+      );
+    }
+    return Math.min(subtotal, appliedVoucher.discountAmount);
+  }, [appliedVoucher, subtotal]);
+  const total = useMemo(
+    () => Math.max(0, subtotal - discount),
+    [subtotal, discount],
+  );
+
+  const resetFilter = () => {
+    setSelectedCategory('Semua');
+    setSelectedRoast('Semua');
+    setSelectedOrigin('Semua Asal');
+    setSearchQuery('');
+    setFilterCriteria({
+      category: 'Semua',
+      roast: 'Semua',
+      process: 'Semua',
+      maxPrice: 0,
+      sortBy: 'featured',
+    });
+    showToast('Semua filter berhasil direset');
+  };
+
+  const signInWithPassword = async (email: string, password: string) => {
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        return { ok: false, error: error.message };
+      }
+      await refreshSessionAndFavorites();
+      await refreshCatalog();
+      setShowAuthModal(false);
+      showToast('Berhasil masuk ke akun Patawi!');
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Gagal masuk.',
+      };
+    }
+  };
+
+  const signUpWithEmail = async (
+    fullName: string,
+    email: string,
+    password: string,
+  ) => {
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: { full_name: fullName.trim() },
+        },
+      });
+      if (error) {
+        return { ok: false, error: error.message };
+      }
+      if (!data.session) {
+        showToast('Akun dibuat! Cek email kamu untuk konfirmasi.');
+        return { ok: true, needsEmailConfirmation: true };
+      }
+      await refreshSessionAndFavorites();
+      setShowAuthModal(false);
+      showToast('Akun berhasil didaftarkan & masuk!');
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Gagal mendaftar.',
+      };
+    }
+  };
+
+  const logout = async () => {
+    try {
+      const supabase = createSupabaseBrowserClient();
+      await supabase.auth.signOut();
+    } finally {
+      setCurrentUser(null);
+      setIsMemberActive(false);
+      showToast('Anda telah keluar dari akun.');
+    }
+  };
+
+  const toggleFavorite = async (productId: string) => {
+    if (currentUser) {
+      try {
+        const res = await fetch('/api/favorites', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ productId }),
+        });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            favorited: boolean;
+            favorites: string[];
+          };
+          setFavorites(json.favorites);
+          showToast(
+            json.favorited
+              ? 'Ditambahkan ke daftar favorit'
+              : 'Dihapus dari daftar favorit',
+          );
+          return;
+        }
+      } catch {
+        // Fallback below on transient error.
+      }
+    }
+
+    setFavorites((prev) => {
+      const exists = prev.includes(productId);
+      const next = exists
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId];
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(GUEST_FAV_STORAGE_KEY, JSON.stringify(next));
+      }
+      showToast(
+        exists ? 'Dihapus dari daftar favorit' : 'Ditambahkan ke daftar favorit',
+      );
+      return next;
+    });
+  };
+
+  const addToCart = (
+    product: BrewCoffeeProduct,
+    weight: BrewPackageWeight,
+    grind: BrewGrindProfile,
+    quantity: number,
+    notes?: string,
+  ) => {
+    const targetGrams = WEIGHT_TO_GRAMS[weight];
+    const variant =
+      product.variants.find((v) => v.sizeGrams === targetGrams && v.isActive) ??
+      product.variants.find((v) => v.isActive);
+    if (!variant) {
+      showToast('Varian kemasan tidak tersedia saat ini.');
+      return;
+    }
+
+    setStoredCart((prev) => {
+      const idx = prev.findIndex(
+        (i) =>
+          i.productId === product.id &&
+          i.variantId === variant.id &&
+          i.grind === grind,
+      );
+      if (idx > -1) {
+        const next = [...prev];
+        next[idx] = {
+          ...next[idx],
+          quantity: next[idx].quantity + quantity,
+          notes: notes || next[idx].notes,
+        };
+        return next;
+      }
+      return [
+        ...prev,
+        {
+          id: `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          productId: product.id,
+          variantId: variant.id,
+          weight,
+          grind,
+          quantity,
+          notes: notes || `Catatan: ${GRIND_LABELS[grind]}`,
+        },
+      ];
+    });
+
+    showToast(
+      `${quantity}x ${product.name} (${weight}) ditambahkan ke keranjang`,
+    );
+  };
+
+  const updateCartItemQty = (id: string, delta: number) => {
+    setStoredCart((prev) =>
+      prev
+        .map((item) => {
+          if (item.id !== id) return item;
+          const nextQty = item.quantity + delta;
+          return nextQty > 0 ? { ...item, quantity: nextQty } : null;
+        })
+        .filter((item): item is StoredCartRow => item !== null),
+    );
+  };
+
+  const removeFromCart = (id: string) => {
+    setStoredCart((prev) => prev.filter((item) => item.id !== id));
+    showToast('Item berhasil dihapus dari keranjang');
+  };
+
+  const updateCartItemNotes = (id: string, notes: string) => {
+    setStoredCart((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, notes } : item)),
+    );
+  };
+
+  const clearCart = () => setStoredCart([]);
+
+  const applyVoucher = async (code: string) => {
+    const trimmed = code.trim().toUpperCase();
+    if (!trimmed) {
+      return { success: false, message: 'Masukkan kode voucher terlebih dahulu.' };
+    }
+    try {
+      const res = await fetch('/api/vouchers/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: trimmed, subtotal }),
+      });
+      const json = (await res.json()) as {
+        valid?: boolean;
+        message?: string;
+        voucher?: VoucherDto | null;
+        error?: string;
+      };
+      if (!res.ok || !json.valid || !json.voucher) {
+        return {
+          success: false,
+          message: json.message || json.error || 'Voucher tidak valid.',
+        };
+      }
+      setAppliedVoucher(json.voucher);
+      return {
+        success: true,
+        message: json.message || `Voucher ${json.voucher.code} dipasang!`,
+      };
+    } catch {
+      return { success: false, message: 'Gagal memvalidasi voucher ke server.' };
+    }
+  };
+
+  const removeVoucher = () => {
+    setAppliedVoucher(null);
+    showToast('Voucher dilepas');
+  };
+
+  const placeOrder: BrewSpaceContextValue['placeOrder'] = async ({
+    type,
+    address,
+    customerInfo,
+    courierService,
+  }) => {
+    if (cart.length === 0) {
+      throw new Error('Keranjang masih kosong.');
+    }
+
+    const shippingMethod =
+      type === 'pickup' || courierService === 'pickup'
+        ? 'self_pickup'
+        : courierService === 'gosend'
+          ? 'in_house'
+          : 'expedition';
+
+    const notesSummary = cart
+      .map((c) => c.notes?.trim())
+      .filter(Boolean)
+      .join(' | ')
+      .slice(0, 480);
+
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `ptw-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({
+        customerName: customerInfo.name,
+        customerWa: customerInfo.phone,
+        shippingMethod,
+        shippingAddress:
+          type === 'pickup'
+            ? 'Outlet Roastery Senopati Flagship, Jakarta Selatan'
+            : address,
+        shippingAreaCode:
+          courierService === 'gosend'
+            ? 'jakarta'
+            : customerInfo.destinationCity || '',
+        paymentMode: 'online',
+        note: notesSummary,
+        voucherCode: appliedVoucher?.code || '',
+        fulfillmentType: type,
+        courierService: type === 'pickup' ? 'pickup' : courierService,
+        customerEmail: customerInfo.email,
+        destinationCity: customerInfo.destinationCity || '',
+        postalCode: customerInfo.postalCode || '',
+        isGuest: customerInfo.isGuest,
+        paymentChannel: 'qris',
+        items: cart.map((item) => ({
+          variantId: item.variantId,
+          grindProfile: GRIND_TO_DOMAIN[item.grind],
+          qty: item.quantity,
+        })),
+      }),
+    });
+
+    const json = (await res.json()) as {
+      orderId?: string;
+      token?: string | null;
+      order?: OrderDetail;
+      error?: string;
+    };
+    if (!res.ok || !json.order) {
+      throw new Error(json.error || 'Gagal membuat pesanan.');
+    }
+
+    if (json.token && typeof window !== 'undefined') {
+      try {
+        const rawGuest = localStorage.getItem(GUEST_ORDERS_STORAGE_KEY);
+        const existing: GuestOrderRef[] = rawGuest ? JSON.parse(rawGuest) : [];
+        const updated = [
+          { orderId: json.order.id, token: json.token },
+          ...existing.filter((x) => x.orderId !== json.order!.id),
+        ].slice(0, 10);
+        localStorage.setItem(GUEST_ORDERS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // Ignore storage error.
+      }
+    }
+
+    const mapped = mapOrderDetailToBrew(
+      json.order,
+      productsById,
+      json.token ?? null,
+    );
+    clearCart();
+    setAppliedVoucher(null);
+    void refreshCatalog();
+    void refreshOrders();
+    return { order: mapped, token: json.token ?? null };
+  };
+
+  const simulateOrderPayment = async (
+    orderId: string,
+    token?: string | null,
+  ): Promise<BrewOrderView | null> => {
+    const res = await fetch('/api/dev/simulate-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderId,
+        action: 'paid',
+        ...(token ? { token } : {}),
+      }),
+    });
+    const json = (await res.json()) as { order?: OrderDetail; error?: string };
+    if (!res.ok || !json.order) {
+      showToast(json.error || 'Gagal memproses simulasi pembayaran QRIS.');
+      return null;
+    }
+    const mapped = mapOrderDetailToBrew(json.order, productsById, token);
+    void refreshOrders();
+    return mapped;
+  };
+
+  const refreshSingleOrder = async (
+    orderId: string,
+    token?: string | null,
+  ): Promise<BrewOrderView | null> => {
+    const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+    const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}${qs}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { order?: OrderDetail };
+    if (!json.order) return null;
+    return mapOrderDetailToBrew(json.order, productsById, token);
+  };
+
+  const resendInvoiceEmail = async (
+    orderId: string,
+    email?: string,
+    token?: string | null,
+  ) => {
+    const res = await fetch(
+      `/api/orders/${encodeURIComponent(orderId)}/invoice/resend`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(email ? { email } : {}),
+          ...(token ? { token } : {}),
+        }),
+      },
+    );
+    const json = (await res.json()) as { message?: string; error?: string };
+    showToast(
+      res.ok
+        ? json.message || `Invoice #${orderId} berhasil dikirim.`
+        : json.error || 'Gagal mengirim ulang invoice.',
+    );
+  };
+
+  const fetchAdminReports = async (): Promise<AdminReportsResponse> => {
+    const res = await fetch('/api/admin/reports', { cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error('Gagal memuat laporan admin.');
+    }
+    return (await res.json()) as AdminReportsResponse;
+  };
+
+  const fetchDeliveryDashboard = async (): Promise<DeliveryDashboardResponse> => {
+    const res = await fetch('/api/delivery/orders', { cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error('Gagal memuat data pengantaran kurir.');
+    }
+    return (await res.json()) as DeliveryDashboardResponse;
+  };
+
+  return (
+    <BrewSpaceContext.Provider
+      value={{
+        activeTab,
+        setActiveTab,
+        searchQuery,
+        setSearchQuery,
+        selectedRoast,
+        setSelectedRoast,
+        selectedCategory,
+        setSelectedCategory,
+        selectedOrigin,
+        setSelectedOrigin,
+        filterCriteria,
+        setFilterCriteria,
+        showFilterModal,
+        setShowFilterModal,
+        resetFilter,
+        currentUser,
+        isLoggedIn: Boolean(currentUser),
+        authLoading,
+        showAuthModal,
+        setShowAuthModal,
+        signInWithPassword,
+        signUpWithEmail,
+        logout,
+        products,
+        catalogLoading,
+        storeStatus,
+        isMemberActive,
+        refreshCatalog,
+        favorites,
+        toggleFavorite,
+        cart,
+        addToCart,
+        updateCartItemQty,
+        removeFromCart,
+        updateCartItemNotes,
+        clearCart,
+        cartCount,
+        subtotal,
+        discount,
+        total,
+        appliedVoucher,
+        applyVoucher,
+        removeVoucher,
+        orders,
+        refreshOrders,
+        placeOrder,
+        simulateOrderPayment,
+        refreshSingleOrder,
+        resendInvoiceEmail,
+        selectedProductModal,
+        setSelectedProductModal,
+        showGrindGuide,
+        setShowGrindGuide,
+        toastMessage,
+        showToast,
+        fetchAdminReports,
+        fetchDeliveryDashboard,
+      }}
+    >
+      {children}
+    </BrewSpaceContext.Provider>
+  );
+}
+
+export function useBrewSpace() {
+  const ctx = useContext(BrewSpaceContext);
+  if (!ctx) {
+    throw new Error('useBrewSpace must be used within a BrewSpaceProvider');
+  }
+  return ctx;
+}

@@ -61,6 +61,19 @@ export const productUpsertSchema = z
     imageUrl: safeImageUrlSchema,
     isActive: z.boolean().default(true),
     version: z.number().int().min(1).optional(),
+    subtitle: z.string().trim().max(120).optional().default(''),
+    region: z.string().trim().max(120).optional().default(''),
+    altitude: z.string().trim().max(120).optional().default(''),
+    process: z.string().trim().max(120).optional().default('Washed'),
+    flavorNotes: z.array(z.string().trim().min(1).max(60)).max(12).optional().default([]),
+    acidityScore: z.string().trim().max(60).optional().default('Medium'),
+    bodyScore: z.string().trim().max(60).optional().default('Medium'),
+    sweetnessScore: z.string().trim().max(60).optional().default('Sedang'),
+    cuppingScore: z.number().min(50).max(100).optional().default(85),
+    roastDateLabel: z.string().trim().max(120).optional().default('Sangrai: Fresh Batch'),
+    rating: z.number().min(0).max(5).optional().default(4.8),
+    badgeTag: z.string().trim().max(60).nullable().optional(),
+    brewMethods: z.array(z.string().trim().min(1).max(60)).max(10).optional().default([]),
     variants: z
       .array(variantUpsertInputSchema)
       .min(1, 'Minimal harus ada 1 varian ukuran')

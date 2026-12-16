@@ -21,7 +21,48 @@ export function getSql(): postgres.Sql {
       idle_timeout: 20,
       connect_timeout: 10,
     };
-    globalForDb.__patawiSql = postgres(env.DATABASE_URL, poolOptions);
+    const client = postgres(env.DATABASE_URL, poolOptions);
+
+    // Work around postgres.js UNSAFE_TRANSACTION when max_pipeline is 0 (connection.js skips onexecute).
+    // Reserving a pooler slot lets BEGIN/COMMIT/ROLLBACK execute safely with max_pipeline: 0.
+    if (typeof client.reserve === 'function') {
+      client.begin = (async (
+        optionsOrFn: string | ((tx: postgres.TransactionSql) => unknown),
+        maybeFn?: (tx: postgres.TransactionSql) => unknown,
+      ) => {
+        const fn = typeof optionsOrFn === 'function' ? optionsOrFn : maybeFn;
+        if (typeof fn !== 'function') {
+          throw new TypeError('sql.begin requires a transaction callback');
+        }
+        const safeOptions =
+          typeof optionsOrFn === 'string'
+            ? optionsOrFn.replace(/[^a-z ]/gi, '').trim()
+            : '';
+        const beginSql = safeOptions ? `BEGIN ${safeOptions}` : 'BEGIN';
+
+        const reserved = await client.reserve();
+        try {
+          await reserved.unsafe(beginSql);
+          try {
+            const raw = await fn(reserved as unknown as postgres.TransactionSql);
+            const result = Array.isArray(raw) ? await Promise.all(raw) : raw;
+            await reserved.unsafe('COMMIT');
+            return result;
+          } catch (err) {
+            try {
+              await reserved.unsafe('ROLLBACK');
+            } catch {
+              // Preserve the original transaction error if rollback itself fails.
+            }
+            throw err;
+          }
+        } finally {
+          reserved.release();
+        }
+      }) as postgres.Sql['begin'];
+    }
+
+    globalForDb.__patawiSql = client;
   }
 
   return globalForDb.__patawiSql;

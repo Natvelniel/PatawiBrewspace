@@ -20,6 +20,9 @@ import { getSql } from '@/lib/db/client';
 import type { AuthActor } from '@/lib/services/request-context';
 import {
   ALLOWED_TRANSITIONS,
+  type BrewSpaceOrderStepDto,
+  type CourierService,
+  type FulfillmentType,
   type GrindProfile,
   type OrderDetail,
   type OrderItemDetail,
@@ -147,6 +150,22 @@ export interface OrderRow {
   cancel_reason: string | null;
   created_at: string | Date;
   updated_at: string | Date;
+  fulfillment_type?: FulfillmentType;
+  courier_service?: CourierService;
+  customer_email?: string;
+  destination_city?: string | null;
+  postal_code?: string | null;
+  is_guest?: boolean;
+  voucher_code?: string | null;
+  ready_for_delivery?: boolean;
+  handed_over_at?: string | Date | null;
+  picked_up_at?: string | Date | null;
+  delivered_at?: string | Date | null;
+  assigned_courier_id?: string | null;
+  pickup_pin?: string | null;
+  ppn_amount?: number;
+  courier_commission?: number;
+  qr_string?: string | null;
 }
 
 export interface OrderItemRow {
@@ -238,12 +257,137 @@ export function mapStatusLogRow(row: OrderStatusLogRow): OrderStatusLogDto {
   };
 }
 
+export function buildBrewSpaceOrderSteps(params: {
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  fulfillmentType: FulfillmentType;
+  courierService: CourierService;
+  readyForDelivery: boolean;
+  pickedUpAt: string | null;
+  deliveredAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}): BrewSpaceOrderStepDto[] {
+  const isPaid = params.paymentStatus === 'paid' || params.status !== 'Menunggu Pembayaran';
+  const isDelivery = params.fulfillmentType === 'delivery';
+  const isJne = params.courierService.startsWith('jne');
+
+  let activeIdx = 0;
+  if (params.status === 'Selesai') {
+    activeIdx = 5;
+  } else if (params.pickedUpAt) {
+    activeIdx = 4;
+  } else if (
+    params.status === 'Siap Diambil' ||
+    params.status === 'Dikirim' ||
+    params.readyForDelivery
+  ) {
+    activeIdx = 3;
+  } else if (params.status === 'Diproses') {
+    activeIdx = 2;
+  } else if (params.status === 'Baru' || isPaid) {
+    activeIdx = 1;
+  }
+
+  const fmtTime = (iso: string | null, fallback: string) => {
+    if (!iso) return fallback;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return fallback;
+    return `${new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(d)} WIB`;
+  };
+
+  const stepState = (idx: number): BrewSpaceOrderStepDto['status'] => {
+    if (params.status === 'Selesai') return 'completed';
+    if (idx < activeIdx) return 'completed';
+    if (idx === activeIdx) return 'current';
+    return 'pending';
+  };
+
+  return [
+    {
+      id: 1,
+      title: isPaid ? 'Pesanan Diterima & Terbayar' : 'Menunggu Pembayaran QRIS',
+      subtitle: isPaid
+        ? 'Pembayaran QRIS terverifikasi otomatis.'
+        : 'Selesaikan pembayaran QRIS sebelum batas waktu habis.',
+      time: fmtTime(params.paidAt ?? params.createdAt, 'Menunggu'),
+      status: stepState(0),
+    },
+    {
+      id: 2,
+      title: 'Dikonfirmasi Roastery Senopati',
+      subtitle: 'Batch pesanan masuk ke roaster station.',
+      time: activeIdx >= 1 ? fmtTime(params.createdAt, 'Baru saja') : 'Menunggu',
+      status: stepState(1),
+    },
+    {
+      id: 3,
+      title: 'Roasting, Grinding & Packing',
+      subtitle: 'Biji kopi disangrai segar dan digiling sesuai pesanan.',
+      time: activeIdx >= 2 ? 'Sedang / Selesai Disangrai' : 'Menunggu',
+      status: stepState(2),
+    },
+    {
+      id: 4,
+      title: isDelivery
+        ? isJne
+          ? 'Paket Diserahkan ke Ekspedisi'
+          : 'Kurir Menuju Outlet'
+        : 'Siap Di Counter Barista',
+      subtitle: isDelivery
+        ? isJne
+          ? 'Resi pengiriman diterbitkan untuk kurir ekspedisi.'
+          : 'Mitra kurir GoSend ditugaskan menuju outlet.'
+        : 'Paket siap diambil di meja pickup Senopati.',
+      time: activeIdx >= 3 ? 'Siap Diserahkan' : 'Menunggu',
+      status: stepState(3),
+    },
+    {
+      id: 5,
+      title: isDelivery ? 'Pesanan Diambil Kurir' : 'Pengambilan Selesai',
+      subtitle: isDelivery
+        ? 'Kurir dalam perjalanan mengantar paket.'
+        : 'Tunjukkan PIN ke Barista.',
+      time: fmtTime(params.pickedUpAt, 'Menunggu'),
+      status: stepState(4),
+    },
+    {
+      id: 6,
+      title: 'Pesanan Selesai',
+      subtitle: 'Paket kopi segar telah diterima dengan selamat.',
+      time: fmtTime(params.deliveredAt, 'Estimasi Tepat Waktu'),
+      status: stepState(5),
+    },
+  ];
+}
+
 export function mapOrderDetail(
   row: OrderRow,
   items: OrderItemDetail[],
   statusLogs?: OrderStatusLogDto[],
   envOverride?: ServerEnv,
 ): OrderDetail {
+  const createdAt = toIsoString(row.created_at) ?? new Date().toISOString();
+  const paidAt = toIsoString(row.paid_at);
+  const handedOverAt = toIsoString(row.handed_over_at);
+  const pickedUpAt = toIsoString(row.picked_up_at);
+  const deliveredAt = toIsoString(row.delivered_at);
+  const fulfillmentType: FulfillmentType =
+    row.fulfillment_type ??
+    (row.shipping_method === 'self_pickup' ? 'pickup' : 'delivery');
+  const courierService: CourierService =
+    row.courier_service ??
+    (row.shipping_method === 'self_pickup'
+      ? 'pickup'
+      : row.shipping_method === 'in_house'
+        ? 'gosend'
+        : 'jne_reg');
+
   return {
     id: row.id,
     userId: row.user_id,
@@ -265,14 +409,41 @@ export function mapOrderDetail(
     paymentRef: row.payment_ref,
     paymentUrl: row.payment_url,
     expiresAt: toIsoString(row.expires_at),
-    paidAt: toIsoString(row.paid_at),
+    paidAt,
     note: row.note ?? '',
     cancelReason: row.cancel_reason,
-    createdAt: toIsoString(row.created_at) ?? new Date().toISOString(),
+    createdAt,
     updatedAt: toIsoString(row.updated_at) ?? new Date().toISOString(),
     items,
     ...(statusLogs ? { statusLogs } : {}),
     canSimulate: resolveCanSimulate(row.status, envOverride),
+    fulfillmentType,
+    courierService,
+    customerEmail: row.customer_email ?? '',
+    destinationCity: row.destination_city ?? null,
+    postalCode: row.postal_code ?? null,
+    isGuest: Boolean(row.is_guest),
+    voucherCode: row.voucher_code ?? null,
+    readyForDelivery: Boolean(row.ready_for_delivery),
+    handedOverAt,
+    pickedUpAt,
+    deliveredAt,
+    assignedCourierId: row.assigned_courier_id ?? null,
+    pickupPin: row.pickup_pin ?? null,
+    ppnAmount: Number(row.ppn_amount ?? 0),
+    courierCommission: Number(row.courier_commission ?? 0),
+    qrString: row.qr_string ?? null,
+    steps: buildBrewSpaceOrderSteps({
+      status: row.status,
+      paymentStatus: row.payment_status,
+      fulfillmentType,
+      courierService,
+      readyForDelivery: Boolean(row.ready_for_delivery),
+      pickedUpAt,
+      deliveredAt,
+      paidAt,
+      createdAt,
+    }),
   };
 }
 
@@ -730,7 +901,10 @@ export async function lookupOrderByToken(
       shipping_address, shipping_area_code, courier_name, tracking_number,
       is_member_pricing, subtotal, shipping_cost, discount_total, grand_total,
       status, payment_status, payment_provider, payment_ref, payment_url,
-      expires_at, paid_at, note, cancel_reason, created_at, updated_at
+      expires_at, paid_at, note, cancel_reason, created_at, updated_at,
+      fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+      is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+      delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
     FROM public.orders
     WHERE id = ${parsed.data.orderId}
     LIMIT 1
@@ -956,7 +1130,10 @@ export async function getOrderForViewer(
       shipping_address, shipping_area_code, courier_name, tracking_number,
       is_member_pricing, subtotal, shipping_cost, discount_total, grand_total,
       status, payment_status, payment_provider, payment_ref, payment_url,
-      expires_at, paid_at, note, cancel_reason, created_at, updated_at
+      expires_at, paid_at, note, cancel_reason, created_at, updated_at,
+      fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+      is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+      delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
     FROM public.orders
     WHERE id = ${orderId}
     LIMIT 1
@@ -1024,7 +1201,10 @@ export async function simulatePaymentAction(
       shipping_address, shipping_area_code, courier_name, tracking_number,
       is_member_pricing, subtotal, shipping_cost, discount_total, grand_total,
       status, payment_status, payment_provider, payment_ref, payment_url,
-      expires_at, paid_at, note, cancel_reason, created_at, updated_at
+      expires_at, paid_at, note, cancel_reason, created_at, updated_at,
+      fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+      is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+      delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
     FROM public.orders
     WHERE id = ${data.orderId}
     LIMIT 1

@@ -26,6 +26,7 @@ export interface CreatePaymentInput {
   customerName: string;
   customerWa: string;
   orderAccessToken: string;
+  paymentChannel?: 'qris' | 'snap';
   items?: Array<{
     id: string;
     name: string;
@@ -39,6 +40,7 @@ export interface CreatePaymentResult {
   paymentRef: string;
   paymentUrl: string;
   snapToken?: string;
+  qrString?: string;
 }
 
 export type WebhookPaymentOutcome =
@@ -163,6 +165,7 @@ class SimulatorPaymentAdapter implements PaymentAdapter {
       provider: this.driver,
       paymentRef: `SIM-${input.orderId}`,
       paymentUrl,
+      qrString: `00020101021226620014ID.CO.BCA.WWW01189360001400000882910209${input.orderId}520454995303360540${input.amount}5802ID5913PATAWI COFFEE6015JAKARTA SELATAN6304`,
     };
   }
 
@@ -219,15 +222,68 @@ class MidtransPaymentAdapter implements PaymentAdapter {
 
     const isProd =
       this.driver === 'midtrans' && this.env.MIDTRANS_IS_PRODUCTION;
-    const endpoint = isProd
-      ? 'https://app.midtrans.com/snap/v1/transactions'
-      : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
-
     const auth = Buffer.from(`${this.env.MIDTRANS_SERVER_KEY}:`).toString(
       'base64',
     );
     const baseUrl = this.env.APP_BASE_URL.replace(/\/$/, '');
     const finishUrl = `${baseUrl}/orders/${encodeURIComponent(input.orderId)}?token=${encodeURIComponent(input.orderAccessToken)}`;
+
+    // Core API direct QRIS charge when paymentChannel === 'qris'.
+    if (input.paymentChannel === 'qris') {
+      const chargeEndpoint = isProd
+        ? 'https://api.midtrans.com/v2/charge'
+        : 'https://api.sandbox.midtrans.com/v2/charge';
+
+      const response = await this.fetchFn(chargeEndpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          payment_type: 'qris',
+          transaction_details: {
+            order_id: input.orderId,
+            gross_amount: input.amount,
+          },
+          qris: { acquirer: 'gopay' },
+          customer_details: {
+            first_name: input.customerName,
+            phone: input.customerWa,
+          },
+          item_details: input.items,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => '');
+        throw new PaymentAdapterError(
+          `Midtrans QRIS charge failed (${response.status}): ${errorText}`,
+        );
+      }
+
+      const data = (await response.json()) as {
+        transaction_id?: string;
+        qr_string?: string;
+        actions?: Array<{ name?: string; url?: string }>;
+      };
+
+      const qrUrl =
+        data.actions?.find((a) => a.name === 'generate-qr-code')?.url ??
+        finishUrl;
+
+      return {
+        provider: this.driver,
+        paymentRef: data.transaction_id ?? input.orderId,
+        paymentUrl: qrUrl,
+        qrString: data.qr_string,
+      };
+    }
+
+    const endpoint = isProd
+      ? 'https://app.midtrans.com/snap/v1/transactions'
+      : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
     const response = await this.fetchFn(endpoint, {
       method: 'POST',

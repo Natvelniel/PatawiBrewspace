@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import {
+  COURIER_SERVICES,
+  FULFILLMENT_TYPES,
+} from '@/lib/types/domain';
+import {
   grindProfileSchema,
   paymentModeSchema,
   shippingMethodSchema,
@@ -33,6 +37,7 @@ export const shippingQuoteInputSchema = z
       .max(50, 'Maksimal 50 item per perhitungan'),
     shippingMethod: shippingMethodSchema,
     shippingAreaCode: z.string().trim().max(64).optional().default(''),
+    courierService: z.enum(COURIER_SERVICES).optional(),
   })
   .strict();
 
@@ -50,6 +55,14 @@ export const checkoutInputSchema = z
     paymentMode: paymentModeSchema.default('online'),
     note: z.string().trim().max(500).optional().default(''),
     turnstileToken: z.string().trim().max(2048).optional().default(''),
+    voucherCode: z.string().trim().max(40).optional().default(''),
+    fulfillmentType: z.enum(FULFILLMENT_TYPES).optional(),
+    courierService: z.enum(COURIER_SERVICES).optional(),
+    customerEmail: z.string().trim().max(200).optional().default(''),
+    destinationCity: z.string().trim().max(120).optional().default(''),
+    postalCode: z.string().trim().max(20).optional().default(''),
+    isGuest: z.boolean().optional(),
+    paymentChannel: z.enum(['qris', 'snap']).optional(),
     items: z
       .array(cartItemInputSchema)
       .min(1, 'Keranjang belanja masih kosong')
