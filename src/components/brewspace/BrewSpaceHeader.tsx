@@ -76,7 +76,7 @@ export const BrewSpaceHeader: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-[#FCFBF8]/94 backdrop-blur-xl border-b border-[#E3DAD0] px-4 sm:px-6 py-3 transition-colors select-none shrink-0">
+    <header className="sticky top-0 z-30 bg-[#F7F1E8]/94 backdrop-blur-xl border-b border-[#DDD0C0] px-4 sm:px-6 py-3 transition-colors select-none shrink-0">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
         {/* Clean Serif Brand Wordmark (zero blinking badge) */}
         <button
@@ -205,7 +205,7 @@ export const BrewSpaceHeader: React.FC = () => {
               <span className="text-xs font-semibold text-[#21150F] max-w-[90px] truncate hidden sm:inline">
                 {(currentUser.fullName || currentUser.email).split(' ')[0]}
               </span>
-              <div className="w-7 h-7 rounded-full overflow-hidden border border-[#C86826]/60 shrink-0 bg-[#FCFBF8]">
+              <div className="w-7 h-7 rounded-full overflow-hidden border border-[#C86826]/60 shrink-0 bg-[#F7F1E8]">
                 <img
                   src={currentUser.avatarUrl || '/assets/9e21e.png'}
                   alt={currentUser.fullName || 'Pelanggan'}

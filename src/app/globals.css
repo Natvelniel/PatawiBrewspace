@@ -9,7 +9,7 @@
   --color-coffee-darker: #160C07;
   --color-coffee-card-dark: #2D1A12;
   --color-coffee-border-dark: #382015;
-  --color-coffee-cream: #FCFBF8;
+  --color-coffee-cream: #F7F1E8;
   --color-coffee-subtle: #F3EFEA;
   --color-coffee-border: #ECE4DA;
   --color-coffee-accent: #C86826;
@@ -29,8 +29,8 @@
   --ptw-espresso-900: #3E2723;
   --ptw-bark-700: #5D4037;
   --ptw-bark-500: #8D6E63;
-  --ptw-cream-100: #FCFBF8;
-  --ptw-ivory-50: #FFFFFF;
+  --ptw-cream-100: #F7F1E8;
+  --ptw-ivory-50: #FFFDF9;
   --ptw-sand-200: #E2D5C8;
   --ptw-caramel-400: #D99B52;
   --ptw-caramel-500: #C48236;
@@ -341,9 +341,9 @@
     box-shadow: inset 0 1px 0 rgba(253, 184, 130, 0.16);
   }
 
-  /* Clean White Creamy Ground Plane */
+  /* Warm Roastery Coffee Cream Ground Plane */
   .ptw-roastery-bg {
-    background-color: #fcfbf8;
+    background-color: #f7f1e8;
   }
 
   .ptw-roast-divider {
@@ -402,9 +402,9 @@
 
   /* Clean Oat Milk Nav Tray & Gliding Active Pill */
   .ptw-nav-tray {
-    background-color: #f2ece4;
-    border: 1px solid #e3dad0;
-    box-shadow: inset 0 1px 2px rgba(33, 21, 15, 0.06);
+    background-color: #ede4d8;
+    border: 1px solid #ddd0c0;
+    box-shadow: inset 0 1px 2px rgba(33, 21, 15, 0.07);
   }
 
   .ptw-sliding-pill {
