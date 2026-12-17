@@ -65,9 +65,9 @@ export const BrewSpaceCustomerApp: React.FC = () => {
             {activeTab === 'profile' && <ProfileView />}
           </div>
         </main>
-
-        <BrewSpaceBottomNav />
       </div>
+
+      <BrewSpaceBottomNav />
 
       <ProductDetailModal />
       <GrindGuideModal />
