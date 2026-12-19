@@ -1,12 +1,34 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X, Minus, Plus, ShoppingBag, Coffee, Sparkles } from 'lucide-react';
 import {
   useBrewSpace,
   type BrewGrindProfile,
   type BrewPackageWeight,
 } from '@/context/BrewSpaceProvider';
+
+function gramsToPackageWeight(grams: number): BrewPackageWeight | null {
+  if (grams === 200) return '200g';
+  if (grams === 500) return '500g';
+  if (grams === 1000) return '1kg';
+  return null;
+}
+
+function getAvailableWeights(
+  variants: { sizeGrams: number; isActive: boolean }[],
+): BrewPackageWeight[] {
+  const seen = new Set<BrewPackageWeight>();
+  return [...variants]
+    .filter((v) => v.isActive)
+    .sort((a, b) => a.sizeGrams - b.sizeGrams)
+    .map((v) => gramsToPackageWeight(v.sizeGrams))
+    .filter((w): w is BrewPackageWeight => {
+      if (!w || seen.has(w)) return false;
+      seen.add(w);
+      return true;
+    });
+}
 
 function scoreLabelToPercent(raw: string): number {
   const s = raw.toLowerCase().trim();
@@ -62,6 +84,22 @@ export const ProductDetailModal: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedProductModal, handleClose]);
 
+  const availableWeights = useMemo(
+    () =>
+      selectedProductModal
+        ? getAvailableWeights(selectedProductModal.variants)
+        : [],
+    [selectedProductModal],
+  );
+
+  useEffect(() => {
+    if (!selectedProductModal) return;
+    const nextWeights = getAvailableWeights(selectedProductModal.variants);
+    const defaultWeight = nextWeights[0] ?? '200g';
+    setSelectedWeight(defaultWeight);
+    setQuantity(1);
+  }, [selectedProductModal]);
+
   useEffect(() => {
     return () => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -71,6 +109,13 @@ export const ProductDetailModal: React.FC = () => {
   if (!selectedProductModal) return null;
 
   const product = selectedProductModal;
+  const weightOptions: BrewPackageWeight[] =
+    availableWeights.length > 0 ? availableWeights : ['200g'];
+  const effectiveWeight: BrewPackageWeight = weightOptions.includes(
+    selectedWeight,
+  )
+    ? selectedWeight
+    : weightOptions[0];
 
   const getPriceForWeight = (w: BrewPackageWeight): number => {
     const targetGrams = w === '1kg' ? 1000 : w === '500g' ? 500 : 200;
@@ -92,8 +137,8 @@ export const ProductDetailModal: React.FC = () => {
     );
   };
 
-  const calculatedUnitPrice = getPriceForWeight(selectedWeight);
-  const currentVariantStock = getStockForWeight(selectedWeight);
+  const calculatedUnitPrice = getPriceForWeight(effectiveWeight);
+  const currentVariantStock = getStockForWeight(effectiveWeight);
   const subtotal = calculatedUnitPrice * quantity;
 
   const acidityPct = scoreLabelToPercent(product.scores.acidity);
@@ -132,7 +177,7 @@ export const ProductDetailModal: React.FC = () => {
   const handleAdd = () => {
     addToCart(
       product,
-      selectedWeight,
+      effectiveWeight,
       selectedGrind,
       quantity,
       customNotes.trim() || undefined,
@@ -188,7 +233,7 @@ export const ProductDetailModal: React.FC = () => {
               <span className="font-serif text-[18px] font-bold text-[#26160F]">
                 Rp {calculatedUnitPrice.toLocaleString('id-ID')}
               </span>
-              <span className="text-xs text-[#75645C]">/{selectedWeight}</span>
+              <span className="text-xs text-[#75645C]">/{effectiveWeight}</span>
               <span className="text-[10.5px] font-mono text-[#865225] font-semibold ml-1">
                 (Stok {currentVariantStock})
               </span>
@@ -270,7 +315,7 @@ export const ProductDetailModal: React.FC = () => {
                   <span className="font-serif text-[20px] font-bold text-[#26160F]">
                     Rp {calculatedUnitPrice.toLocaleString('id-ID')}
                   </span>
-                  <span className="text-xs text-[#75645C]">/{selectedWeight}</span>
+                  <span className="text-xs text-[#75645C]">/{effectiveWeight}</span>
                   <span className="text-[11px] font-mono text-[#865225] font-semibold ml-1.5 bg-[#FDF3EB] px-2 py-0.5 rounded-full border border-[#FDB882]/40">
                     Stok {currentVariantStock}
                   </span>
@@ -362,16 +407,26 @@ export const ProductDetailModal: React.FC = () => {
                     Zipper + Valve
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {(['200g', '500g', '1kg'] as BrewPackageWeight[]).map((w) => {
-                    const isSelected = selectedWeight === w;
+                <div
+                  className={`grid gap-2.5 ${
+                    weightOptions.length === 1
+                      ? 'grid-cols-1'
+                      : weightOptions.length === 2
+                        ? 'grid-cols-2'
+                        : 'grid-cols-3'
+                  }`}
+                >
+                  {weightOptions.map((w) => {
+                    const isSelected = effectiveWeight === w;
                     const price = getPriceForWeight(w);
                     const badge =
-                      w === '200g'
-                        ? 'Favorit'
-                        : w === '500g'
-                          ? 'Hemat 8%'
-                          : 'Hemat 20%';
+                      weightOptions.length === 1
+                        ? 'Kemasan Utama'
+                        : w === '200g'
+                          ? 'Favorit'
+                          : w === '500g'
+                            ? 'Hemat 8%'
+                            : 'Hemat 20%';
 
                     return (
                       <button

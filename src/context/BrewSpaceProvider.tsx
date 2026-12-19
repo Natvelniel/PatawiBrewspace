@@ -56,6 +56,7 @@ export interface BrewCoffeeProduct {
   };
   roastDate: string;
   basePrice: number;
+  baseWeightLabel: string;
   image: string;
   stock: number;
   rating: number;
@@ -183,17 +184,41 @@ function mapRoastLabel(roastId: string | null): string {
   }
 }
 
+const CATEGORY_ID_MAP: Record<string, string> = {
+  'Premium Espresso Blend': 'premium-espresso',
+  'Komersial Espresso Blend': 'komersial-espresso',
+  Robusta: 'robusta',
+};
+
+export function matchesProductCategory(
+  product: BrewCoffeeProduct,
+  category: string,
+): boolean {
+  if (!category || category === 'Semua') return true;
+  const mappedId = CATEGORY_ID_MAP[category];
+  if (mappedId && product.categoryId === mappedId) return true;
+  if (product.categoryId === category) return true;
+  return Boolean(product.brewMethods?.includes(category));
+}
+
 export function mapProductDtoToBrew(
   p: ProductDto,
   isMemberActive = false,
 ): BrewCoffeeProduct {
-  const activeVariants = (p.variants ?? []).filter((v) => v.isActive);
-  const v200 =
+  const activeVariants = [...(p.variants ?? [])]
+    .filter((v) => v.isActive)
+    .sort((a, b) => a.sizeGrams - b.sizeGrams);
+  const baseVariant =
     activeVariants.find((v) => v.sizeGrams === 200) ?? activeVariants[0];
-  const basePrice = v200
+  const baseWeightLabel = baseVariant
+    ? baseVariant.sizeGrams >= 1000
+      ? `${baseVariant.sizeGrams / 1000}KG`
+      : `${baseVariant.sizeGrams}G`
+    : '200G';
+  const basePrice = baseVariant
     ? isMemberActive
-      ? v200.priceMember
-      : v200.priceRegular
+      ? baseVariant.priceMember
+      : baseVariant.priceRegular
     : 90000;
   const stockKg = Number(
     activeVariants
@@ -226,7 +251,8 @@ export function mapProductDtoToBrew(
     },
     roastDate: p.roastDateLabel || 'Sangrai: Fresh Batch',
     basePrice,
-    image: p.imageUrl || '/assets/da276.png',
+    baseWeightLabel,
+    image: p.imageUrl || '/assets/patawi-fijne-dag.jpg',
     stock: stockKg,
     rating: p.rating ?? 4.8,
     tag: p.badgeTag ?? undefined,
@@ -303,7 +329,7 @@ export function mapOrderDetailToBrew(
         grindLabel: it.grindProfile,
         price: it.unitPrice,
         quantity: it.qty,
-        image: prod?.image || '/assets/da276.png',
+        image: prod?.image || '/assets/patawi-fijne-dag.jpg',
       };
     }),
     subtotal: o.subtotal,
@@ -350,9 +376,10 @@ export function mapOrderDetailToBrew(
     pickupLocation:
       type === 'pickup'
         ? {
-            name: 'Roastery Senopati Flagship',
-            address: 'Jl. Senopati No. 42, Kebayoran Baru, Jakarta Selatan',
-            hours: 'Buka sampai 22:00 WIB',
+            name: 'Patawi Coffee Roastery',
+            address:
+              'Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171',
+            hours: 'Free sampling di toko · WA +62 813 2755 9999',
           }
         : undefined,
     raw: o,
@@ -994,7 +1021,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         shippingMethod,
         shippingAddress:
           type === 'pickup'
-            ? 'Outlet Roastery Senopati Flagship, Jakarta Selatan'
+            ? 'Patawi Coffee Roastery, Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171'
             : address,
         shippingAreaCode:
           courierService === 'gosend'

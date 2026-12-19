@@ -9,6 +9,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import {
+  matchesProductCategory,
   useBrewSpace,
   type BrewRoastFilter,
 } from '@/context/BrewSpaceProvider';
@@ -57,10 +58,9 @@ export const FilterModal: React.FC = () => {
 
   const categories = [
     'Semua',
-    'Single Origin',
-    'Espresso',
-    'Filter Roast',
-    'Cold Brew',
+    'Premium Espresso Blend',
+    'Komersial Espresso Blend',
+    'Robusta',
   ];
   const roastLevels: BrewRoastFilter[] = [
     'Semua',
@@ -92,7 +92,7 @@ export const FilterModal: React.FC = () => {
   const matchingCount = products.filter((p) => {
     if (
       filterCriteria.category !== 'Semua' &&
-      !p.brewMethods.includes(filterCriteria.category)
+      !matchesProductCategory(p, filterCriteria.category)
     ) {
       return false;
     }
@@ -185,7 +185,7 @@ export const FilterModal: React.FC = () => {
         <div className="p-6 overflow-y-auto overscroll-contain space-y-5 no-scrollbar text-xs">
           <div>
             <label className="font-bold text-[#26160F] block mb-2 text-xs">
-              Metode Seduh &amp; Karakter
+              Kategori Produk
             </label>
             <div className="flex flex-wrap gap-1.5">
               {categories.map((c) => {
@@ -266,7 +266,7 @@ export const FilterModal: React.FC = () => {
 
           <div>
             <label className="font-bold text-[#26160F] block mb-2 text-xs">
-              Rentang Harga (Kemasan 200g)
+              Rentang Harga
             </label>
             <div className="grid grid-cols-1 gap-1.5">
               {priceRanges.map((pr) => {

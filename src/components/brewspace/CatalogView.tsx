@@ -9,7 +9,10 @@ import {
   Heart,
   Coffee,
 } from 'lucide-react';
-import { useBrewSpace } from '@/context/BrewSpaceProvider';
+import {
+  matchesProductCategory,
+  useBrewSpace,
+} from '@/context/BrewSpaceProvider';
 
 export const CatalogView: React.FC = () => {
   const {
@@ -68,8 +71,7 @@ export const CatalogView: React.FC = () => {
       }
 
       if (filterCriteria.category !== 'Semua') {
-        if (p.brewMethods && !p.brewMethods.includes(filterCriteria.category))
-          return false;
+        if (!matchesProductCategory(p, filterCriteria.category)) return false;
       }
 
       if (filterCriteria.roast !== 'Semua') {
@@ -321,7 +323,7 @@ export const CatalogView: React.FC = () => {
                       <span className="font-serif text-[15px] font-bold text-[#26160F]">
                         Rp {p.basePrice.toLocaleString('id-ID')}{' '}
                         <span className="font-mono text-[10px] font-normal text-[#75645C]">
-                          / 200G
+                          / {p.baseWeightLabel}
                         </span>
                       </span>
                     </div>

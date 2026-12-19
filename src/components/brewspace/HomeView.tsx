@@ -5,10 +5,7 @@ import {
   Search,
   SlidersHorizontal,
   Flame,
-  Globe,
   Coffee,
-  Flower2,
-  Snowflake,
   Heart,
   ShoppingBag,
   Award,
@@ -19,6 +16,7 @@ import {
   Plus,
 } from 'lucide-react';
 import {
+  matchesProductCategory,
   useBrewSpace,
   type BrewRoastFilter,
 } from '@/context/BrewSpaceProvider';
@@ -58,10 +56,24 @@ export const HomeView: React.FC = () => {
   };
 
   const categories = [
-    { id: 'Single Origin', label: 'Single Origin', vibe: 'Eksplorasi Rasa', icon: Globe },
-    { id: 'Espresso', label: 'Espresso', vibe: 'Bold & Creamy', icon: Coffee },
-    { id: 'Filter Roast', label: 'Filter Roast', vibe: 'Fruity & Clean', icon: Flower2 },
-    { id: 'Cold Brew', label: 'Cold Brew', vibe: 'Smooth & Sweet', icon: Snowflake },
+    {
+      id: 'Premium Espresso Blend',
+      label: 'Premium Espresso Blend',
+      vibe: 'Rich & Balanced',
+      icon: Award,
+    },
+    {
+      id: 'Komersial Espresso Blend',
+      label: 'Komersial Espresso Blend',
+      vibe: 'Bold & Creamy',
+      icon: Flame,
+    },
+    {
+      id: 'Robusta',
+      label: 'Robusta',
+      vibe: 'Temanggung & Komersial',
+      icon: Coffee,
+    },
   ];
 
   const roastPills: BrewRoastFilter[] = ['Semua', 'Light', 'Medium', 'Medium-Dark'];
@@ -80,7 +92,7 @@ export const HomeView: React.FC = () => {
           ? filterCriteria.category
           : selectedCategory;
       if (activeCat !== 'Semua') {
-        if (p.brewMethods && !p.brewMethods.includes(activeCat)) return false;
+        if (!matchesProductCategory(p, activeCat)) return false;
       }
       const activeRoast =
         filterCriteria.roast !== 'Semua' ? filterCriteria.roast : selectedRoast;
@@ -271,7 +283,7 @@ export const HomeView: React.FC = () => {
 
           <div className="relative z-10 max-w-[85%] sm:max-w-[66%] space-y-2">
             <span className="font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[#F6D2AF]/85 block">
-              SENOPATI ROASTERY · SMALL BATCH
+              PURWOKERTO UTARA, BANYUMAS · SMALL BATCH
             </span>
             <h1 className="font-serif font-bold text-white tracking-tight leading-[1.1] text-[clamp(1.65rem,3.2vw,2.75rem)]">
               Batch Sangrai Baru
@@ -306,7 +318,7 @@ export const HomeView: React.FC = () => {
             </div>
             <div className="flex-1 min-w-0">
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#865225] block">
-                BATCH SENOPATI • MAKS. 7 HARI
+                PURWOKERTO UTARA • MAKS. 7 HARI
               </span>
               <h2 className="font-serif text-[15px] font-bold text-[#26160F] mt-0.5 leading-snug">
                 Jaminan Sangrai Segar
@@ -356,7 +368,7 @@ export const HomeView: React.FC = () => {
             >
               <span className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C86826]" />
-                ROASTED IN SENOPATI
+                ROASTED IN PURWOKERTO UTARA
               </span>
               <span className="text-[#865225]">•</span>
               <span>SMALL BATCH MICRO-LOT</span>
@@ -400,7 +412,7 @@ export const HomeView: React.FC = () => {
             const Icon = cat.icon;
             const isSelected = selectedCategory === cat.id;
             const count = products.filter((p) =>
-              p.brewMethods.includes(cat.id),
+              matchesProductCategory(p, cat.id),
             ).length;
             return (
               <button
@@ -596,7 +608,7 @@ export const HomeView: React.FC = () => {
                     <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 ptw-roast-divider">
                       <div className="min-w-0">
                         <span className="font-mono text-[10px] text-[#75645C] block leading-tight">
-                          200G
+                          {p.baseWeightLabel}
                         </span>
                         <span className="font-serif text-[15px] font-bold text-[#26160F] leading-tight tabular-nums">
                           Rp {p.basePrice.toLocaleString('id-ID')}
@@ -634,9 +646,13 @@ export const HomeView: React.FC = () => {
             Dari Petani Lokal Langsung ke Cangkir Anda
           </h3>
           <p className="text-xs text-[#5C4D46] leading-relaxed">
-            Patawi Coffee bermitra langsung dengan lebih dari 40 keluarga petani
-            kopi di Gayo, Toraja, Kintamani, dan Flores dengan harga panen yang
-            adil serta sangrai mikro setiap minggu.
+            Patawi Coffee bermitra langsung dengan petani kopi pilihan dengan
+            sangrai segar setiap minggu di Purwokerto Utara, Banyumas.{' '}
+            <span className="italic font-semibold text-[#26160F]">
+              Free sampling bisa datang ke toko kami
+            </span>{' '}
+            di Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas
+            53171 (WA +62 813 2755 9999).
           </p>
         </div>
         <button
