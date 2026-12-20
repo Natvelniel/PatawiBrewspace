@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { X, Minus, Plus, ShoppingBag, Coffee, BookOpen } from 'lucide-react';
+import {
+  BookOpen,
+  Coffee,
+  Minus,
+  Plus,
+  ShoppingBag,
+  X,
+} from '@phosphor-icons/react';
+import { formatProductDisplayName } from './ProductGridCard';
 import {
   useBrewSpace,
   type BrewCoffeeProduct,
@@ -268,7 +276,7 @@ const ProductDetailModalContent: React.FC<{
             aria-label="Tutup detail produk"
             className="min-w-[44px] min-h-[44px] rounded-full ptw-btn-surface flex items-center justify-center shrink-0"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
+            <X size={16} weight="bold" aria-hidden="true" />
           </button>
         </div>
 
@@ -276,16 +284,16 @@ const ProductDetailModalContent: React.FC<{
         <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 overflow-hidden">
           {/* Desktop Left Photo Pane */}
           <div className="hidden md:flex md:col-span-5 flex-col p-5 bg-white border-r border-[var(--color-border)] overflow-y-auto space-y-4">
-            <div className="aspect-square w-full rounded-[16px] overflow-hidden bg-[var(--color-bg-soft)] ptw-img-frame shrink-0">
+            <div className="aspect-square w-full rounded-[16px] overflow-hidden bg-[var(--color-bg-oat)] ptw-img-frame shrink-0">
               <img
                 src={product.image}
-                alt={`Kemasan ${product.name}`}
+                alt={`Kemasan ${formatProductDisplayName(product.name)}`}
                 width={420}
                 height={420}
                 onError={(e) => {
                   e.currentTarget.src = '/img/placeholder-bean.svg';
                 }}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover ptw-photo-warm"
               />
             </div>
 
@@ -324,8 +332,8 @@ const ProductDetailModalContent: React.FC<{
                 <p className="text-xs font-semibold text-[var(--color-text-muted)]">
                   {product.region} · {product.altitude}
                 </p>
-                <h2 className="font-serif text-2xl font-bold text-[var(--color-text-primary)] leading-tight mt-0.5">
-                  {product.name}
+                <h2 className="font-serif text-2xl font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-tight mt-0.5">
+                  {formatProductDisplayName(product.name)}
                 </h2>
                 <div className="flex items-baseline gap-2 mt-1 flex-wrap">
                   <span className="text-lg font-bold text-[var(--color-text-primary)] tabular-nums">
@@ -349,13 +357,13 @@ const ProductDetailModalContent: React.FC<{
                 aria-label="Tutup detail produk"
                 className="min-w-[44px] min-h-[44px] rounded-full ptw-btn-surface flex items-center justify-center shrink-0"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X size={16} weight="bold" aria-hidden="true" />
               </button>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
               {/* Flavor Profile Box — aligned bars, instant proportional width */}
-              <div className="bg-white rounded-[16px] border border-[var(--color-border)] p-4 space-y-3">
+              <div className="ptw-surface-card rounded-[16px] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--color-border)]">
                   <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-accent)]">
                     Karakter Rasa
@@ -513,7 +521,7 @@ const ProductDetailModalContent: React.FC<{
                     onClick={() => setShowGrindGuide(true)}
                     className="min-h-[36px] text-xs font-semibold text-[var(--color-text-accent)] hover:underline underline-offset-4 inline-flex items-center gap-1"
                   >
-                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                    <BookOpen size={15} weight="duotone" aria-hidden="true" />
                     <span>Panduan Gilingan</span>
                   </button>
                 </div>
@@ -540,7 +548,7 @@ const ProductDetailModalContent: React.FC<{
                               : 'bg-[var(--color-bg-oat)] text-[var(--color-text-secondary)]'
                           }`}
                         >
-                          <Coffee className="w-4 h-4" aria-hidden="true" />
+                          <Coffee size={18} weight="duotone" aria-hidden="true" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -584,7 +592,7 @@ const ProductDetailModalContent: React.FC<{
 
             {/* Sticky Solid Footer */}
             <div className="p-4 bg-white border-t border-[var(--color-border)] flex items-center gap-3 shrink-0">
-              <div className="flex items-center bg-[var(--color-bg-oat)] rounded-full p-1 border border-[var(--color-border)]">
+              <div className="flex items-center rounded-full p-1 ptw-surface-recessed">
                 <button
                   type="button"
                   aria-label="Kurangi jumlah"
@@ -592,7 +600,7 @@ const ProductDetailModalContent: React.FC<{
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--color-text-primary)] hover:bg-white transition-colors"
                 >
-                  <Minus className="w-4 h-4" aria-hidden="true" />
+                  <Minus size={16} weight="bold" aria-hidden="true" />
                 </button>
                 <span
                   aria-live="polite"
@@ -609,7 +617,7 @@ const ProductDetailModalContent: React.FC<{
                   }
                   className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--color-text-primary)] hover:bg-white transition-colors"
                 >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <Plus size={16} weight="bold" aria-hidden="true" />
                 </button>
               </div>
 
@@ -617,9 +625,9 @@ const ProductDetailModalContent: React.FC<{
                 type="button"
                 disabled={remainingStock <= 0}
                 onClick={handleAddToCart}
-                className="flex-1 min-h-[48px] px-4 rounded-full ptw-btn-espresso text-sm font-semibold inline-flex items-center justify-center gap-2 tabular-nums"
+                className="flex-1 min-h-[48px] px-4 rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center justify-center gap-2 tabular-nums"
               >
-                <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+                <ShoppingBag size={18} weight="bold" aria-hidden="true" />
                 <span>
                   {remainingStock <= 0
                     ? 'Stok Habis'

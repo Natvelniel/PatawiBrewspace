@@ -30,14 +30,15 @@
   --ptw-espresso-800: #382015;
   --ptw-bark-700: #5C4D46;
   --ptw-bark-600: #695952;
-  --ptw-cream-100: #F7F1E8;
-  --ptw-cream-50: #FAF7F2;
-  --ptw-ivory-50: #FFFFFF;
-  --ptw-oat-200: #EDE4D8;
-  --ptw-sand-200: #E3DAD0;
-  --ptw-sand-300: #DDD0C0;
+  --ptw-cream-100: #EFE6D9;
+  --ptw-cream-50: #FAF6F0;
+  --ptw-ivory-50: #FFFDF9;
+  --ptw-oat-200: #E4D8C8;
+  --ptw-sand-200: #DCD0C0;
+  --ptw-sand-300: #CEC0AD;
   --ptw-terracotta-700: #9E4B14;
   --ptw-terracotta-800: #823C0E;
+  --ptw-terracotta-600: #B5581A;
   --ptw-copper-700: #865225;
   --ptw-crema-300: #FDB882;
   --ptw-gold-200: #F6D2AF;
@@ -247,6 +248,15 @@
   }
 }
 
+@keyframes ptw-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 @layer components {
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -258,26 +268,43 @@
 
   .ptw-roastery-bg {
     background-color: var(--color-bg-canvas);
+    background-image: radial-gradient(
+      ellipse 90% 420px at 50% 0%,
+      rgba(255, 252, 246, 0.55) 0%,
+      rgba(239, 230, 217, 0) 100%
+    );
   }
 
   .ptw-roast-divider {
     border-top: 1px dashed var(--color-border-strong);
   }
 
-  /* L1 Resting Card — border-led with subtle offset shadow */
+  /* Recessed groove / tray (L0.5 push-in depth) */
+  .ptw-surface-recessed {
+    background-color: var(--color-bg-oat);
+    border: 1px solid rgba(38, 22, 15, 0.08);
+    box-shadow:
+      inset 0 2px 4px rgba(32, 19, 12, 0.08),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  /* L1 Resting Card — layered ambient shadow + specular top rim */
   .depth-card,
   .ptw-surface-card {
     background-color: var(--color-bg-surface);
-    border: 1px solid var(--color-border);
-    box-shadow: 0 2px 10px -2px rgba(38, 22, 15, 0.05);
+    border: 1px solid rgba(38, 22, 15, 0.09);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 1px 2px rgba(32, 19, 12, 0.06),
+      0 8px 22px -12px rgba(32, 19, 12, 0.14);
   }
 
-  /* L2 Interactive Card */
+  /* L2 Interactive Card — crisp physical lift */
   .depth-card-hover,
   .ptw-surface-card-interactive {
     transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 180ms ease-out,
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 180ms ease-out;
     -webkit-tap-highlight-color: transparent;
   }
@@ -285,36 +312,46 @@
   @media (hover: hover) {
     .depth-card-hover:hover,
     .ptw-surface-card-interactive:hover {
-      transform: translateY(-2px);
-      border-color: #C7B7A6;
-      box-shadow: 0 10px 24px -8px rgba(38, 22, 15, 0.12);
+      transform: translateY(-3px);
+      border-color: rgba(158, 75, 20, 0.28);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 3px 8px rgba(32, 19, 12, 0.08),
+        0 20px 34px -14px rgba(32, 19, 12, 0.22);
     }
   }
 
   .ptw-surface-card-interactive:active {
-    transform: scale(0.992);
+    transform: translateY(-1px) scale(0.992);
   }
 
-  /* L3 Dark Espresso Anchor */
+  /* L3 Dark Espresso Anchor — rich multi-stop roast + golden crema rim */
   .depth-card-dark,
   .ptw-surface-espresso {
-    background: linear-gradient(155deg, #271710 0%, #190E09 100%);
-    border: 1px solid #3C261B;
-    box-shadow: 0 12px 28px -10px rgba(22, 12, 7, 0.34);
+    background: linear-gradient(155deg, #2B1810 0%, #1F110B 52%, #140B07 100%);
+    border: 1px solid rgba(253, 184, 130, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(253, 184, 130, 0.2),
+      0 2px 6px rgba(22, 12, 7, 0.25),
+      0 22px 46px -18px rgba(22, 12, 7, 0.52);
   }
 
   /* L4 Focused Modal Surface */
   .ptw-surface-modal {
     background-color: var(--color-bg-soft);
     border: 1px solid var(--color-border-strong);
-    box-shadow: 0 24px 60px -12px rgba(22, 12, 7, 0.42);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 28px 64px -14px rgba(22, 12, 7, 0.48);
   }
 
   /* Oat Milk Nav Tray & Gliding Active Pill */
   .ptw-nav-tray {
     background-color: var(--color-bg-oat);
-    border: 1px solid var(--color-border-strong);
-    box-shadow: inset 0 1px 2px rgba(38, 22, 15, 0.06);
+    border: 1px solid rgba(38, 22, 15, 0.1);
+    box-shadow:
+      inset 0 1.5px 3px rgba(32, 19, 12, 0.1),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.65);
   }
 
   .ptw-sliding-pill {
@@ -322,6 +359,9 @@
       transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
       width 260ms cubic-bezier(0.22, 1, 0.36, 1),
       opacity 160ms ease;
+    box-shadow:
+      inset 0 1px 0 rgba(253, 184, 130, 0.22),
+      0 3px 10px -2px rgba(22, 12, 7, 0.35);
     will-change: transform, width;
   }
 
@@ -333,13 +373,21 @@
     will-change: transform, width, opacity;
   }
 
-  /* Hairline Content Image Framing */
+  /* Warm Studio Photo Stage — harmonizes neutral studio bags inside warm parchment */
   .ptw-img-frame {
-    outline: 1px solid rgba(38, 22, 15, 0.1);
+    outline: 1px solid rgba(32, 19, 12, 0.1);
     outline-offset: -1px;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+      0 2px 6px -2px rgba(32, 19, 12, 0.12);
+  }
+
+  .ptw-photo-warm {
+    filter: sepia(0.08) contrast(1.04) brightness(1.02) saturate(1.04);
   }
 
   /* Tactile Craft Buttons */
+  .ptw-btn-terracotta,
   .ptw-btn-espresso,
   .ptw-btn-crema,
   .ptw-btn-surface,
@@ -348,45 +396,77 @@
     transition:
       transform 150ms ease-out,
       background-color 150ms ease-out,
+      box-shadow 150ms ease-out,
       border-color 150ms ease-out,
       color 150ms ease-out;
   }
 
+  /* Primary buying action — roasted terracotta with top specular bevel */
+  .ptw-btn-terracotta {
+    background: linear-gradient(180deg, #B25618 0%, #9E4B14 100%);
+    color: #FFFFFF;
+    border: 1px solid rgba(22, 12, 7, 0.2);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 3px 10px -3px rgba(158, 75, 20, 0.45);
+  }
+
+  @media (hover: hover) {
+    .ptw-btn-terracotta:hover:not(:disabled) {
+      background: linear-gradient(180deg, #9E4B14 0%, #823C0E 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 6px 16px -4px rgba(130, 60, 14, 0.52);
+    }
+  }
+
   .ptw-btn-espresso {
-    background-color: var(--ptw-espresso-900);
+    background: linear-gradient(180deg, #321E15 0%, #22130C 100%);
     color: #FCFBF8;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(253, 184, 130, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 3px 10px -3px rgba(22, 12, 7, 0.38);
   }
 
   @media (hover: hover) {
     .ptw-btn-espresso:hover:not(:disabled) {
-      background-color: #362118;
+      background: linear-gradient(180deg, #3F271B 0%, #2B1810 100%);
     }
   }
 
   .ptw-btn-crema {
-    background-color: var(--ptw-gold-200);
-    color: var(--ptw-espresso-900);
-    border: 1px solid rgba(38, 22, 15, 0.08);
+    background: linear-gradient(180deg, #FBD2AA 0%, #F0BC87 100%);
+    color: #1F120B;
+    border: 1px solid rgba(31, 18, 11, 0.15);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      0 4px 14px -4px rgba(22, 12, 7, 0.42);
   }
 
   @media (hover: hover) {
     .ptw-btn-crema:hover:not(:disabled) {
-      background-color: #FCE2C8;
+      background: linear-gradient(180deg, #FDE0C2 0%, #F6C898 100%);
     }
   }
 
   .ptw-btn-surface {
-    background-color: #FFFFFF;
+    background-color: var(--color-bg-surface);
     color: var(--ptw-bark-700);
-    border: 1px solid var(--color-border);
+    border: 1px solid rgba(38, 22, 15, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 3px rgba(32, 19, 12, 0.06);
   }
 
   @media (hover: hover) {
     .ptw-btn-surface:hover:not(:disabled) {
-      background-color: var(--color-bg-soft);
+      background-color: #FFFFFF;
       color: var(--ptw-espresso-900);
-      border-color: #C7B7A6;
+      border-color: rgba(158, 75, 20, 0.3);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 4px 10px -3px rgba(32, 19, 12, 0.12);
     }
   }
 
@@ -394,20 +474,49 @@
     background-color: #FFFFFF;
     color: var(--ptw-espresso-900);
     border: 1px solid rgba(38, 22, 15, 0.14);
-    box-shadow: 0 2px 8px rgba(38, 22, 15, 0.1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 2px 8px rgba(38, 22, 15, 0.12);
   }
 
   @media (hover: hover) {
     .ptw-btn-orb:hover:not(:disabled) {
-      border-color: #C7B7A6;
+      border-color: rgba(158, 75, 20, 0.3);
     }
   }
 
+  .ptw-btn-terracotta:active:not(:disabled),
   .ptw-btn-espresso:active:not(:disabled),
   .ptw-btn-crema:active:not(:disabled),
   .ptw-btn-surface:active:not(:disabled),
   .ptw-btn-orb:active:not(:disabled) {
     transform: scale(0.97);
+  }
+
+  /* Roastery Seamless Marquee Ribbon */
+  .ptw-marquee-wrap {
+    overflow: hidden;
+  }
+
+  .ptw-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: ptw-marquee 34s linear infinite;
+    will-change: transform;
+  }
+
+  .ptw-marquee-wrap:hover .ptw-marquee-track,
+  .ptw-marquee-wrap:focus-within .ptw-marquee-track {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ptw-marquee-track {
+      animation: none;
+      width: auto;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
   }
 
   .ptw-stage {

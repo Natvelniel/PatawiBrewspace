@@ -2,46 +2,64 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MapPin, Phone, ExternalLink } from 'lucide-react';
+import {
+  ArrowSquareOut,
+  MapPin,
+  WhatsappLogo,
+} from '@phosphor-icons/react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 
 export const BrewSpaceFooter: React.FC = () => {
-  const { setActiveTab } = useBrewSpace();
+  const { activeTab, setActiveTab } = useBrewSpace();
 
   return (
-    <footer className="border-t border-[var(--color-border-strong)] bg-[var(--color-bg-soft)] mt-10 pb-[calc(6.75rem+env(safe-area-inset-bottom,12px))] md:pb-10">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-12 gap-8">
-        <div className="md:col-span-7 space-y-3">
+    <footer
+      className={`bg-[var(--ptw-espresso-950)] text-[#EDE4D8] border-t border-[var(--ptw-crema-300)]/15 pb-[calc(6.75rem+env(safe-area-inset-bottom,12px))] md:pb-10 ${
+        activeTab === 'home' ? '' : 'mt-12'
+      }`}
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-12 gap-8">
+        <div className="md:col-span-7 space-y-4">
           <div>
-            <p className="font-serif text-xl font-bold text-[var(--color-text-primary)] leading-tight">
+            <p className="font-serif text-2xl font-bold text-white leading-tight tracking-tight">
               Patawi Coffee Roastery
             </p>
-            <p className="text-sm text-[var(--color-text-secondary)] mt-1 max-w-xl">
+            <p className="text-sm text-[#DDD0C0] mt-2 max-w-xl leading-relaxed">
               Sangrai segar mingguan untuk seduh rumahan maupun kebutuhan kafe
               di Purwokerto dan seluruh Indonesia.{' '}
-              <span className="font-medium text-[var(--color-text-primary)]">
+              <span className="font-semibold text-[var(--ptw-gold-200)]">
                 Free sampling bisa datang ke toko kami.
               </span>
             </p>
           </div>
-          <div className="space-y-1.5 text-xs text-[var(--color-text-secondary)]">
-            <p className="flex items-start gap-2">
-              <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[var(--color-text-accent)]" aria-hidden="true" />
+          <div className="space-y-2 text-xs text-[#DDD0C0]">
+            <p className="flex items-start gap-2.5">
+              <MapPin
+                size={16}
+                weight="duotone"
+                className="shrink-0 mt-0.5 text-[var(--ptw-crema-300)]"
+                aria-hidden="true"
+              />
               <span>
                 Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab.
                 Banyumas, Jawa Tengah 53171
               </span>
             </p>
-            <p className="flex items-center gap-2">
-              <Phone className="w-4 h-4 shrink-0 text-[var(--color-text-accent)]" aria-hidden="true" />
+            <p className="flex items-center gap-2.5">
+              <WhatsappLogo
+                size={16}
+                weight="duotone"
+                className="shrink-0 text-[var(--ptw-crema-300)]"
+                aria-hidden="true"
+              />
               <a
                 href="https://wa.me/6281327559999"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-semibold text-[var(--color-text-accent)] underline underline-offset-4 hover:text-[var(--color-accent-hover)] tabular-nums inline-flex items-center gap-1"
+                className="font-semibold text-[var(--ptw-gold-200)] underline underline-offset-4 hover:text-white tabular-nums inline-flex items-center gap-1 transition-colors"
               >
                 +62 813 2755 9999
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <ArrowSquareOut size={13} aria-hidden="true" />
               </a>
             </p>
           </div>
@@ -49,62 +67,62 @@ export const BrewSpaceFooter: React.FC = () => {
 
         <nav
           aria-label="Navigasi Footer"
-          className="md:col-span-5 grid grid-cols-2 gap-4 text-sm"
+          className="md:col-span-5 grid grid-cols-2 gap-6 text-sm"
         >
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)] mb-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ptw-crema-300)] mb-2.5">
               Belanja
             </p>
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[#EDE4D8] hover:text-[var(--ptw-gold-200)] transition-colors"
             >
               Beranda
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[#EDE4D8] hover:text-[var(--ptw-gold-200)] transition-colors"
             >
               Katalog Biji Kopi
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('cart')}
-              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[#EDE4D8] hover:text-[var(--ptw-gold-200)] transition-colors"
             >
               Keranjang
             </button>
           </div>
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)] mb-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ptw-crema-300)] mb-2.5">
               Layanan
             </p>
             <button
               type="button"
               onClick={() => setActiveTab('tracking')}
-              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[#EDE4D8] hover:text-[var(--ptw-gold-200)] transition-colors"
             >
               Lacak Pesanan
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[#EDE4D8] hover:text-[var(--ptw-gold-200)] transition-colors"
             >
               Profil &amp; Favorit
             </button>
             <Link
               href="/menu"
-              className="block py-1.5 min-h-[44px] md:min-h-[36px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="block py-1.5 min-h-[44px] md:min-h-[36px] text-[#EDE4D8] hover:text-[var(--ptw-gold-200)] transition-colors"
             >
               QR Menu Kedai
             </Link>
           </div>
         </nav>
       </div>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 border-t border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#CBBBA8]">
         <p>© {new Date().getFullYear()} Patawi Coffee Roastery. Purwokerto Utara.</p>
         <p>Harga Member B2B tersedia untuk mitra kedai terdaftar.</p>
       </div>

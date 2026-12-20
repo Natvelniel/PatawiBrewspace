@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle } from '@phosphor-icons/react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 import { BrewSpaceHeader } from './BrewSpaceHeader';
 import { BrewSpaceBottomNav } from './BrewSpaceBottomNav';
@@ -57,7 +57,11 @@ export const BrewSpaceCustomerApp: React.FC = () => {
       >
         <BrewSpaceHeader />
 
-        <main className="flex-1 w-full max-w-6xl mx-auto">
+        <main
+          className={`flex-1 w-full ${
+            activeTab === 'home' ? '' : 'max-w-6xl mx-auto'
+          }`}
+        >
           <div key={activeTab} className="ptw-tab-enter min-h-full">
             {activeTab === 'home' && <HomeView />}
             {activeTab === 'catalog' && <CatalogView />}
@@ -83,8 +87,10 @@ export const BrewSpaceCustomerApp: React.FC = () => {
           aria-live="polite"
           className="fixed top-20 left-1/2 z-[60] ptw-surface-espresso text-[var(--color-text-on-anchor)] px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 ptw-toast-in max-w-[92%]"
         >
-          <CheckCircle2
-            className="w-4 h-4 text-[var(--ptw-crema-300)] shrink-0"
+          <CheckCircle
+            size={18}
+            weight="fill"
+            className="text-[var(--ptw-crema-300)] shrink-0"
             aria-hidden="true"
           />
           <span className="leading-snug">{toastMessage}</span>

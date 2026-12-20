@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Flame, LogIn } from 'lucide-react';
+import { Flame, SignIn } from '@phosphor-icons/react';
 import {
   useBrewSpace,
   type BrewActiveTab,
@@ -73,7 +73,7 @@ export const BrewSpaceHeader: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-[var(--color-bg-canvas)]/95 backdrop-blur-md border-b border-[var(--color-border-strong)] px-4 sm:px-6 py-2.5 shrink-0">
+    <header className="sticky top-0 z-30 bg-[var(--color-bg-canvas)]/92 backdrop-blur-md border-b border-[var(--color-border-strong)]/80 px-4 sm:px-6 py-2.5 shrink-0 shadow-[0_1px_0_rgba(255,255,255,0.55),0_6px_18px_-14px_rgba(32,19,12,0.28)]">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
         <button
           type="button"
@@ -159,7 +159,12 @@ export const BrewSpaceHeader: React.FC = () => {
               href="/admin"
               className="hidden sm:inline-flex items-center gap-1.5 ptw-btn-surface px-3.5 py-2 rounded-full text-xs font-semibold min-h-[44px]"
             >
-              <Flame className="w-3.5 h-3.5 text-[var(--color-text-accent)]" aria-hidden="true" />
+              <Flame
+                size={15}
+                weight="fill"
+                className="text-[var(--color-text-accent)]"
+                aria-hidden="true"
+              />
               <span>Admin</span>
             </Link>
           )}
@@ -193,7 +198,12 @@ export const BrewSpaceHeader: React.FC = () => {
               onClick={() => setShowAuthModal(true)}
               className="flex items-center gap-1.5 ptw-btn-espresso px-4 py-2 rounded-full text-xs font-semibold min-h-[44px]"
             >
-              <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+              <SignIn
+                size={15}
+                weight="bold"
+                className="text-[var(--ptw-crema-300)]"
+                aria-hidden="true"
+              />
               <span>Masuk</span>
             </button>
           )}

@@ -3,11 +3,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Coffee,
-  Store,
+  type Icon as PhosphorIcon,
+  Receipt,
   ShoppingBag,
-  ReceiptText,
+  Storefront,
   User,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import {
   useBrewSpace,
   type BrewActiveTab,
@@ -21,16 +22,16 @@ export const BrewSpaceBottomNav: React.FC = () => {
   const customerTabs: {
     id: BrewActiveTab;
     label: string;
-    icon: React.FC<{ className?: string; 'aria-hidden'?: boolean }>;
+    icon: PhosphorIcon;
     badge?: number;
   }[] = [
     { id: 'home', label: 'Beranda', icon: Coffee },
-    { id: 'catalog', label: 'Katalog', icon: Store },
+    { id: 'catalog', label: 'Katalog', icon: Storefront },
     { id: 'cart', label: 'Keranjang', icon: ShoppingBag, badge: cartCount },
     {
       id: 'tracking',
       label: 'Pesanan',
-      icon: ReceiptText,
+      icon: Receipt,
       badge: activeOrdersCount,
     },
     { id: 'profile', label: 'Profil', icon: User },
@@ -102,7 +103,11 @@ export const BrewSpaceBottomNav: React.FC = () => {
               aria-label={tab.label}
             >
               <div className="relative">
-                <Icon className="w-4 h-4" aria-hidden={true} />
+                <Icon
+                  size={18}
+                  weight={isActive ? 'fill' : 'regular'}
+                  aria-hidden={true}
+                />
                 {tab.badge !== undefined && tab.badge > 0 && (
                   <span
                     key={`dock-${tab.id}-${tab.badge}`}

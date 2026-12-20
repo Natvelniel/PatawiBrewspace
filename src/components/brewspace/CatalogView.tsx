@@ -2,13 +2,13 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Search,
-  SlidersHorizontal,
+  ArrowCounterClockwise,
   Coffee,
+  MagnifyingGlass,
+  SlidersHorizontal,
+  WarningCircle,
   X,
-  AlertCircle,
-  RotateCcw,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import {
   getNormalizedPricePerKg,
   matchesProductCategory,
@@ -148,8 +148,9 @@ export const CatalogView: React.FC = () => {
           <label htmlFor="catalog-search-input" className="sr-only">
             Cari varietas, daerah asal, atau catatan rasa
           </label>
-          <Search
-            className="w-4 h-4 text-[var(--color-text-muted)] mr-2.5 shrink-0"
+          <MagnifyingGlass
+            size={18}
+            className="text-[var(--color-text-muted)] mr-2.5 shrink-0"
             aria-hidden="true"
           />
           <input
@@ -167,7 +168,7 @@ export const CatalogView: React.FC = () => {
               aria-label="Hapus pencarian"
               className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] rounded-full hover:bg-[var(--color-bg-soft)]"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X size={16} weight="bold" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -177,13 +178,13 @@ export const CatalogView: React.FC = () => {
           aria-label="Buka filter dan urutan katalog"
           className="min-h-[46px] min-w-[46px] px-4 rounded-full ptw-btn-surface inline-flex items-center justify-center gap-2 text-xs font-semibold shrink-0"
         >
-          <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+          <SlidersHorizontal size={17} weight="bold" aria-hidden="true" />
           <span className="hidden sm:inline">Filter</span>
         </button>
       </div>
 
-      {/* Category Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      {/* Category Pills inside Recessed Tray */}
+      <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar p-1.5 rounded-full ptw-surface-recessed">
         {categories.map((cat) => {
           const isActive = filterCriteria.category === cat;
           return (
@@ -195,10 +196,10 @@ export const CatalogView: React.FC = () => {
                 setSelectedCategory(cat);
                 setFilterCriteria((prev) => ({ ...prev, category: cat }));
               }}
-              className={`min-h-[44px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[40px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 isActive
-                  ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)]'
-                  : 'ptw-btn-surface'
+                  ? 'bg-[var(--ptw-espresso-900)] text-[var(--ptw-gold-200)] shadow-[0_2px_8px_-2px_rgba(22,12,7,0.35)]'
+                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
               }`}
             >
               {cat}
@@ -220,7 +221,7 @@ export const CatalogView: React.FC = () => {
               className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
             >
               <span>“{searchQuery.trim()}”</span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
             </button>
           )}
           {filterCriteria.category !== 'Semua' && (
@@ -233,7 +234,7 @@ export const CatalogView: React.FC = () => {
               className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
             >
               <span>{filterCriteria.category}</span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
             </button>
           )}
           {filterCriteria.roast !== 'Semua' && (
@@ -246,7 +247,7 @@ export const CatalogView: React.FC = () => {
               className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
             >
               <span>Sangrai: {filterCriteria.roast}</span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
             </button>
           )}
           {filterCriteria.process !== 'Semua' && (
@@ -258,7 +259,7 @@ export const CatalogView: React.FC = () => {
               className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
             >
               <span>Proses: {filterCriteria.process}</span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
             </button>
           )}
           {filterCriteria.maxPrice > 0 && (
@@ -276,7 +277,7 @@ export const CatalogView: React.FC = () => {
                     ? 'Rp 250rb–350rb/kg'
                     : '> Rp 350rb/kg'}
               </span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
             </button>
           )}
           <button
@@ -295,7 +296,7 @@ export const CatalogView: React.FC = () => {
           className="rounded-[16px] bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2.5 text-sm text-[var(--color-danger)]">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <WarningCircle size={20} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
             <span>{catalogError}</span>
           </div>
           <button
@@ -303,7 +304,7 @@ export const CatalogView: React.FC = () => {
             onClick={() => void refreshCatalog()}
             className="min-h-[44px] px-4 rounded-full bg-[var(--color-danger)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
           >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />
             <span>Coba Lagi</span>
           </button>
         </div>
@@ -326,7 +327,9 @@ export const CatalogView: React.FC = () => {
       ) : filtered.length === 0 ? (
         <div className="ptw-surface-card rounded-[24px] p-10 text-center space-y-3">
           <Coffee
-            className="w-9 h-9 text-[var(--color-text-accent)] mx-auto"
+            size={36}
+            weight="duotone"
+            className="text-[var(--color-text-accent)] mx-auto"
             aria-hidden="true"
           />
           <h2 className="font-serif text-lg font-bold text-[var(--color-text-primary)]">
@@ -339,7 +342,7 @@ export const CatalogView: React.FC = () => {
           <button
             type="button"
             onClick={resetFilter}
-            className="min-h-[44px] px-5 rounded-full ptw-btn-espresso text-xs font-semibold"
+            className="min-h-[44px] px-5 rounded-full ptw-btn-terracotta text-xs font-semibold"
           >
             Reset Filter
           </button>

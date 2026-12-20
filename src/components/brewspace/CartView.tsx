@@ -447,7 +447,7 @@ export const CartView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('catalog')}
-            className="mt-6 min-h-[48px] px-7 rounded-full ptw-btn-espresso text-sm font-semibold"
+            className="mt-6 min-h-[48px] px-7 rounded-full ptw-btn-terracotta text-sm font-semibold"
           >
             Lihat Katalog Kopi
           </button>
@@ -710,7 +710,7 @@ export const CartView: React.FC = () => {
               onClick={() =>
                 setCheckoutDraft((prev) => ({ ...prev, step: 'checkout' }))
               }
-              className="w-full min-h-[48px] rounded-full ptw-btn-espresso text-sm font-semibold inline-flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center justify-center gap-2"
             >
               <span>Lanjut ke Checkout</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -1134,7 +1134,7 @@ export const CartView: React.FC = () => {
                 type="button"
                 disabled={isSubmittingOrder || (deliveryType === 'delivery' && quoteLoading)}
                 onClick={handleProceedToQris}
-                className="w-full min-h-[48px] px-5 rounded-full ptw-btn-espresso text-sm font-semibold inline-flex items-center justify-center gap-2"
+                className="w-full min-h-[48px] px-5 rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center justify-center gap-2"
               >
                 <span>
                   {isSubmittingOrder ? 'Membuat Pembayaran...' : 'Buat Pesanan & Bayar'}

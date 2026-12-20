@@ -2,18 +2,21 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Search,
-  SlidersHorizontal,
-  Flame,
-  Coffee,
-  Award,
+  ArrowCounterClockwise,
   ArrowRight,
-  ShieldCheck,
   BookOpen,
+  Coffee,
+  CoffeeBean,
+  Flame,
+  MagnifyingGlass,
+  SealCheck,
+  SlidersHorizontal,
+  Storefront,
+  Trophy,
+  WarningCircle,
+  WhatsappLogo,
   X,
-  AlertCircle,
-  RotateCcw,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import {
   getNormalizedPricePerKg,
   matchesProductCategory,
@@ -21,6 +24,15 @@ import {
   type BrewRoastFilter,
 } from '@/context/BrewSpaceProvider';
 import { ProductGridCard } from './ProductGridCard';
+
+const MARQUEE_ITEMS = [
+  'Sangrai Segar Purwokerto Utara',
+  'Fresh Roast Mingguan',
+  'Gratis Pilih Ukuran Gilingan',
+  'Free Sampling di Toko',
+  'Kemasan Katup Satu Arah',
+  'Tarif Khusus Member B2B Kedai',
+];
 
 export const HomeView: React.FC = () => {
   const {
@@ -62,7 +74,7 @@ export const HomeView: React.FC = () => {
       id: 'Premium Espresso Blend',
       label: 'Premium Espresso Blend',
       note: 'Fijne Dag · 200g, 500g, 1kg',
-      icon: Award,
+      icon: Trophy,
     },
     {
       id: 'Komersial Espresso Blend',
@@ -177,470 +189,554 @@ export const HomeView: React.FC = () => {
   const showCatalogCta = !hasActiveFilters && products.length > 6;
 
   return (
-    <div className="px-4 sm:px-6 pt-4 pb-8 space-y-6 font-sans">
-      {storeStatus && !storeStatus.is_open && (
-        <div
-          role="alert"
-          className="rounded-[16px] bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 px-4 py-3 text-sm text-[var(--color-danger)]"
-        >
-          <p className="font-semibold">Toko sedang tutup sementara.</p>
-          {storeStatus.closed_message && (
-            <p className="text-xs mt-0.5">{storeStatus.closed_message}</p>
-          )}
-        </div>
-      )}
-
-      {isMemberActive && (
-        <div className="rounded-[16px] bg-[var(--color-bg-anchor)] text-[var(--color-text-on-anchor)] px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[var(--ptw-gold-200)]">
-            Harga Member B2B Aktif
-          </span>
-          <span className="text-[#EFE4DA]">
-            Seluruh harga katalog otomatis menampilkan tarif member Anda.
-          </span>
-        </div>
-      )}
-
-      {/* Full-width Search & Filter Rail */}
-      <div className="flex items-center gap-2.5 w-full">
-        <div className="flex-1 min-h-[46px] flex items-center ptw-surface-card rounded-full px-4 focus-within:ring-2 focus-within:ring-[var(--color-accent)] transition-shadow">
-          <label htmlFor="home-search-input" className="sr-only">
-            Cari biji kopi, lini blend, atau catatan rasa
-          </label>
-          <Search
-            className="w-4 h-4 text-[var(--color-text-muted)] mr-2.5 shrink-0"
-            aria-hidden="true"
-          />
-          <input
-            id="home-search-input"
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari biji kopi atau rasa..."
-            className="w-full bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-hidden"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Hapus pencarian"
-              className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] rounded-full hover:bg-[var(--color-bg-soft)]"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowFilterModal(true)}
-          aria-label="Buka filter dan urutan katalog"
-          className="min-h-[46px] min-w-[46px] px-4 rounded-full ptw-btn-surface inline-flex items-center justify-center gap-2 text-xs font-semibold shrink-0"
-        >
-          <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Filter</span>
-        </button>
-      </div>
-
-      {/* Active Filter Chips */}
-      {hasActiveFilters && (
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-[var(--color-text-muted)]">
-            Filter aktif:
-          </span>
-          {activeCategory !== 'Semua' && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory('Semua');
-                setFilterCriteria((prev) => ({ ...prev, category: 'Semua' }));
-              }}
-              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
-            >
-              <span>{activeCategory}</span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
-            </button>
-          )}
-          {activeRoast !== 'Semua' && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedRoast('Semua');
-                setFilterCriteria((prev) => ({ ...prev, roast: 'Semua' }));
-              }}
-              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
-            >
-              <span>Sangrai: {activeRoast}</span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
-            </button>
-          )}
-          {filterCriteria.process !== 'Semua' && (
-            <button
-              type="button"
-              onClick={() =>
-                setFilterCriteria((prev) => ({ ...prev, process: 'Semua' }))
-              }
-              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
-            >
-              <span>Proses: {filterCriteria.process}</span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
-            </button>
-          )}
-          {filterCriteria.maxPrice > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                setFilterCriteria((prev) => ({ ...prev, maxPrice: 0 }))
-              }
-              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
-            >
-              <span>
-                {filterCriteria.maxPrice === 250000
-                  ? '≤ Rp 250rb/kg'
-                  : filterCriteria.maxPrice === 350000
-                    ? 'Rp 250rb–350rb/kg'
-                    : '> Rp 350rb/kg'}
-              </span>
-              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={resetFilter}
-            className="min-h-[36px] px-3 text-xs font-semibold text-[var(--color-text-accent)] hover:underline underline-offset-4"
+    <div className="font-sans">
+      {/* Band 1: Warm Stone-Parchment Opening with Full-Impact Espresso Hero Stage */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-6 space-y-4">
+        {storeStatus && !storeStatus.is_open && (
+          <div
+            role="alert"
+            className="rounded-[16px] bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 px-4 py-3 text-sm text-[var(--color-danger)]"
           >
-            Reset Semua
-          </button>
-        </div>
-      )}
+            <p className="font-semibold">Toko sedang tutup sementara.</p>
+            {storeStatus.closed_message && (
+              <p className="text-xs mt-0.5">{storeStatus.closed_message}</p>
+            )}
+          </div>
+        )}
 
-      {/* Editorial Hero + Right Info Stack */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 relative overflow-hidden rounded-[24px] ptw-surface-espresso text-white p-6 sm:p-8 min-h-[250px] flex flex-col justify-between">
+        {isMemberActive && (
+          <div className="rounded-[16px] ptw-surface-espresso text-[var(--color-text-on-anchor)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[var(--ptw-gold-200)]">
+              Harga Member B2B Aktif
+            </span>
+            <span className="text-[#EFE4DA]">
+              Seluruh harga katalog otomatis menampilkan tarif member Anda.
+            </span>
+          </div>
+        )}
+
+        <section className="relative overflow-hidden rounded-[28px] ptw-surface-espresso text-white px-6 py-8 sm:px-10 sm:py-11 min-h-[300px] sm:min-h-[340px] flex flex-col justify-between">
           <img
             src="/assets/c291c.png"
             alt=""
             aria-hidden="true"
-            width={640}
-            height={400}
+            width={720}
+            height={480}
             fetchPriority="high"
-            className="absolute right-0 top-0 bottom-0 h-full w-[62%] object-cover opacity-40 mix-blend-screen pointer-events-none select-none"
+            className="absolute right-0 top-0 bottom-0 h-full w-full sm:w-[66%] object-cover opacity-70 pointer-events-none select-none"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#1D110B] via-[#1D110B]/88 via-45% to-transparent pointer-events-none"
+            className="absolute inset-0 bg-gradient-to-r from-[#160C07] via-[#1B0F09]/88 via-50% to-[#160C07]/25 pointer-events-none"
           />
-          <div className="relative z-10 max-w-lg space-y-3">
-            <h1 className="font-serif text-3xl sm:text-4xl font-bold leading-tight text-white">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#160C07]/75 via-transparent to-[#160C07]/20 pointer-events-none sm:hidden"
+          />
+
+          <div className="relative z-10 max-w-xl space-y-3.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-crema-300)]">
+              Patawi Coffee Roastery · Purwokerto Utara
+            </p>
+            <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-[1.1] tracking-[-0.015em] text-white">
               Sangrai Segar Mingguan
             </h1>
-            <p className="text-sm sm:text-[15px] text-[#EFE4DA] leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-[#EDE2D6] leading-relaxed max-w-lg">
               Espresso blend premium, komersial, dan robusta pilihan yang
-              disangrai segar di Purwokerto Utara. Free sampling bisa datang
-              langsung ke toko kami.
+              disangrai segar untuk seduh rumahan maupun kedai. Free sampling
+              bisa datang langsung ke toko kami.
             </p>
           </div>
-          <div className="relative z-10 mt-6 flex flex-wrap items-center gap-3">
+
+          <div className="relative z-10 mt-7 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className="min-h-[44px] px-5 rounded-full ptw-btn-crema text-sm font-semibold inline-flex items-center gap-2"
+              className="min-h-[46px] px-6 rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center gap-2"
             >
               <span>Lihat Semua Katalog</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </button>
             <a
               href="https://wa.me/6281327559999"
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 rounded-full border border-[#F6D2AF]/40 bg-white/10 hover:bg-white/20 text-[#F6D2AF] text-xs font-semibold inline-flex items-center tabular-nums transition-colors"
+              className="min-h-[46px] px-5 rounded-full border border-[var(--ptw-gold-200)]/40 bg-[#160C07]/55 hover:bg-[#160C07]/80 text-[var(--ptw-gold-200)] text-xs font-semibold inline-flex items-center gap-2 tabular-nums transition-colors"
             >
-              WA: +62 813 2755 9999
+              <WhatsappLogo size={16} weight="duotone" aria-hidden="true" />
+              <span>+62 813 2755 9999</span>
             </a>
           </div>
-        </div>
+        </section>
+      </div>
 
-        <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-          <div className="ptw-surface-card rounded-[24px] p-5 flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-[12px] bg-[#FDF3EB] text-[var(--color-text-accent)] shrink-0 border border-[#DFB995] flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+      {/* Band 2: Full-Bleed Seamless Roastery Running Text (Marquee) */}
+      <div
+        aria-label="Keunggulan Patawi Coffee Roastery"
+        className="w-full bg-[var(--ptw-espresso-950)] border-y border-[var(--ptw-crema-300)]/20 py-3 ptw-marquee-wrap shadow-[inset_0_1px_0_rgba(253,184,130,0.08),0_6px_18px_-12px_rgba(22,12,7,0.45)]"
+      >
+        <div className="ptw-marquee-track text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-gold-200)] flex items-center whitespace-nowrap">
+          {[0, 1].map((dup) => (
+            <div
+              key={dup}
+              aria-hidden={dup === 1 || undefined}
+              className="flex items-center gap-7 pr-7"
+            >
+              {MARQUEE_ITEMS.map((item) => (
+                <span key={`${dup}-${item}`} className="inline-flex items-center gap-7">
+                  <span>{item}</span>
+                  <CoffeeBean
+                    size={13}
+                    weight="fill"
+                    aria-hidden="true"
+                    className="text-[var(--ptw-terracotta-600)] shrink-0"
+                  />
+                </span>
+              ))}
             </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Band 3: Borderless Editorial Trust Strip (Breaks Card Soup!) */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-7">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 md:divide-x md:divide-[var(--color-border-strong)]">
+          <div className="flex items-start gap-3.5 md:pr-6">
+            <SealCheck
+              size={26}
+              weight="duotone"
+              aria-hidden="true"
+              className="text-[var(--color-text-accent)] shrink-0 mt-0.5"
+            />
             <div className="min-w-0">
               <h2 className="font-serif text-base font-bold text-[var(--color-text-primary)] leading-snug">
                 Jaminan Sangrai Segar
               </h2>
               <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed">
                 Dikemas dengan katup satu arah tepat setelah fase resting agar
-                aroma dan crema tetap optimal saat diseduh.
+                aroma dan crema tetap optimal.
               </p>
             </div>
           </div>
 
-          <div className="ptw-surface-card rounded-[24px] p-5 flex flex-col justify-between gap-3">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-[12px] bg-[var(--color-bg-anchor)] text-[var(--ptw-crema-300)] shrink-0 flex items-center justify-center">
-                <BookOpen className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="font-serif text-base font-bold text-[var(--color-text-primary)] leading-snug">
-                  Bingung Pilih Gilingan?
-                </h2>
-                <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed">
-                  Cocokkan ukuran gilingan untuk espresso, V60, French press,
-                  hingga tubruk.
-                </p>
-              </div>
+          <div className="flex items-start gap-3.5 md:px-6">
+            <BookOpen
+              size={26}
+              weight="duotone"
+              aria-hidden="true"
+              className="text-[var(--color-text-accent)] shrink-0 mt-0.5"
+            />
+            <div className="min-w-0">
+              <h2 className="font-serif text-base font-bold text-[var(--color-text-primary)] leading-snug">
+                Bingung Pilih Gilingan?
+              </h2>
+              <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed">
+                Cocokkan ukuran gilingan untuk espresso, V60, hingga tubruk.{' '}
+                <button
+                  type="button"
+                  onClick={() => setShowGrindGuide(true)}
+                  className="font-semibold text-[var(--color-text-accent)] underline underline-offset-4 hover:text-[var(--color-accent-hover)]"
+                >
+                  Buka Panduan
+                </button>
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowGrindGuide(true)}
-              className="min-h-[44px] w-full rounded-full ptw-btn-surface text-xs font-semibold"
-            >
-              Buka Panduan Gilingan
-            </button>
+          </div>
+
+          <div className="flex items-start gap-3.5 md:pl-6">
+            <Storefront
+              size={26}
+              weight="duotone"
+              aria-hidden="true"
+              className="text-[var(--color-text-accent)] shrink-0 mt-0.5"
+            />
+            <div className="min-w-0">
+              <h2 className="font-serif text-base font-bold text-[var(--color-text-primary)] leading-snug">
+                Free Sampling di Toko
+              </h2>
+              <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed">
+                Coba seduh langsung di Pabuaran, Purwokerto Utara sebelum pesan
+                untuk rumah atau kedai Anda.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Balanced 3-Column Category Row */}
-      <section className="space-y-3">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="font-serif text-xl font-bold text-[var(--color-text-primary)]">
-              Lini Biji Kopi Patawi
-            </h2>
-            <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-              Pilih kategori sesuai kebutuhan seduh rumahan atau kedai Anda.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActiveTab('catalog')}
-            className="min-h-[44px] px-2 text-xs font-semibold text-[var(--color-text-accent)] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
-          >
-            Lihat Semua
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-          {categories.map((cat) => {
-            const Icon = cat.icon;
-            const count = products.filter((p) =>
-              matchesProductCategory(p, cat.id),
-            ).length;
-            const isSelected = activeCategory === cat.id;
-            return (
+      {/* Band 4: Soft Cream Tonal Surface — Categories, Search, & Product Grid */}
+      <div className="w-full bg-[var(--color-bg-soft)] border-t border-[var(--color-border-strong)]/80 py-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+          {/* Balanced 3-Column Category Row */}
+          <section className="space-y-4">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-text-accent)]">
+                  Koleksi Biji
+                </p>
+                <h2 className="font-serif text-2xl sm:text-[28px] font-bold text-[var(--color-text-primary)] tracking-[-0.01em] mt-0.5">
+                  Lini Biji Kopi Patawi
+                </h2>
+              </div>
               <button
-                key={cat.id}
                 type="button"
-                aria-pressed={isSelected}
-                onClick={() => {
-                  const next = isSelected ? 'Semua' : cat.id;
-                  setSelectedCategory(next);
-                  setFilterCriteria((prev) => ({ ...prev, category: next }));
-                }}
-                className={`min-h-[68px] p-4 rounded-[16px] text-left flex items-center gap-3 transition-colors border ${
-                  isSelected
-                    ? 'bg-[var(--color-bg-anchor)] text-white border-[var(--color-bg-anchor)]'
-                    : 'ptw-surface-card text-[var(--color-text-primary)] hover:border-[#C7B7A6]'
-                }`}
+                onClick={() => setActiveTab('catalog')}
+                className="min-h-[44px] px-2 text-xs font-semibold text-[var(--color-text-accent)] hover:text-[var(--color-accent-hover)] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
-                <div
-                  className={`w-10 h-10 rounded-[10px] shrink-0 flex items-center justify-center ${
-                    isSelected
-                      ? 'bg-white/12 text-[var(--ptw-crema-300)]'
-                      : 'bg-[#FDF3EB] text-[var(--color-text-accent)] border border-[#E6C7A8]'
-                  }`}
-                >
-                  <Icon className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold truncate">
-                      {cat.label}
-                    </span>
-                    <span
-                      className={`text-xs font-semibold tabular-nums shrink-0 ${
-                        isSelected
-                          ? 'text-[var(--ptw-gold-200)]'
-                          : 'text-[var(--color-text-muted)]'
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </div>
-                  <p
-                    className={`text-xs mt-0.5 truncate ${
+                <span>Lihat Semua</span>
+                <ArrowRight size={13} weight="bold" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+              {categories.map((cat) => {
+                const Icon = cat.icon;
+                const count = products.filter((p) =>
+                  matchesProductCategory(p, cat.id),
+                ).length;
+                const isSelected = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      const next = isSelected ? 'Semua' : cat.id;
+                      setSelectedCategory(next);
+                      setFilterCriteria((prev) => ({ ...prev, category: next }));
+                    }}
+                    className={`min-h-[76px] p-4 rounded-[18px] text-left flex items-center gap-3.5 ${
                       isSelected
-                        ? 'text-[#EFE4DA]'
-                        : 'text-[var(--color-text-muted)]'
+                        ? 'ptw-surface-espresso text-white'
+                        : 'ptw-surface-card ptw-surface-card-interactive text-[var(--color-text-primary)]'
                     }`}
                   >
-                    {cat.note}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap pt-1">
-          <span className="text-xs font-semibold text-[var(--color-text-muted)] mr-1">
-            Profil sangrai:
-          </span>
-          {roastPills.map((roast) => {
-            const isActive = activeRoast === roast;
-            return (
-              <button
-                key={roast}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => {
-                  setSelectedRoast(roast);
-                  setFilterCriteria((prev) => ({ ...prev, roast }));
-                }}
-                className={`min-h-[44px] px-4 rounded-full text-xs font-semibold transition-colors ${
-                  isActive
-                    ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)]'
-                    : 'ptw-btn-surface'
-                }`}
-              >
-                {roast === 'Semua' ? 'Semua Sangrai' : roast}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Product Showcase Grid (Balanced 3x2 default on desktop) */}
-      <section id="katalog" className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="font-serif text-xl font-bold text-[var(--color-text-primary)]">
-            {hasActiveFilters ? 'Hasil Pencarian' : 'Pilihan dari Roastery'}
-          </h2>
-          <span className="text-xs font-semibold text-[var(--color-text-muted)] tabular-nums">
-            {hasActiveFilters
-              ? `${filteredProducts.length} produk cocok`
-              : `Menampilkan ${displayedProducts.length} dari ${products.length} produk`}
-          </span>
-        </div>
-
-        {catalogError && (
-          <div
-            role="alert"
-            className="rounded-[16px] bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div className="flex items-start gap-2.5 text-sm text-[var(--color-danger)]">
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{catalogError}</span>
+                    <div
+                      className={`w-11 h-11 rounded-[12px] shrink-0 flex items-center justify-center ${
+                        isSelected
+                          ? 'bg-[var(--ptw-crema-300)]/18 text-[var(--ptw-crema-300)]'
+                          : 'bg-[var(--color-bg-oat)] text-[var(--color-text-accent)]'
+                      }`}
+                    >
+                      <Icon size={22} weight="duotone" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold truncate">
+                          {cat.label}
+                        </span>
+                        <span
+                          className={`text-xs font-bold tabular-nums shrink-0 px-2 py-0.5 rounded-full ${
+                            isSelected
+                              ? 'bg-white/12 text-[var(--ptw-gold-200)]'
+                              : 'bg-[var(--color-bg-oat)] text-[var(--color-text-secondary)]'
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </div>
+                      <p
+                        className={`text-xs mt-0.5 truncate ${
+                          isSelected
+                            ? 'text-[#EFE4DA]'
+                            : 'text-[var(--color-text-muted)]'
+                        }`}
+                      >
+                        {cat.note}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-            <button
-              type="button"
-              onClick={() => void refreshCatalog()}
-              className="min-h-[44px] px-4 rounded-full bg-[var(--color-danger)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Coba Lagi</span>
-            </button>
-          </div>
-        )}
+          </section>
 
-        {catalogLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[0, 1, 2, 3, 4, 5].map((slot) => (
-              <div
-                key={slot}
-                className="ptw-surface-card rounded-[24px] p-3 space-y-3"
-              >
-                <div className="aspect-square w-full rounded-[12px] ptw-shimmer" />
-                <div className="h-4 w-1/2 rounded-full ptw-shimmer" />
-                <div className="h-5 w-3/4 rounded-full ptw-shimmer" />
-                <div className="h-11 w-full rounded-full ptw-shimmer" />
+          {/* Integrated Search, Filter & Recessed Roast Tray */}
+          <section className="space-y-3">
+            <div className="flex flex-col md:flex-row md:items-center gap-3">
+              <div className="flex-1 min-h-[48px] flex items-center ptw-surface-card rounded-full px-4 focus-within:ring-2 focus-within:ring-[var(--color-accent)] transition-shadow">
+                <label htmlFor="home-search-input" className="sr-only">
+                  Cari biji kopi, lini blend, atau catatan rasa
+                </label>
+                <MagnifyingGlass
+                  size={18}
+                  weight="regular"
+                  className="text-[var(--color-text-muted)] mr-2.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <input
+                  id="home-search-input"
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari biji kopi, asal daerah, atau rasa..."
+                  className="w-full bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-hidden"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Hapus pencarian"
+                    className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] rounded-full hover:bg-[var(--color-bg-soft)]"
+                  >
+                    <X size={16} weight="bold" aria-hidden="true" />
+                  </button>
+                )}
               </div>
-            ))}
-          </div>
-        ) : displayedProducts.length === 0 ? (
-          <div className="ptw-surface-card rounded-[24px] p-8 text-center space-y-3">
-            <Coffee
-              className="w-9 h-9 text-[var(--color-text-accent)] mx-auto"
-              aria-hidden="true"
-            />
-            <h3 className="font-serif text-lg font-bold text-[var(--color-text-primary)]">
-              Tidak Ada Kopi yang Cocok
-            </h3>
-            <p className="text-sm text-[var(--color-text-secondary)] max-w-md mx-auto">
-              Coba ubah kata kunci atau reset filter untuk melihat seluruh
-              koleksi Patawi Coffee Roastery.
-            </p>
-            <button
-              type="button"
-              onClick={resetFilter}
-              className="min-h-[44px] px-5 rounded-full ptw-btn-espresso text-xs font-semibold"
-            >
-              Reset Semua Filter
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {displayedProducts.map((p) => (
-              <ProductGridCard
-                key={p.id}
-                product={p}
-                isFavorite={favorites.includes(p.id)}
-                isPopped={poppedFavId === p.id}
-                isMemberActive={isMemberActive}
-                onSelect={setSelectedProductModal}
-                onToggleFavorite={handleToggleFavorite}
-              />
-            ))}
-          </div>
-        )}
 
-        {showCatalogCta && (
-          <div className="pt-2 flex justify-center">
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div
+                  role="group"
+                  aria-label="Filter profil sangrai"
+                  className="inline-flex items-center p-1 rounded-full ptw-surface-recessed overflow-x-auto no-scrollbar"
+                >
+                  {roastPills.map((roast) => {
+                    const isActive = activeRoast === roast;
+                    return (
+                      <button
+                        key={roast}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          setSelectedRoast(roast);
+                          setFilterCriteria((prev) => ({ ...prev, roast }));
+                        }}
+                        className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                          isActive
+                            ? 'bg-[var(--ptw-espresso-900)] text-[var(--ptw-gold-200)] shadow-[0_2px_8px_-2px_rgba(22,12,7,0.35)]'
+                            : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                        }`}
+                      >
+                        {roast === 'Semua' ? 'Semua' : roast}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowFilterModal(true)}
+                  aria-label="Buka filter dan urutan katalog"
+                  className="min-h-[46px] min-w-[46px] px-4 rounded-full ptw-btn-surface inline-flex items-center justify-center gap-2 text-xs font-semibold shrink-0"
+                >
+                  <SlidersHorizontal size={17} weight="bold" aria-hidden="true" />
+                  <span className="hidden sm:inline">Filter</span>
+                </button>
+              </div>
+            </div>
+
+            {hasActiveFilters && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold text-[var(--color-text-muted)]">
+                  Filter aktif:
+                </span>
+                {activeCategory !== 'Semua' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory('Semua');
+                      setFilterCriteria((prev) => ({ ...prev, category: 'Semua' }));
+                    }}
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
+                  >
+                    <span>{activeCategory}</span>
+                    <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
+                  </button>
+                )}
+                {activeRoast !== 'Semua' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRoast('Semua');
+                      setFilterCriteria((prev) => ({ ...prev, roast: 'Semua' }));
+                    }}
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
+                  >
+                    <span>Sangrai: {activeRoast}</span>
+                    <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
+                  </button>
+                )}
+                {filterCriteria.process !== 'Semua' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilterCriteria((prev) => ({ ...prev, process: 'Semua' }))
+                    }
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
+                  >
+                    <span>Proses: {filterCriteria.process}</span>
+                    <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
+                  </button>
+                )}
+                {filterCriteria.maxPrice > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFilterCriteria((prev) => ({ ...prev, maxPrice: 0 }))
+                    }
+                    className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-accent)]"
+                  >
+                    <span>
+                      {filterCriteria.maxPrice === 250000
+                        ? '≤ Rp 250rb/kg'
+                        : filterCriteria.maxPrice === 350000
+                          ? 'Rp 250rb–350rb/kg'
+                          : '> Rp 350rb/kg'}
+                    </span>
+                    <X size={13} weight="bold" className="text-[var(--color-text-muted)]" aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={resetFilter}
+                  className="min-h-[36px] px-3 text-xs font-semibold text-[var(--color-text-accent)] hover:underline underline-offset-4"
+                >
+                  Reset Semua
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* Product Showcase Grid */}
+          <section id="katalog" className="space-y-5">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="font-serif text-2xl sm:text-[28px] font-bold text-[var(--color-text-primary)] tracking-[-0.01em]">
+                {hasActiveFilters ? 'Hasil Pencarian' : 'Pilihan dari Roastery'}
+              </h2>
+              <span className="text-xs font-semibold text-[var(--color-text-muted)] tabular-nums">
+                {hasActiveFilters
+                  ? `${filteredProducts.length} produk cocok`
+                  : `Menampilkan ${displayedProducts.length} dari ${products.length} produk`}
+              </span>
+            </div>
+
+            {catalogError && (
+              <div
+                role="alert"
+                className="rounded-[16px] bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="flex items-start gap-2.5 text-sm text-[var(--color-danger)]">
+                  <WarningCircle size={20} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{catalogError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void refreshCatalog()}
+                  className="min-h-[44px] px-4 rounded-full bg-[var(--color-danger)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
+                >
+                  <ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />
+                  <span>Coba Lagi</span>
+                </button>
+              </div>
+            )}
+
+            {catalogLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {[0, 1, 2, 3, 4, 5].map((slot) => (
+                  <div
+                    key={slot}
+                    className="ptw-surface-card rounded-[24px] p-3.5 space-y-3"
+                  >
+                    <div className="aspect-square w-full rounded-[14px] ptw-shimmer" />
+                    <div className="h-4 w-1/2 rounded-full ptw-shimmer" />
+                    <div className="h-5 w-3/4 rounded-full ptw-shimmer" />
+                    <div className="h-11 w-full rounded-full ptw-shimmer" />
+                  </div>
+                ))}
+              </div>
+            ) : displayedProducts.length === 0 ? (
+              <div className="ptw-surface-card rounded-[24px] p-10 text-center space-y-3">
+                <Coffee
+                  size={36}
+                  weight="duotone"
+                  className="text-[var(--color-text-accent)] mx-auto"
+                  aria-hidden="true"
+                />
+                <h3 className="font-serif text-xl font-bold text-[var(--color-text-primary)]">
+                  Tidak Ada Kopi yang Cocok
+                </h3>
+                <p className="text-sm text-[var(--color-text-secondary)] max-w-md mx-auto">
+                  Coba ubah kata kunci atau reset filter untuk melihat seluruh
+                  koleksi Patawi Coffee Roastery.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFilter}
+                  className="min-h-[44px] px-5 rounded-full ptw-btn-terracotta text-xs font-semibold"
+                >
+                  Reset Semua Filter
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {displayedProducts.map((p) => (
+                  <ProductGridCard
+                    key={p.id}
+                    product={p}
+                    isFavorite={favorites.includes(p.id)}
+                    isPopped={poppedFavId === p.id}
+                    isMemberActive={isMemberActive}
+                    onSelect={setSelectedProductModal}
+                    onToggleFavorite={handleToggleFavorite}
+                  />
+                ))}
+              </div>
+            )}
+
+            {showCatalogCta && (
+              <div className="pt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('catalog')}
+                  className="min-h-[48px] px-7 rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center gap-2"
+                >
+                  <span>Lihat Semua {products.length} Produk</span>
+                  <ArrowRight size={16} weight="bold" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Band 5: Full-Bleed Rich Espresso Climax Band (Grounds into Footer) */}
+      <section className="w-full bg-gradient-to-br from-[#2B1810] via-[#1E100A] to-[#140B07] text-white border-t border-[var(--ptw-crema-300)]/18">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-crema-300)]">
+              Kunjungi Roastery
+            </p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white tracking-[-0.01em]">
+              Coba Langsung di Roastery Purwokerto
+            </h2>
+            <p className="text-sm text-[#E8DBCC] leading-relaxed">
+              Nikmati{' '}
+              <em className="font-semibold text-[var(--ptw-gold-200)]">
+                free sampling bisa datang ke toko kami
+              </em>{' '}
+              di Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab.
+              Banyumas 53171.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className="min-h-[46px] px-6 rounded-full ptw-btn-espresso text-sm font-semibold inline-flex items-center gap-2"
+              className="min-h-[46px] px-6 rounded-full ptw-btn-crema text-sm font-semibold inline-flex items-center gap-2"
             >
-              <span>Lihat Semua {products.length} Produk</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <span>Jelajahi Katalog</span>
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </button>
-          </div>
-        )}
-      </section>
-
-      {/* Honest In-Store Info Card */}
-      <section className="ptw-surface-card rounded-[24px] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5 max-w-2xl">
-          <h2 className="font-serif text-xl font-bold text-[var(--color-text-primary)]">
-            Coba Langsung di Roastery Purwokerto
-          </h2>
-          <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-            Kunjungi kami untuk{' '}
-            <em className="font-medium text-[var(--color-text-primary)]">
-              free sampling bisa datang ke toko kami
-            </em>{' '}
-            di Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas
-            53171, atau hubungi WhatsApp{' '}
             <a
               href="https://wa.me/6281327559999"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-[var(--color-text-accent)] underline underline-offset-4 tabular-nums"
+              className="min-h-[46px] px-5 rounded-full border border-[var(--ptw-gold-200)]/40 bg-white/8 hover:bg-white/15 text-[var(--ptw-gold-200)] text-xs font-semibold inline-flex items-center gap-2 tabular-nums transition-colors"
             >
-              +62 813 2755 9999
+              <WhatsappLogo size={16} weight="duotone" aria-hidden="true" />
+              <span>Chat WhatsApp</span>
             </a>
-            .
-          </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setActiveTab('catalog')}
-          className="min-h-[44px] px-5 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0"
-        >
-          <span>Jelajahi Katalog</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </button>
       </section>
     </div>
   );
