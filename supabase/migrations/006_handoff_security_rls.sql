@@ -42,19 +42,50 @@ alter table if exists public.user_favorites enable row level security;
 alter table if exists public.courier_earnings enable row level security;
 
 -- ---------------------------------------------------------------------------
--- 3) Drop overly-permissive/legacy policies if names are known (safe no-ops otherwise)
+-- 3) Drop existing/legacy policies (from 001, 003, or prior runs of 006)
 -- ---------------------------------------------------------------------------
 drop policy if exists "public read categories" on public.categories;
+drop policy if exists categories_select_active on public.categories;
+drop policy if exists "catalog_public_read_categories" on public.categories;
+
 drop policy if exists "public read roast_levels" on public.roast_levels;
+drop policy if exists roast_levels_select_active on public.roast_levels;
+drop policy if exists "catalog_public_read_roast_levels" on public.roast_levels;
+
 drop policy if exists "public read products" on public.products;
+drop policy if exists products_select_active on public.products;
+drop policy if exists "catalog_public_read_products" on public.products;
+
 drop policy if exists "public read product_variants" on public.product_variants;
+drop policy if exists product_variants_select_active on public.product_variants;
+drop policy if exists "catalog_public_read_product_variants" on public.product_variants;
+
 drop policy if exists "public read store_settings" on public.store_settings;
+drop policy if exists store_settings_select_public on public.store_settings;
+drop policy if exists "store_settings_public_read_safe" on public.store_settings;
+
 drop policy if exists "public read vouchers" on public.vouchers;
+drop policy if exists vouchers_select_active on public.vouchers;
+
 drop policy if exists "orders select own" on public.orders;
 drop policy if exists "orders insert own" on public.orders;
+drop policy if exists orders_select_own on public.orders;
+
 drop policy if exists "order_items select own" on public.order_items;
+drop policy if exists order_items_select_own on public.order_items;
+
+drop policy if exists order_status_logs_select_own on public.order_status_logs;
+
 drop policy if exists "user_profiles select own" on public.user_profiles;
 drop policy if exists "user_profiles update own" on public.user_profiles;
+drop policy if exists user_profiles_select_own on public.user_profiles;
+drop policy if exists user_profiles_update_own on public.user_profiles;
+
+drop policy if exists user_favorites_select_own on public.user_favorites;
+drop policy if exists user_favorites_insert_own on public.user_favorites;
+drop policy if exists user_favorites_delete_own on public.user_favorites;
+
+drop policy if exists courier_earnings_select_own on public.courier_earnings;
 
 -- ---------------------------------------------------------------------------
 -- 4) Minimal policies (public storefront reads; owner reads; admin via service role/server)
