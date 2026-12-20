@@ -118,7 +118,7 @@ export const VoucherManagementModal: React.FC<VoucherManagementModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="depth-card rim-light bg-white rounded-3xl max-w-[480px] w-full p-5 sm:p-6 shadow-2xl border border-[#ECE4DA] max-h-[92vh] overflow-y-auto no-scrollbar relative animate-in zoom-in-95 font-sans"
+        className="depth-card rim-light bg-white rounded-[28px] max-w-[480px] w-full p-4 shadow-2xl border border-[#ECE4DA] max-h-[92vh] overflow-y-auto no-scrollbar relative animate-in zoom-in-95 font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3.5 border-b border-[#ECE4DA]">
@@ -152,7 +152,7 @@ export const VoucherManagementModal: React.FC<VoucherManagementModalProps> = ({
           <button
             type="button"
             onClick={() => setShowAddForm(!showAddForm)}
-            className="min-h-[44px] flex items-center gap-1.5 bg-[#26160F] hover:bg-[#C86826] text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95 border border-[#382015]"
+            className="min-h-[44px] flex items-center gap-1.5 bg-[#26160F] hover:bg-[#C86826] text-white px-4 py-2 rounded-full text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95 border border-[#382015]"
           >
             <Plus className="w-3.5 h-3.5 text-[#FDB882]" />
             {showAddForm ? 'Batal Tambah' : 'Tambah Voucher'}
@@ -162,7 +162,7 @@ export const VoucherManagementModal: React.FC<VoucherManagementModalProps> = ({
         {showAddForm && (
           <form
             onSubmit={handleCreateVoucher}
-            className="mt-3.5 p-4 bg-[#FAF7F2] rounded-2xl border border-[#ECE4DA] space-y-3 text-xs animate-in fade-in"
+            className="mt-3.5 p-4 bg-[#FAF7F2] rounded-[12px] border border-[#ECE4DA] space-y-3 text-xs animate-in fade-in"
           >
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#865225]">
               <Sparkles className="w-3.5 h-3.5 text-[#C86826]" />
@@ -177,9 +177,9 @@ export const VoucherManagementModal: React.FC<VoucherManagementModalProps> = ({
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="CONTOH: BEANSSENOPATI"
+                placeholder="CONTOH: PATAWIFRESH"
                 required
-                className="w-full bg-white border border-[#ECE4DA] rounded-xl px-3.5 py-2 font-mono text-xs font-bold text-[#26160F] min-h-[44px]"
+                className="w-full bg-white border border-[#ECE4DA] rounded-[12px] px-3.5 py-2 font-mono text-xs font-bold text-[#26160F] min-h-[44px]"
               />
             </div>
 
@@ -193,7 +193,7 @@ export const VoucherManagementModal: React.FC<VoucherManagementModalProps> = ({
                   value={discountAmount}
                   onChange={(e) => setDiscountAmount(e.target.value)}
                   required
-                  className="w-full bg-white border border-[#ECE4DA] rounded-xl px-3 py-2 font-bold text-xs text-[#26160F] min-h-[44px]"
+                  className="w-full bg-white border border-[#ECE4DA] rounded-[12px] px-3 py-2 font-bold text-xs text-[#26160F] min-h-[44px]"
                 />
               </div>
               <div>
@@ -205,7 +205,7 @@ export const VoucherManagementModal: React.FC<VoucherManagementModalProps> = ({
                   value={minSpend}
                   onChange={(e) => setMinSpend(e.target.value)}
                   required
-                  className="w-full bg-white border border-[#ECE4DA] rounded-xl px-3 py-2 font-bold text-xs text-[#26160F] min-h-[44px]"
+                  className="w-full bg-white border border-[#ECE4DA] rounded-[12px] px-3 py-2 font-bold text-xs text-[#26160F] min-h-[44px]"
                 />
               </div>
             </div>
@@ -218,14 +218,14 @@ export const VoucherManagementModal: React.FC<VoucherManagementModalProps> = ({
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Diskon spesial festival seduh Senopati"
-                className="w-full bg-white border border-[#ECE4DA] rounded-xl px-3.5 py-2 text-xs text-[#26160F] min-h-[44px]"
+                placeholder="Diskon spesial roastery Purwokerto Utara"
+                className="w-full bg-white border border-[#ECE4DA] rounded-[12px] px-3.5 py-2 text-xs text-[#26160F] min-h-[44px]"
               />
             </div>
 
             <button
               type="submit"
-              className="min-h-[44px] w-full bg-[#C86826] hover:bg-[#D47A33] text-white py-2.5 px-4 rounded-xl font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95 border border-[#E08A44]/40"
+              className="min-h-[44px] w-full bg-[#C86826] hover:bg-[#D47A33] text-white py-2.5 px-4 rounded-full font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95 border border-[#E08A44]/40"
             >
               Simpan &amp; Aktifkan Voucher
             </button>
@@ -239,7 +239,7 @@ export const VoucherManagementModal: React.FC<VoucherManagementModalProps> = ({
             vouchers.map((v) => (
               <div
                 key={v.code}
-                className={`p-4 rounded-2xl border transition-all ${
+                className={`p-3.5 rounded-[12px] border transition-all ${
                   v.isActive
                     ? 'depth-card rim-light bg-white border-[#ECE4DA]'
                     : 'bg-[#FAF7F2] border-dashed border-[#D9CEC5] opacity-65'

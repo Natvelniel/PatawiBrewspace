@@ -211,7 +211,7 @@ export const CatalogView: React.FC = () => {
 
       {/* Catalog List (1 col mobile, 2 cols desktop) */}
       {filtered.length === 0 ? (
-        <div className="ptw-surface-card rounded-[26px] p-8 text-center space-y-3">
+        <div className="ptw-surface-card rounded-[24px] p-8 text-center space-y-3">
           <Coffee className="w-10 h-10 text-[#C86826] mx-auto opacity-70" />
           <h4 className="font-serif text-base font-bold text-[#26160F]">
             Katalog Tidak Ditemukan
@@ -235,30 +235,32 @@ export const CatalogView: React.FC = () => {
               <article
                 key={p.id}
                 style={{ animationDelay: `${Math.min(idx, 3) * 35}ms` }}
-                className="ptw-surface-card ptw-surface-card-interactive rounded-[26px] p-3.5 flex gap-3.5 group ptw-card-reveal"
+                className="ptw-surface-card ptw-surface-card-interactive rounded-[24px] p-3 flex gap-3.5 group ptw-card-reveal"
               >
                 <button
                   type="button"
                   onClick={() => setSelectedProductModal(p)}
                   aria-label={`Lihat detail ${p.name}`}
-                  className="relative w-28 h-28 rounded-[14px] overflow-hidden bg-[#FAF7F2] shrink-0 ptw-img-frame cursor-pointer block text-left"
+                  className="relative w-28 h-28 aspect-square rounded-[12px] overflow-hidden bg-[#FAF7F2] shrink-0 ptw-img-frame cursor-pointer block text-left"
                 >
                   <img
                     src={p.image}
                     alt={p.name}
                     className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300 ease-out"
                   />
-                  <span className="absolute top-1.5 left-1.5 font-mono text-[9.5px] font-bold uppercase bg-[#26160F]/90 text-[#FDB882] px-2 py-0.5 rounded-full">
-                    {p.roastLevel}
-                  </span>
                 </button>
 
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-mono font-bold text-[#865225] uppercase tracking-wider truncate">
-                        {p.region} • {p.altitude}
-                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-[9.5px] font-bold uppercase bg-[#26160F] text-[#FDB882] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                          {p.roastLevel}
+                        </span>
+                        <span className="text-[10.5px] font-mono font-bold text-[#865225] uppercase tracking-wider truncate">
+                          {p.region} • {p.altitude}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         onClick={() => handleToggleFavorite(p.id)}

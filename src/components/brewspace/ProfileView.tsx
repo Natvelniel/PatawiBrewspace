@@ -48,7 +48,7 @@ export const ProfileView: React.FC = () => {
   return (
     <div className="pb-24 pt-4 px-4 sm:px-6 bg-[#FAF7F2] min-h-full space-y-4 font-sans">
       {isLoggedIn && currentUser ? (
-        <div className="bg-white rounded-3xl border border-[#ECE4DA] p-5 depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)]">
+        <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)]">
           <div className="flex items-center gap-3.5">
             <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#C86826] shadow-xs shrink-0 bg-[#FAF7F2]">
               <img
@@ -78,7 +78,7 @@ export const ProfileView: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-[#F4EFE9] text-center">
-            <div className="bg-[#FAF7F2] p-2.5 rounded-2xl border border-[#ECE4DA] depth-card">
+            <div className="bg-[#FAF7F2] p-2.5 rounded-[12px] border border-[#ECE4DA] depth-card">
               <span className="text-[10px] text-[#75645C] font-bold uppercase tracking-wider block">
                 Poin Sangrai
               </span>
@@ -86,7 +86,7 @@ export const ProfileView: React.FC = () => {
                 {(currentUser.loyaltyPoints ?? 0).toLocaleString('id-ID')}
               </span>
             </div>
-            <div className="bg-[#FAF7F2] p-2.5 rounded-2xl border border-[#ECE4DA] depth-card">
+            <div className="bg-[#FAF7F2] p-2.5 rounded-[12px] border border-[#ECE4DA] depth-card">
               <span className="text-[10px] text-[#75645C] font-bold uppercase tracking-wider block">
                 Status Member
               </span>
@@ -94,7 +94,7 @@ export const ProfileView: React.FC = () => {
                 {currentUser.memberStatus}
               </span>
             </div>
-            <div className="bg-[#FAF7F2] p-2.5 rounded-2xl border border-[#ECE4DA] depth-card">
+            <div className="bg-[#FAF7F2] p-2.5 rounded-[12px] border border-[#ECE4DA] depth-card">
               <span className="text-[10px] text-[#75645C] font-bold uppercase tracking-wider block">
                 Total Pesanan
               </span>
@@ -109,7 +109,7 @@ export const ProfileView: React.FC = () => {
               {isAdmin && (
                 <Link
                   href="/admin"
-                  className="min-h-[44px] flex-1 bg-[#26160F] hover:bg-[#3E2419] text-[#FDB882] rounded-2xl px-4 py-2 text-xs font-bold flex items-center justify-center gap-2"
+                  className="min-h-[44px] flex-1 bg-[#26160F] hover:bg-[#3E2419] text-[#FDB882] rounded-full px-4 py-2 text-xs font-bold flex items-center justify-center gap-2"
                 >
                   <Flame className="w-4 h-4" /> Buka Konsol Admin Roastery
                 </Link>
@@ -117,7 +117,7 @@ export const ProfileView: React.FC = () => {
               {isDelivery && (
                 <Link
                   href="/delivery"
-                  className="min-h-[44px] flex-1 bg-[#865225] hover:bg-[#6E421D] text-white rounded-2xl px-4 py-2 text-xs font-bold flex items-center justify-center gap-2"
+                  className="min-h-[44px] flex-1 bg-[#865225] hover:bg-[#6E421D] text-white rounded-full px-4 py-2 text-xs font-bold flex items-center justify-center gap-2"
                 >
                   <Bike className="w-4 h-4 text-[#FDB882]" /> Buka Dashboard Kurir DO
                 </Link>
@@ -126,7 +126,7 @@ export const ProfileView: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-[#ECE4DA] p-6 depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)] text-center space-y-3.5">
+        <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 sm:p-5 depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)] text-center space-y-3.5">
           <div className="w-16 h-16 rounded-full bg-[#EFE8E0] text-[#865225] flex items-center justify-center mx-auto shadow-inner">
             <UserIcon className="w-8 h-8" />
           </div>
@@ -142,7 +142,7 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAuthModal(true)}
-            className="min-h-[48px] w-full bg-[#26160F] hover:bg-[#3E2419] active:scale-[0.98] text-[#FDB882] py-3.5 px-4 rounded-2xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="min-h-[48px] w-full bg-[#26160F] hover:bg-[#3E2419] active:scale-[0.98] text-[#FDB882] py-3.5 px-4 rounded-full text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogIn className="w-4 h-4" /> Masuk / Daftar Akun
           </button>
@@ -167,10 +167,10 @@ export const ProfileView: React.FC = () => {
               <div
                 key={p.id}
                 onClick={() => setSelectedProductModal(p)}
-                className="bg-white rounded-2xl border border-[#ECE4DA] p-3.5 flex items-center justify-between cursor-pointer hover:bg-[#FAF7F2] transition-colors depth-card rim-light"
+                className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 flex items-center justify-between cursor-pointer hover:bg-[#FAF7F2] transition-colors depth-card rim-light"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#FAF7F2] shrink-0 border border-[#ECE4DA]">
+                  <div className="w-12 h-12 aspect-square rounded-[12px] overflow-hidden bg-[#FAF7F2] shrink-0 border border-[#ECE4DA]">
                     <img
                       src={p.image}
                       alt={p.name}
@@ -205,7 +205,7 @@ export const ProfileView: React.FC = () => {
       </div>
 
       {/* Settings / Info Menu */}
-      <div className="bg-white rounded-3xl border border-[#ECE4DA] divide-y divide-[#F4EFE9] shadow-[0_4px_16px_rgba(22,12,7,0.06)] overflow-hidden depth-card rim-light">
+      <div className="bg-white rounded-[24px] border border-[#ECE4DA] divide-y divide-[#F4EFE9] shadow-[0_4px_16px_rgba(22,12,7,0.06)] overflow-hidden depth-card rim-light">
         <button
           type="button"
           onClick={() =>
@@ -259,7 +259,7 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={() => void logout()}
-            className="min-h-[44px] w-full py-3 text-center text-xs font-bold text-red-600 hover:text-red-700 bg-white border border-[#ECE4DA] rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+            className="min-h-[44px] w-full py-3 text-center text-xs font-bold text-red-600 hover:text-red-700 bg-white border border-[#ECE4DA] rounded-full flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
           >
             <LogOut className="w-3.5 h-3.5" /> Keluar dari Akun
           </button>

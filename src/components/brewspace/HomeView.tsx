@@ -274,7 +274,7 @@ export const HomeView: React.FC = () => {
 
       {/* 2. Desktop Bento Hero + Stacked Roast Log & Grind Guide */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 relative overflow-hidden rounded-[26px] ptw-surface-espresso text-white p-6 sm:p-8 min-h-[236px] lg:min-h-[292px] flex flex-col justify-between group">
+        <div className="lg:col-span-8 relative overflow-hidden rounded-[24px] ptw-surface-espresso text-white p-6 sm:p-8 min-h-[236px] lg:min-h-[292px] flex flex-col justify-between group">
           <div className="absolute right-0 top-0 bottom-0 w-[60%] opacity-50 mix-blend-screen pointer-events-none overflow-hidden">
             <img
               src="/assets/c291c.png"
@@ -316,7 +316,7 @@ export const HomeView: React.FC = () => {
         {/* Right Bento Stack */}
         <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
           <div className="ptw-surface-card rounded-[24px] p-4 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[#FDF3EB] text-[#C86826] shrink-0 border border-[#DFB995] flex items-center justify-center shadow-2xs">
+            <div className="w-11 h-11 rounded-[8px] bg-[#FDF3EB] text-[#C86826] shrink-0 border border-[#DFB995] flex items-center justify-center shadow-2xs">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
@@ -334,7 +334,7 @@ export const HomeView: React.FC = () => {
 
           <div className="ptw-surface-card rounded-[24px] p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center shrink-0 border border-[#4D2E20] shadow-xs">
+              <div className="w-11 h-11 rounded-[8px] bg-[#26160F] text-[#FDB882] flex items-center justify-center shrink-0 border border-[#4D2E20] shadow-xs">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -511,9 +511,9 @@ export const HomeView: React.FC = () => {
             {[0, 1, 2, 3].map((slot) => (
               <div
                 key={slot}
-                className="ptw-surface-card rounded-[26px] p-3 space-y-3"
+                className="ptw-surface-card rounded-[24px] p-3 space-y-3"
               >
-                <div className="aspect-[4/5] w-full rounded-[14px] ptw-shimmer" />
+                <div className="aspect-square w-full rounded-[12px] ptw-shimmer" />
                 <div className="h-3 w-1/2 rounded-full ptw-shimmer" />
                 <div className="h-4 w-5/6 rounded-full ptw-shimmer" />
                 <div className="h-9 w-full rounded-full ptw-shimmer" />
@@ -521,7 +521,7 @@ export const HomeView: React.FC = () => {
             ))}
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="ptw-surface-card rounded-[26px] p-8 text-center space-y-3">
+          <div className="ptw-surface-card rounded-[24px] p-8 text-center space-y-3">
             <Coffee className="w-10 h-10 text-[#C86826] mx-auto opacity-70" />
             <h4 className="font-serif text-base font-bold text-[#26160F]">
               Tidak Ada Kopi yang Cocok
@@ -545,14 +545,14 @@ export const HomeView: React.FC = () => {
                 <article
                   key={p.id}
                   style={{ animationDelay: `${Math.min(idx, 3) * 35}ms` }}
-                  className="ptw-surface-card ptw-surface-card-interactive rounded-[26px] p-3 flex flex-col justify-between group ptw-card-reveal"
+                  className="ptw-surface-card ptw-surface-card-interactive rounded-[24px] p-3 flex flex-col justify-between group ptw-card-reveal"
                 >
                   <div className="relative mb-2.5">
                     <button
                       type="button"
                       onClick={() => setSelectedProductModal(p)}
                       aria-label={`Lihat detail ${p.name}`}
-                      className="relative aspect-[4/5] w-full rounded-[14px] overflow-hidden bg-[#FAF7F2] ptw-img-frame block cursor-pointer"
+                      className="relative aspect-square w-full rounded-[12px] overflow-hidden bg-[#FAF7F2] ptw-img-frame block cursor-pointer"
                     >
                       <img
                         src={p.image}
@@ -560,13 +560,10 @@ export const HomeView: React.FC = () => {
                         className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300 ease-out"
                       />
                     </button>
-                    <span className="pointer-events-none absolute top-2.5 left-2.5 font-mono text-[10px] font-bold uppercase tracking-wider bg-[#26160F]/90 text-[#FDB882] px-2.5 py-0.5 rounded-full backdrop-blur-xs whitespace-nowrap shadow-xs">
-                      {p.roastLevel}
-                    </span>
                     <button
                       type="button"
                       onClick={() => handleToggleFavorite(p.id)}
-                      className={`absolute top-2 right-2 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#5C4D46] hover:text-red-500 flex items-center justify-center cursor-pointer ${
+                      className={`absolute bottom-2 right-2 w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#5C4D46] hover:text-red-500 flex items-center justify-center cursor-pointer ${
                         poppedFavId === p.id ? 'ptw-heart-pop' : ''
                       }`}
                       aria-label={
@@ -584,8 +581,11 @@ export const HomeView: React.FC = () => {
                   </div>
 
                   <div className="flex-1 flex flex-col">
-                    <div className="flex items-center justify-between text-[10.5px] font-mono font-bold text-[#865225]">
-                      <span className="truncate uppercase tracking-wider pr-1">
+                    <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider bg-[#26160F] text-[#FDB882] px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-xs">
+                        {p.roastLevel}
+                      </span>
+                      <span className="font-mono text-[10.5px] font-bold text-[#865225] uppercase tracking-wider truncate">
                         {p.region}
                       </span>
                       <span className="flex items-center gap-0.5 text-[#C86826] shrink-0 font-bold ml-auto text-[11px] tabular-nums">
@@ -639,7 +639,7 @@ export const HomeView: React.FC = () => {
       </div>
 
       {/* 6. Storytelling Roastery Card */}
-      <div className="ptw-surface-card rounded-[26px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="ptw-surface-card rounded-[24px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#865225] uppercase tracking-wider">
             <Award className="w-4 h-4 text-[#C86826]" />

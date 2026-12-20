@@ -318,7 +318,7 @@ export const CartView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('catalog')}
-            className="min-h-[44px] mt-6 bg-[#26160F] hover:bg-[#C86826] text-white px-6 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+            className="min-h-[44px] mt-6 bg-[#26160F] hover:bg-[#C86826] text-white px-6 py-2.5 rounded-full font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 flex items-center justify-center"
           >
             Eksplorasi Katalog Kopi
           </button>
@@ -330,9 +330,9 @@ export const CartView: React.FC = () => {
   return (
     <div className="pb-24 pt-4 px-4 sm:px-6 bg-[#FAF7F2] min-h-full space-y-4 font-sans">
       {/* 1. Stepper Header */}
-      <div className="bg-white border border-[#ECE4DA] p-1.5 rounded-2xl flex items-center justify-between text-xs font-bold shadow-2xs depth-card rim-light">
+      <div className="bg-white border border-[#ECE4DA] p-2 rounded-[16px] flex items-center justify-between text-xs font-bold shadow-2xs depth-card rim-light">
         <div
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
             checkoutStep === 1 ? 'bg-[#26160F] text-white shadow-xs' : 'text-[#75645C]'
           }`}
         >
@@ -349,7 +349,7 @@ export const CartView: React.FC = () => {
         </div>
 
         <div
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
             checkoutStep === 2 ? 'bg-[#26160F] text-white shadow-xs' : 'text-[#75645C]'
           }`}
         >
@@ -365,7 +365,7 @@ export const CartView: React.FC = () => {
           Pengiriman
         </div>
 
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[#75645C]">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[#75645C]">
           <span className="w-4 h-4 rounded-full flex items-center justify-center text-[10px] bg-[#D9CEC5] text-[#26160F]">
             3
           </span>
@@ -374,8 +374,8 @@ export const CartView: React.FC = () => {
       </div>
 
       {/* Fresh Roast Batch Card */}
-      <div className="bg-white border border-[#ECE4DA] rounded-2xl p-3.5 flex items-start gap-3 shadow-2xs depth-card rim-light">
-        <div className="p-2.5 bg-[#FAF7F2] rounded-xl text-[#865225] shrink-0 border border-[#ECE4DA]">
+      <div className="bg-white border border-[#ECE4DA] rounded-[24px] p-3 flex items-start gap-3 shadow-2xs depth-card rim-light">
+        <div className="p-2.5 bg-[#FAF7F2] rounded-[12px] text-[#865225] shrink-0 border border-[#ECE4DA]">
           <Flame className="w-4 h-4 text-[#C86826]" />
         </div>
         <div>
@@ -396,10 +396,10 @@ export const CartView: React.FC = () => {
             {cart.map((item) => (
               <div
                 key={item.id}
-                className="bg-white rounded-3xl border border-[#ECE4DA] p-4 shadow-2xs space-y-3 depth-card rim-light"
+                className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 shadow-2xs space-y-3 depth-card rim-light"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#F4EFE9] shrink-0 border border-[#ECE4DA]">
+                  <div className="w-16 h-16 aspect-square rounded-[12px] overflow-hidden bg-[#F4EFE9] shrink-0 border border-[#ECE4DA]">
                     <img
                       src={item.product.image}
                       alt={item.product.name}
@@ -468,14 +468,14 @@ export const CartView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="bg-[#FAF7F2] p-2.5 rounded-xl flex items-center justify-between text-xs border border-[#ECE4DA]">
+                <div className="bg-[#FAF7F2] p-2.5 rounded-[12px] flex items-center justify-between text-xs border border-[#ECE4DA]">
                   {editingNoteId === item.id ? (
                     <div className="flex-1 flex items-center gap-2">
                       <input
                         type="text"
                         value={tempNote}
                         onChange={(e) => setTempNote(e.target.value)}
-                        className="flex-1 min-h-[36px] bg-white px-2.5 py-1 rounded-lg border border-[#D9CEC5] text-xs text-[#26160F] font-sans"
+                        className="flex-1 min-h-[36px] bg-white px-2.5 py-1 rounded-[12px] border border-[#D9CEC5] text-xs text-[#26160F] font-sans"
                         autoFocus
                       />
                       <button
@@ -484,7 +484,7 @@ export const CartView: React.FC = () => {
                           updateCartItemNotes(item.id, tempNote);
                           setEditingNoteId(null);
                         }}
-                        className="min-h-[36px] bg-[#26160F] text-white px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer hover:bg-[#382015]"
+                        className="min-h-[36px] bg-[#26160F] text-white px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer hover:bg-[#382015]"
                       >
                         Simpan
                       </button>
@@ -518,10 +518,10 @@ export const CartView: React.FC = () => {
             {/* Coupon Code */}
             <form
               onSubmit={handleApplyVoucher}
-              className="bg-white rounded-2xl border border-[#ECE4DA] p-3 shadow-2xs depth-card rim-light flex items-center justify-between gap-2 min-h-[50px]"
+              className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 shadow-2xs depth-card rim-light flex items-center justify-between gap-2 min-h-[50px]"
             >
               <div className="flex items-center gap-2.5 flex-1">
-                <div className="p-2 bg-[#FAF7F2] rounded-xl text-[#865225] border border-[#ECE4DA] shrink-0">
+                <div className="p-2 bg-[#FAF7F2] rounded-[12px] text-[#865225] border border-[#ECE4DA] shrink-0">
                   <Tag className="w-4 h-4 text-[#C86826]" />
                 </div>
                 <input
@@ -536,14 +536,14 @@ export const CartView: React.FC = () => {
                 <button
                   type="button"
                   onClick={removeVoucher}
-                  className="min-h-[40px] bg-[#EFE8E0] text-[#865225] text-xs font-bold px-3.5 py-1.5 rounded-xl hover:bg-[#E5DCD2] transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                  className="min-h-[40px] bg-[#EFE8E0] text-[#865225] text-xs font-bold px-3.5 py-1.5 rounded-full hover:bg-[#E5DCD2] transition-colors cursor-pointer flex items-center justify-center shrink-0"
                 >
                   TERPASANG ✓
                 </button>
               ) : (
                 <button
                   type="submit"
-                  className="min-h-[40px] bg-[#26160F] hover:bg-[#C86826] text-white text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer active:scale-95 flex items-center justify-center shrink-0 shadow-xs"
+                  className="min-h-[40px] bg-[#26160F] hover:bg-[#C86826] text-white text-xs font-bold px-4 py-2 rounded-full transition-all cursor-pointer active:scale-95 flex items-center justify-center shrink-0 shadow-xs"
                 >
                   Gunakan
                 </button>
@@ -551,7 +551,7 @@ export const CartView: React.FC = () => {
             </form>
 
             {/* Summary */}
-            <div className="bg-white rounded-3xl border border-[#ECE4DA] p-5 shadow-2xs depth-card rim-light space-y-3">
+            <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 sm:p-4 shadow-2xs depth-card rim-light space-y-3">
               <h4 className="font-serif text-[18px] font-bold text-[#26160F] pb-2 border-b border-[#F4EFE9]">
                 Ringkasan Pesanan
               </h4>
@@ -583,7 +583,7 @@ export const CartView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCheckoutStep(2)}
-                  className="min-h-[44px] flex items-center gap-2 bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-3 rounded-2xl font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+                  className="min-h-[44px] flex items-center gap-2 bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-3 rounded-full font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
                 >
                   Lanjut Pengiriman <ArrowRight className="w-4 h-4" />
                 </button>
@@ -607,7 +607,7 @@ export const CartView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
             <div className="lg:col-span-2 space-y-4">
               {/* Identity Mode */}
-              <div className="bg-white rounded-3xl border border-[#ECE4DA] p-5 shadow-2xs depth-card rim-light space-y-3">
+              <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 sm:p-4 shadow-2xs depth-card rim-light space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-serif text-[17px] font-bold text-[#26160F]">
                     Identitas Pemesan
@@ -617,7 +617,7 @@ export const CartView: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="bg-[#FAF7F2] p-1 rounded-2xl border border-[#ECE4DA] grid grid-cols-2 gap-1">
+                <div className="bg-[#FAF7F2] p-2 rounded-[16px] border border-[#ECE4DA] grid grid-cols-2 gap-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -627,7 +627,7 @@ export const CartView: React.FC = () => {
                       }
                       setIsGuestCheckout(false);
                     }}
-                    className={`min-h-[44px] py-2.5 px-2 rounded-xl text-xs text-center transition-all cursor-pointer flex items-center justify-center ${
+                    className={`min-h-[44px] py-2.5 px-2 rounded-[8px] text-xs text-center transition-all cursor-pointer flex items-center justify-center ${
                       !isGuestCheckout && isLoggedIn
                         ? 'bg-[#26160F] text-white shadow-xs font-bold'
                         : 'text-[#5C4D46] hover:bg-white/60 font-medium'
@@ -638,7 +638,7 @@ export const CartView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsGuestCheckout(true)}
-                    className={`min-h-[44px] py-2.5 px-2 rounded-xl text-xs text-center transition-all cursor-pointer flex items-center justify-center ${
+                    className={`min-h-[44px] py-2.5 px-2 rounded-[8px] text-xs text-center transition-all cursor-pointer flex items-center justify-center ${
                       isGuestCheckout || !isLoggedIn
                         ? 'bg-[#26160F] text-white shadow-xs font-bold'
                         : 'text-[#5C4D46] hover:bg-white/60 font-medium'
@@ -650,7 +650,7 @@ export const CartView: React.FC = () => {
 
                 {!isGuestCheckout && currentUser ? (
                   <div className="space-y-2.5">
-                    <div className="flex items-center gap-3 p-3 bg-[#FAF7F2] rounded-2xl border border-[#ECE4DA]">
+                    <div className="flex items-center gap-3 p-3 bg-[#FAF7F2] rounded-[12px] border border-[#ECE4DA]">
                       <img
                         src={currentUser.avatarUrl || '/assets/9e21e.png'}
                         alt={currentUser.fullName || currentUser.email}
@@ -784,7 +784,7 @@ export const CartView: React.FC = () => {
                         setDeliveryType(opt.type);
                         setCourierService(opt.id);
                       }}
-                      className={`p-3.5 rounded-3xl border transition-all cursor-pointer depth-card ${
+                      className={`p-3 rounded-[16px] border transition-all cursor-pointer depth-card ${
                         selected
                           ? 'bg-white border-[#26160F] shadow-sm ring-1 ring-[#26160F] rim-light'
                           : 'bg-[#FAF7F2] border-[#ECE4DA] hover:bg-white'
@@ -793,7 +793,7 @@ export const CartView: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div
-                            className={`p-2 rounded-2xl ${
+                            className={`p-2 rounded-[8px] ${
                               selected
                                 ? 'bg-[#26160F] text-[#FDB882]'
                                 : 'bg-[#EFE8E0] text-[#75645C]'
@@ -836,11 +836,11 @@ export const CartView: React.FC = () => {
                 })}
 
                 {deliveryType === 'delivery' && (
-                  <div className="bg-white rounded-3xl border border-[#ECE4DA] p-4.5 shadow-2xs depth-card rim-light space-y-2.5">
+                  <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 shadow-2xs depth-card rim-light space-y-2.5">
                     <label className="text-[11px] font-bold text-[#75645C] block">
                       Alamat Lengkap Pengantaran *
                     </label>
-                    <div className="flex items-center gap-2 bg-[#FAF7F2] p-2.5 rounded-xl border border-[#ECE4DA]">
+                    <div className="flex items-center gap-2 bg-[#FAF7F2] p-2.5 rounded-[12px] border border-[#ECE4DA]">
                       <MapPin className="w-4 h-4 text-[#C86826] shrink-0" />
                       <input
                         type="text"
@@ -885,7 +885,7 @@ export const CartView: React.FC = () => {
             </div>
 
             {/* Final Payment Summary */}
-            <div className="bg-white rounded-3xl border border-[#ECE4DA] p-5 shadow-2xs depth-card rim-light space-y-3">
+            <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 sm:p-4 shadow-2xs depth-card rim-light space-y-3">
               <h4 className="font-serif text-[17px] font-bold text-[#26160F] pb-2 border-b border-[#F4EFE9]">
                 Rincian Pembayaran
               </h4>
@@ -941,7 +941,7 @@ export const CartView: React.FC = () => {
                   type="button"
                   disabled={isSubmittingOrder}
                   onClick={handleProceedToQris}
-                  className="min-h-[44px] flex items-center gap-2 bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-3 rounded-2xl font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 disabled:opacity-60"
+                  className="min-h-[44px] flex items-center gap-2 bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-3 rounded-full font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 disabled:opacity-60"
                 >
                   {isSubmittingOrder ? 'Membuat QRIS...' : 'Bayar dengan QRIS'}
                   <ArrowRight className="w-4 h-4" />

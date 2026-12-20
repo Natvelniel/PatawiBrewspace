@@ -73,7 +73,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-[#FAF7F2] rounded-3xl max-w-[480px] w-full p-5 sm:p-6 depth-card rim-light border border-[#ECE4DA] shadow-[0_8px_32px_rgba(22,12,7,0.18)] max-h-[92vh] overflow-y-auto no-scrollbar relative animate-in zoom-in-95"
+        className="bg-[#FAF7F2] rounded-[28px] max-w-[480px] w-full p-4 depth-card rim-light border border-[#ECE4DA] shadow-[0_8px_32px_rgba(22,12,7,0.18)] max-h-[92vh] overflow-y-auto no-scrollbar relative animate-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3.5 border-b border-[#ECE4DA]">
@@ -129,7 +129,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             </div>
           </div>
 
-          <div className="bg-white p-3.5 rounded-2xl border border-[#ECE4DA] depth-card grid grid-cols-2 gap-2 text-xs">
+          <div className="bg-white p-3.5 rounded-[12px] border border-[#ECE4DA] depth-card grid grid-cols-2 gap-2 text-xs">
             <div>
               <span className="text-[9.5px] text-[#75645C] uppercase font-bold tracking-wider block">
                 Penerima / Pemesan:
@@ -165,7 +165,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#ECE4DA] p-3.5 space-y-2 text-xs">
+          <div className="bg-white rounded-[12px] border border-[#ECE4DA] p-3.5 space-y-2 text-xs">
             <div className="flex justify-between font-bold text-[10px] text-[#75645C] uppercase pb-1.5 border-b border-[#F4EFE9]">
               <span>Item Biji Kopi</span>
               <span>Subtotal</span>
@@ -219,7 +219,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#ECE4DA]">
+          <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-[12px] border border-[#ECE4DA]">
             <div>
               <span className="text-[10px] font-bold text-[#865225] uppercase block">
                 Validasi Faktur Digital
@@ -245,11 +245,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         )}
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 print:hidden">
-          <button
+            <button
             type="button"
             disabled={sendingEmail}
             onClick={handleResendEmail}
-            className="min-h-[44px] flex items-center justify-center gap-1.5 bg-white hover:bg-[#EFE8E0] text-[#26160F] border border-[#ECE4DA] rounded-xl text-xs font-bold cursor-pointer"
+            className="min-h-[44px] flex items-center justify-center gap-1.5 bg-white hover:bg-[#EFE8E0] text-[#26160F] border border-[#ECE4DA] rounded-full text-xs font-bold cursor-pointer"
           >
             <Mail className="w-3.5 h-3.5 text-[#C86826]" />
             {sendingEmail ? 'Mengirim...' : 'Kirim Ulang Email'}
@@ -257,7 +257,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
           <button
             type="button"
             onClick={handleDownload}
-            className="min-h-[44px] flex items-center justify-center gap-1.5 bg-[#26160F] hover:bg-[#C86826] text-white rounded-xl text-xs font-bold cursor-pointer"
+            className="min-h-[44px] flex items-center justify-center gap-1.5 bg-[#26160F] hover:bg-[#C86826] text-white rounded-full text-xs font-bold cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-[#FDB882]" />
             Cetak / Unduh PDF

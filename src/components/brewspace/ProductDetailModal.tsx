@@ -215,8 +215,8 @@ export const ProductDetailModal: React.FC = () => {
         </div>
 
         {/* Mobile Compact Header */}
-        <div className="px-5 py-3.5 flex md:hidden items-start gap-3 border-b border-[#ECE4DA] bg-white/85 backdrop-blur-xs shrink-0">
-          <div className="w-16 h-16 rounded-[14px] overflow-hidden bg-[#F4EFE9] shrink-0 ptw-img-frame">
+        <div className="p-4 flex md:hidden items-start gap-3 border-b border-[#ECE4DA] bg-white/85 backdrop-blur-xs shrink-0">
+          <div className="w-16 h-16 aspect-square rounded-[12px] overflow-hidden bg-[#F4EFE9] shrink-0 ptw-img-frame">
             <img
               src={product.image}
               alt={product.name}
@@ -257,18 +257,21 @@ export const ProductDetailModal: React.FC = () => {
         {/* Desktop 2-Column Editorial + Mobile Scrollable Body */}
         <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar md:grid md:grid-cols-12 md:overflow-hidden">
           {/* Desktop Left Column: Visual Showcase & Roast Log */}
-          <div className="hidden md:flex md:col-span-5 flex-col justify-between bg-[#F3ECE3] border-r border-[#ECE4DA] p-5 gap-4 overflow-y-auto overscroll-contain no-scrollbar">
+          <div className="hidden md:flex md:col-span-5 flex-col justify-between bg-[#F3ECE3] border-r border-[#ECE4DA] p-4 gap-4 overflow-y-auto overscroll-contain no-scrollbar">
             <div className="space-y-3.5">
-              <div className="relative aspect-[4/5] w-full rounded-[18px] overflow-hidden ptw-img-frame bg-[#FAF7F2]">
+              <div className="relative aspect-square w-full rounded-[12px] overflow-hidden ptw-img-frame bg-[#FAF7F2]">
                 <img
                   src={product.image}
                   alt={product.name}
                   className="w-full h-full object-cover"
                 />
-                <span className="absolute top-3 left-3 font-mono text-[10px] font-bold uppercase tracking-wider bg-[#26160F]/90 text-[#FDB882] px-2.5 py-1 rounded-full border border-white/10">
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider bg-[#26160F] text-[#FDB882] px-2.5 py-1 rounded-full border border-white/10">
                   {product.roastLevel}
                 </span>
-                <span className="absolute bottom-3 right-3 font-mono tabular-nums text-[11px] font-bold bg-white/95 text-[#26160F] px-2.5 py-1 rounded-full shadow-xs border border-[#ECE4DA]">
+                <span className="font-mono tabular-nums text-[11px] font-bold bg-white text-[#26160F] px-2.5 py-1 rounded-full shadow-xs border border-[#ECE4DA]">
                   {product.scores.cuppingScore} PTS
                 </span>
               </div>
@@ -336,9 +339,9 @@ export const ProductDetailModal: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex-1 md:overflow-y-auto overscroll-contain px-5 md:px-6 py-4 space-y-5 no-scrollbar">
+            <div className="flex-1 md:overflow-y-auto overscroll-contain p-4 space-y-4 no-scrollbar">
               {/* Cupping Score & Flavor Profile Card */}
-              <div className="ptw-surface-card p-4 rounded-[20px]">
+              <div className="ptw-surface-card p-3 rounded-[16px]">
                 <div className="flex items-center justify-between pb-2.5 border-b border-[#F4EFE9]">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-[#865225] uppercase tracking-wider">
                     <Sparkles className="w-4 h-4 text-[#C86826]" />
@@ -352,7 +355,7 @@ export const ProductDetailModal: React.FC = () => {
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-3">
-                  <div className="bg-[#FAF7F2] p-2.5 rounded-[14px] border border-[#ECE4DA] flex flex-col justify-between">
+                  <div className="bg-[#FAF7F2] p-2 rounded-[8px] border border-[#ECE4DA] flex flex-col justify-between">
                     <span className="text-[10px] font-mono font-bold text-[#75645C] uppercase tracking-wider block">
                       Keasaman
                     </span>
@@ -366,7 +369,7 @@ export const ProductDetailModal: React.FC = () => {
                       />
                     </div>
                   </div>
-                  <div className="bg-[#FAF7F2] p-2.5 rounded-[14px] border border-[#ECE4DA] flex flex-col justify-between">
+                  <div className="bg-[#FAF7F2] p-2 rounded-[8px] border border-[#ECE4DA] flex flex-col justify-between">
                     <span className="text-[10px] font-mono font-bold text-[#75645C] uppercase tracking-wider block">
                       Ketebalan
                     </span>
@@ -380,7 +383,7 @@ export const ProductDetailModal: React.FC = () => {
                       />
                     </div>
                   </div>
-                  <div className="bg-[#FAF7F2] p-2.5 rounded-[14px] border border-[#ECE4DA] flex flex-col justify-between">
+                  <div className="bg-[#FAF7F2] p-2 rounded-[8px] border border-[#ECE4DA] flex flex-col justify-between">
                     <span className="text-[10px] font-mono font-bold text-[#75645C] uppercase tracking-wider block">
                       Manis
                     </span>
@@ -443,7 +446,7 @@ export const ProductDetailModal: React.FC = () => {
                         key={w}
                         type="button"
                         onClick={() => setSelectedWeight(w)}
-                        className={`flex flex-col items-center justify-center p-3 rounded-[18px] text-center cursor-pointer tabular-nums ${
+                        className={`flex flex-col items-center justify-center p-2.5 rounded-[12px] text-center cursor-pointer tabular-nums ${
                           isSelected
                             ? 'ptw-btn-espresso'
                             : 'ptw-btn-surface text-[#26160F]'
@@ -487,14 +490,14 @@ export const ProductDetailModal: React.FC = () => {
                         key={g.id}
                         type="button"
                         onClick={() => setSelectedGrind(g.id)}
-                        className={`w-full text-left flex items-start gap-3 p-3.5 rounded-[18px] transition-all cursor-pointer active:scale-[0.99] ${
+                        className={`w-full text-left flex items-start gap-3 p-2.5 rounded-[16px] transition-all cursor-pointer active:scale-[0.99] ${
                           isSelected
                             ? 'bg-[#FDF6F0] border-2 border-[#C86826] shadow-xs ring-1 ring-[#C86826]/20'
                             : 'ptw-surface-card hover:border-[#D9CEC5]'
                         }`}
                       >
                         <div
-                          className={`p-2.5 rounded-xl shrink-0 mt-0.5 ${
+                          className={`p-2 rounded-[8px] shrink-0 mt-0.5 ${
                             isSelected
                               ? 'bg-[#26160F] text-[#FDB882]'
                               : 'bg-[#EFE8E0] text-[#75645C]'
@@ -534,13 +537,13 @@ export const ProductDetailModal: React.FC = () => {
                   value={customNotes}
                   onChange={(e) => setCustomNotes(e.target.value)}
                   placeholder="Contoh: Packing double seal, giling untuk V60 18g..."
-                  className="w-full min-h-[44px] bg-white border border-[#ECE4DA] rounded-2xl px-3.5 py-2 text-xs text-[#26160F] focus:outline-hidden focus:border-[#C86826]"
+                  className="w-full min-h-[44px] bg-white border border-[#ECE4DA] rounded-[12px] px-3.5 py-2 text-xs text-[#26160F] focus:outline-hidden focus:border-[#C86826]"
                 />
               </div>
             </div>
 
             {/* Sticky Footer */}
-            <div className="p-4 md:px-6 bg-white border-t border-[#ECE4DA] flex items-center gap-3 rim-light shrink-0">
+            <div className="p-4 bg-white border-t border-[#ECE4DA] flex items-center gap-3 rim-light shrink-0">
               <div className="flex items-center bg-[#EFE8E0] rounded-full p-1 border border-[#ECE4DA]">
                 <button
                   type="button"

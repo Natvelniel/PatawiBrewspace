@@ -87,7 +87,7 @@ export const GrindGuideModal: React.FC = () => {
       onClick={handleClose}
     >
       <div
-        className={`bg-[#FAF7F2] rounded-t-[28px] md:rounded-[28px] max-w-[460px] w-full p-5 pt-4 max-h-[90vh] overflow-y-auto overscroll-contain no-scrollbar ptw-surface-modal ${
+        className={`bg-[#FAF7F2] rounded-t-[28px] md:rounded-[28px] max-w-[460px] w-full p-4 max-h-[90vh] overflow-y-auto overscroll-contain no-scrollbar ptw-surface-modal ${
           isClosing
             ? 'ptw-sheet-out md:ptw-modal-out'
             : 'ptw-sheet-in md:ptw-modal-in'
@@ -131,7 +131,7 @@ export const GrindGuideModal: React.FC = () => {
             return (
               <div
                 key={idx}
-                className={`p-3.5 rounded-2xl border transition-all ${
+                className={`p-3 rounded-[12px] border transition-all ${
                   g.recommended
                     ? 'bg-[#FAF5EF] border-2 border-[#C86826] shadow-xs ring-1 ring-[#C86826]/20'
                     : 'bg-white border border-[#ECE4DA] depth-card hover:bg-[#FAF7F2]'
@@ -162,7 +162,7 @@ export const GrindGuideModal: React.FC = () => {
                 <p className="text-xs text-[#5C4D46] mt-2 leading-relaxed">
                   {g.desc}
                 </p>
-                <div className="mt-2.5 flex items-start gap-1.5 text-[11px] bg-[#F4EFE9] border border-[#ECE4DA] px-2.5 py-1.5 rounded-xl">
+                <div className="mt-2.5 flex items-start gap-1.5 text-[11px] bg-[#F4EFE9] border border-[#ECE4DA] px-2.5 py-1.5 rounded-[8px]">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#C86826] shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1 leading-snug">
                     <span className="text-[#75645C]">Cocok untuk: </span>

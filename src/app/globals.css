@@ -46,6 +46,15 @@
   --ptw-radius-md: 0.625rem;
   --ptw-radius-lg: 1rem;
 
+  /* Apple concentric corner radii (R_inner = R_outer - padding) */
+  --ptw-radius-modal: 28px;
+  --ptw-radius-modal-inner: 12px;
+  --ptw-radius-card: 24px;
+  --ptw-radius-card-inner: 12px;
+  --ptw-radius-tile: 16px;
+  --ptw-radius-tile-inner: 8px;
+  --ptw-radius-pill: 9999px;
+
   --ptw-shadow-float: 0 8px 24px rgb(62 39 35 / 0.12);
   --ptw-duration-fast: 150ms;
 }
@@ -427,6 +436,7 @@
   .ptw-img-frame {
     outline: 1px solid rgba(33, 21, 15, 0.1);
     outline-offset: -1px;
+    box-shadow: inset 0 0 0 1px rgba(38, 22, 15, 0.06);
   }
 
   /* Polished Studio Craft Buttons (Zero Plastic Bevels, Zero Muddy Glows) */

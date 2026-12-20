@@ -67,7 +67,7 @@ export const BrewSpaceBottomNav: React.FC = () => {
     >
       <div
         ref={dockRef}
-        className="pointer-events-auto relative max-w-md mx-auto rounded-full ptw-surface-espresso px-2 py-1.5 backdrop-blur-xl flex items-center justify-around"
+        className="pointer-events-auto relative max-w-md mx-auto rounded-full ptw-surface-espresso p-1.5 backdrop-blur-xl flex items-center justify-around"
       >
         {/* Gliding Crema Indicator Pill */}
         {pill.width > 0 && (

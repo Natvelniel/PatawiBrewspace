@@ -92,7 +92,7 @@ export const TrackingView: React.FC = () => {
       </div>
 
       {orders.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-[#ECE4DA] p-8 text-center space-y-3 depth-card rim-light">
+        <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-8 text-center space-y-3 depth-card rim-light">
           <Clock className="w-10 h-10 text-[#C86826] mx-auto opacity-80" />
           <h4 className="font-serif text-base font-bold text-[#26160F]">
             Belum Ada Pesanan Aktif
@@ -104,7 +104,7 @@ export const TrackingView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('catalog')}
-            className="min-h-[44px] bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+            className="min-h-[44px] bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer"
           >
             Mulai Belanja Kopi
           </button>
@@ -114,10 +114,10 @@ export const TrackingView: React.FC = () => {
           {orders.map((order) => (
             <div
               key={order.id}
-              className="bg-white rounded-3xl border border-[#ECE4DA] depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)] overflow-hidden"
+              className="bg-white rounded-[24px] border border-[#ECE4DA] depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)] overflow-hidden"
             >
               {/* Header */}
-              <div className="p-4 bg-[#FAF7F2] border-b border-[#ECE4DA] flex items-center justify-between gap-2">
+              <div className="p-3 bg-[#FAF7F2] border-b border-[#ECE4DA] flex items-center justify-between gap-2">
                 <div>
                   <span className="text-[10px] font-bold text-[#75645C] tracking-wider uppercase block">
                     {order.type === 'pickup'
@@ -143,10 +143,10 @@ export const TrackingView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 space-y-4">
+              <div className="p-3 space-y-4">
                 {/* Unpaid QRIS banner */}
                 {order.dbStatus === 'Menunggu Pembayaran' && (
-                  <div className="bg-[#FDF3EB] border border-[#FDB882]/60 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                  <div className="bg-[#FDF3EB] border border-[#FDB882]/60 rounded-[12px] p-3 flex items-center justify-between gap-3">
                     <div>
                       <span className="text-xs font-bold text-[#865225] block">
                         Menunggu Pembayaran QRIS
@@ -158,7 +158,7 @@ export const TrackingView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPayOrder(order)}
-                      className="min-h-[40px] bg-[#26160F] hover:bg-[#C86826] text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="min-h-[40px] bg-[#26160F] hover:bg-[#C86826] text-white px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <QrCode className="w-3.5 h-3.5 text-[#FDB882]" />
                       Bayar QRIS
@@ -168,7 +168,7 @@ export const TrackingView: React.FC = () => {
 
                 {/* Pickup PIN card */}
                 {order.type === 'pickup' && order.pickupPin && (
-                  <div className="bg-[#26160F] text-white rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div className="bg-[#26160F] text-white rounded-[12px] p-3.5 flex items-center justify-between gap-3">
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#FDB882] block">
                         PIN Pengambilan Barista
@@ -177,7 +177,7 @@ export const TrackingView: React.FC = () => {
                         {order.pickupLocation?.name}
                       </p>
                     </div>
-                    <span className="font-mono text-xl font-bold tracking-widest bg-white text-[#26160F] px-3.5 py-1.5 rounded-xl">
+                    <span className="font-mono text-xl font-bold tracking-widest bg-white text-[#26160F] px-3.5 py-1.5 rounded-[8px]">
                       {order.pickupPin}
                     </span>
                   </div>
@@ -185,7 +185,7 @@ export const TrackingView: React.FC = () => {
 
                 {/* Live Map Preview for Delivery */}
                 {order.type === 'delivery' && order.isPaymentVerified && (
-                  <div className="relative h-36 rounded-2xl overflow-hidden border border-[#ECE4DA] shadow-inner bg-[#E5E3DF]">
+                  <div className="relative h-36 rounded-[12px] overflow-hidden border border-[#ECE4DA] shadow-inner bg-[#E5E3DF]">
                     <img
                       src="/assets/048b7.png"
                       alt="Peta Pengantaran"
@@ -278,7 +278,7 @@ export const TrackingView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setInvoiceOrder(order)}
-                    className="min-h-[40px] flex-1 bg-[#FAF7F2] hover:bg-[#EFE8E0] text-[#26160F] border border-[#ECE4DA] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] flex-1 bg-[#FAF7F2] hover:bg-[#EFE8E0] text-[#26160F] border border-[#ECE4DA] rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <FileDown className="w-3.5 h-3.5 text-[#C86826]" />
                     Lihat Invoice
@@ -286,7 +286,7 @@ export const TrackingView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleReorder(order)}
-                    className="min-h-[40px] flex-1 bg-[#26160F] hover:bg-[#C86826] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] flex-1 bg-[#26160F] hover:bg-[#C86826] text-white rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-[#FDB882]" />
                     Pesan Lagi

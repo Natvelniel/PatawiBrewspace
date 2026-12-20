@@ -162,10 +162,10 @@ export const AuthModal: React.FC = () => {
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto overscroll-contain space-y-5 no-scrollbar">
+        <div className="p-4 overflow-y-auto overscroll-contain space-y-4 no-scrollbar">
           {isLoggedIn && currentUser ? (
             <div className="space-y-4">
-              <div className="bg-white p-4.5 rounded-2xl depth-card space-y-3">
+              <div className="bg-white p-4 rounded-[12px] depth-card space-y-3">
                 <div className="flex items-center gap-3.5">
                   <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-[#C86826] bg-[#FAF7F2] shrink-0">
                     <img
@@ -227,21 +227,21 @@ export const AuthModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="min-h-[44px] w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-2xl py-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] w-full bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-full py-3 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" /> Keluar dari Akun
               </button>
             </div>
           ) : (
             <>
-              <div className="bg-[#EFE8E0] p-1 rounded-2xl grid grid-cols-2 gap-1 text-xs">
+              <div className="bg-[#EFE8E0] p-1 rounded-[16px] grid grid-cols-2 gap-1 text-xs">
                 <button
                   type="button"
                   onClick={() => {
                     setAuthMode('login');
                     setErrorMsg(null);
                   }}
-                  className={`min-h-[40px] rounded-xl font-bold transition-all cursor-pointer ${
+                  className={`min-h-[40px] rounded-[12px] font-bold transition-all cursor-pointer ${
                     authMode === 'login'
                       ? 'bg-[#26160F] text-white shadow-xs'
                       : 'text-[#5C4D46]'
@@ -255,7 +255,7 @@ export const AuthModal: React.FC = () => {
                     setAuthMode('register');
                     setErrorMsg(null);
                   }}
-                  className={`min-h-[40px] rounded-xl font-bold transition-all cursor-pointer ${
+                  className={`min-h-[40px] rounded-[12px] font-bold transition-all cursor-pointer ${
                     authMode === 'register'
                       ? 'bg-[#26160F] text-white shadow-xs'
                       : 'text-[#5C4D46]'
@@ -282,7 +282,7 @@ export const AuthModal: React.FC = () => {
                     <label className="text-[11px] font-bold text-[#75645C] block mb-1">
                       Nama Lengkap
                     </label>
-                    <div className="flex items-center gap-2 bg-white border border-[#ECE4DA] rounded-xl px-3 min-h-[44px]">
+                    <div className="flex items-center gap-2 bg-white border border-[#ECE4DA] rounded-[12px] px-3 min-h-[44px]">
                       <User className="w-4 h-4 text-[#865225]" />
                       <input
                         type="text"
@@ -300,7 +300,7 @@ export const AuthModal: React.FC = () => {
                   <label className="text-[11px] font-bold text-[#75645C] block mb-1">
                     Email
                   </label>
-                  <div className="flex items-center gap-2 bg-white border border-[#ECE4DA] rounded-xl px-3 min-h-[44px]">
+                  <div className="flex items-center gap-2 bg-white border border-[#ECE4DA] rounded-[12px] px-3 min-h-[44px]">
                     <Mail className="w-4 h-4 text-[#865225]" />
                     <input
                       type="email"
@@ -317,7 +317,7 @@ export const AuthModal: React.FC = () => {
                   <label className="text-[11px] font-bold text-[#75645C] block mb-1">
                     Password
                   </label>
-                  <div className="flex items-center gap-2 bg-white border border-[#ECE4DA] rounded-xl px-3 min-h-[44px]">
+                  <div className="flex items-center gap-2 bg-white border border-[#ECE4DA] rounded-[12px] px-3 min-h-[44px]">
                     <Lock className="w-4 h-4 text-[#865225]" />
                     <input
                       type={showPassword ? 'text' : 'password'}

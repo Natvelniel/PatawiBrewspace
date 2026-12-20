@@ -182,7 +182,7 @@ export const FilterModal: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-6 overflow-y-auto overscroll-contain space-y-5 no-scrollbar text-xs">
+        <div className="p-4 overflow-y-auto overscroll-contain space-y-5 no-scrollbar text-xs">
           <div>
             <label className="font-bold text-[#26160F] block mb-2 text-xs">
               Kategori Produk
@@ -197,7 +197,7 @@ export const FilterModal: React.FC = () => {
                     onClick={() =>
                       setFilterCriteria((prev) => ({ ...prev, category: c }))
                     }
-                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full font-semibold transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#26160F] text-[#FDB882] shadow-xs'
                         : 'bg-white text-[#5C4D46] border border-[#ECE4DA] hover:bg-[#FAF7F2]'
@@ -224,7 +224,7 @@ export const FilterModal: React.FC = () => {
                     onClick={() =>
                       setFilterCriteria((prev) => ({ ...prev, roast: r }))
                     }
-                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full font-semibold transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#26160F] text-[#FDB882] shadow-xs'
                         : 'bg-white text-[#5C4D46] border border-[#ECE4DA] hover:bg-[#FAF7F2]'
@@ -251,7 +251,7 @@ export const FilterModal: React.FC = () => {
                     onClick={() =>
                       setFilterCriteria((prev) => ({ ...prev, process: p }))
                     }
-                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full font-semibold transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#26160F] text-[#FDB882] shadow-xs'
                         : 'bg-white text-[#5C4D46] border border-[#ECE4DA] hover:bg-[#FAF7F2]'
@@ -278,7 +278,7 @@ export const FilterModal: React.FC = () => {
                     onClick={() =>
                       setFilterCriteria((prev) => ({ ...prev, maxPrice: pr.max }))
                     }
-                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-[12px] border text-left transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#26160F] text-white border-[#26160F]'
                         : 'bg-white text-[#5C4D46] border-[#ECE4DA] hover:bg-[#FAF7F2]'
@@ -307,7 +307,7 @@ export const FilterModal: React.FC = () => {
                     onClick={() =>
                       setFilterCriteria((prev) => ({ ...prev, sortBy: s.id }))
                     }
-                    className={`flex items-center justify-between px-3.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`flex items-center justify-between px-3.5 py-2 rounded-[12px] border text-left transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[#26160F] text-white border-[#26160F]'
                         : 'bg-white text-[#5C4D46] border-[#ECE4DA] hover:bg-[#FAF7F2]'
