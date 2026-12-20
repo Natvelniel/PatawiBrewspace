@@ -64,11 +64,11 @@ export function ProductCard({
           className="h-full w-full object-cover"
         />
         {!hasAnyStock ? (
-          <span className="absolute left-2.5 top-2.5 rounded-[var(--ptw-radius-sm)] bg-[var(--color-danger-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--color-danger)]">
+          <span className="absolute bottom-2.5 left-2.5 rounded-[var(--ptw-radius-sm)] bg-[var(--color-danger-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--color-danger)]">
             Habis
           </span>
         ) : totalStock <= 5 ? (
-          <span className="absolute left-2.5 top-2.5 rounded-[var(--ptw-radius-sm)] bg-[var(--color-warning-bg)] px-2.5 py-1 text-xs font-semibold tabular-nums text-[var(--color-warning)]">
+          <span className="absolute bottom-2.5 left-2.5 rounded-[var(--ptw-radius-sm)] bg-[var(--color-warning-bg)] px-2.5 py-1 text-xs font-semibold tabular-nums text-[var(--color-warning)]">
             Sisa {totalStock}
           </span>
         ) : null}
