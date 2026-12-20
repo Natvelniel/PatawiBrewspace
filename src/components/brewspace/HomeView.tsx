@@ -62,6 +62,30 @@ export const HomeView: React.FC = () => {
 
   const [poppedFavId, setPoppedFavId] = useState<string | null>(null);
   const popTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [heroParallax, setHeroParallax] = useState(0);
+
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        const y = Math.min(480, Math.max(0, window.scrollY));
+        setHeroParallax(Math.round(y * 0.14 * 10) / 10);
+        rafId = 0;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
 
   const handleToggleFavorite = (productId: string) => {
     setPoppedFavId(productId);
@@ -264,15 +288,21 @@ export const HomeView: React.FC = () => {
         )}
 
         <section className="relative overflow-hidden rounded-[28px] ptw-surface-espresso text-white px-6 py-8 sm:px-10 sm:py-11 min-h-[300px] sm:min-h-[340px] flex flex-col justify-between">
-          <img
-            src="/assets/c291c.png"
-            alt=""
+          <div
             aria-hidden="true"
-            width={720}
-            height={480}
-            fetchPriority="high"
-            className="absolute right-0 top-0 bottom-0 h-full w-full sm:w-[66%] object-cover opacity-70 pointer-events-none select-none ptw-hero-photo-settle"
-          />
+            className="absolute right-0 top-0 bottom-0 h-full w-full sm:w-[66%] pointer-events-none select-none"
+            style={{ transform: `translate3d(0, ${heroParallax}px, 0)` }}
+          >
+            <img
+              src="/assets/c291c.png"
+              alt=""
+              aria-hidden="true"
+              width={720}
+              height={480}
+              fetchPriority="high"
+              className="w-full h-full object-cover opacity-70 ptw-hero-photo-settle"
+            />
+          </div>
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-gradient-to-r from-[#160C07] via-[#1B0F09]/88 via-50% to-[#160C07]/25 pointer-events-none"
@@ -285,19 +315,27 @@ export const HomeView: React.FC = () => {
           <div className="relative z-10 max-w-xl space-y-3.5">
             <p
               className="ptw-hero-rise text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-crema-300)]"
-              style={{ '--ptw-delay': '40ms' } as React.CSSProperties}
+              style={{ '--ptw-delay': '60ms' } as React.CSSProperties}
             >
               Patawi Coffee Roastery · Purwokerto Utara
             </p>
-            <h1
-              className="ptw-hero-rise font-serif text-3xl sm:text-5xl font-bold leading-[1.1] tracking-[-0.015em] text-white"
-              style={{ '--ptw-delay': '120ms' } as React.CSSProperties}
-            >
-              Sangrai Segar Mingguan
+            <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-[1.1] tracking-[-0.015em] text-white flex flex-wrap gap-x-2.5 sm:gap-x-3">
+              {['Sangrai', 'Segar', 'Mingguan'].map((word, idx) => (
+                <span key={word} className="overflow-hidden inline-block pb-1">
+                  <span
+                    className="ptw-hero-word inline-block"
+                    style={
+                      { '--ptw-delay': `${140 + idx * 85}ms` } as React.CSSProperties
+                    }
+                  >
+                    {word}
+                  </span>
+                </span>
+              ))}
             </h1>
             <p
               className="ptw-hero-rise text-sm sm:text-[15px] text-[#EDE2D6] leading-relaxed max-w-lg"
-              style={{ '--ptw-delay': '200ms' } as React.CSSProperties}
+              style={{ '--ptw-delay': '380ms' } as React.CSSProperties}
             >
               Espresso blend premium, komersial, dan robusta pilihan yang
               disangrai segar untuk seduh rumahan maupun kedai. Free sampling
@@ -307,7 +345,7 @@ export const HomeView: React.FC = () => {
 
           <div
             className="ptw-hero-rise relative z-10 mt-7 flex flex-wrap items-center gap-3"
-            style={{ '--ptw-delay': '280ms' } as React.CSSProperties}
+            style={{ '--ptw-delay': '480ms' } as React.CSSProperties}
           >
             <button
               type="button"
@@ -362,10 +400,9 @@ export const HomeView: React.FC = () => {
       </div>
 
       {/* Band 3: Borderless Editorial Trust Strip (Breaks Card Soup!) */}
-      <ScrollReveal className="max-w-6xl mx-auto px-4 sm:px-6 py-7">
-        <section>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 md:divide-x md:divide-[var(--color-border-strong)]">
-          <div className="flex items-start gap-3.5 md:pr-6">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-7">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 md:divide-x md:divide-[var(--color-border-strong)]">
+          <ScrollReveal delayMs={0} className="flex items-start gap-3.5 md:pr-6">
             <SealCheck
               size={26}
               weight="duotone"
@@ -381,9 +418,9 @@ export const HomeView: React.FC = () => {
                 aroma dan crema tetap optimal.
               </p>
             </div>
-          </div>
+          </ScrollReveal>
 
-          <div className="flex items-start gap-3.5 md:px-6">
+          <ScrollReveal delayMs={100} className="flex items-start gap-3.5 md:px-6">
             <BookOpen
               size={26}
               weight="duotone"
@@ -405,9 +442,9 @@ export const HomeView: React.FC = () => {
                 </button>
               </p>
             </div>
-          </div>
+          </ScrollReveal>
 
-          <div className="flex items-start gap-3.5 md:pl-6">
+          <ScrollReveal delayMs={200} className="flex items-start gap-3.5 md:pl-6">
             <Storefront
               size={26}
               weight="duotone"
@@ -423,10 +460,9 @@ export const HomeView: React.FC = () => {
                 untuk rumah atau kedai Anda.
               </p>
             </div>
-            </div>
-          </div>
-        </section>
-      </ScrollReveal>
+          </ScrollReveal>
+        </div>
+      </section>
 
       {/* Band 4: Soft Cream Tonal Surface — Categories, Search, & Product Grid */}
       <div className="w-full bg-[var(--color-bg-soft)] border-t border-[var(--color-border-strong)]/80 py-10">
@@ -453,68 +489,69 @@ export const HomeView: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
-              {categories.map((cat) => {
+              {categories.map((cat, idx) => {
                 const Icon = cat.icon;
                 const count = products.filter((p) =>
                   matchesProductCategory(p, cat.id),
                 ).length;
                 const isSelected = activeCategory === cat.id;
                 return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      const next = isSelected ? 'Semua' : cat.id;
-                      setSelectedCategory(next);
-                      setFilterCriteria((prev) => ({ ...prev, category: next }));
-                    }}
-                    className={`group min-h-[76px] p-4 rounded-[18px] text-left flex items-center gap-3.5 transition-[transform,box-shadow,border-color,background-color] duration-200 active:scale-[0.98] ${
-                      isSelected
-                        ? 'ptw-surface-espresso text-white'
-                        : 'ptw-surface-card ptw-surface-card-interactive text-[var(--color-text-primary)]'
-                    }`}
-                  >
-                    <div
-                      className={`w-11 h-11 rounded-[12px] shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${
+                  <ScrollReveal key={cat.id} delayMs={idx * 90}>
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        const next = isSelected ? 'Semua' : cat.id;
+                        setSelectedCategory(next);
+                        setFilterCriteria((prev) => ({ ...prev, category: next }));
+                      }}
+                      className={`group w-full min-h-[76px] p-4 rounded-[18px] text-left flex items-center gap-3.5 transition-[transform,box-shadow,border-color,background-color] duration-200 active:scale-[0.98] ${
                         isSelected
-                          ? 'ptw-icon-well-dark text-[var(--ptw-crema-300)]'
-                          : 'ptw-icon-well text-[var(--color-text-accent)]'
+                          ? 'ptw-surface-espresso text-white'
+                          : 'ptw-surface-card ptw-surface-card-interactive text-[var(--color-text-primary)]'
                       }`}
                     >
-                      <Icon
-                        size={22}
-                        weight="duotone"
-                        aria-hidden="true"
-                        className="drop-shadow-[0_1px_1px_rgba(32,19,12,0.2)]"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold truncate">
-                          {cat.label}
-                        </span>
-                        <span
-                          className={`text-xs font-bold tabular-nums shrink-0 px-2.5 py-0.5 rounded-full ${
-                            isSelected
-                              ? 'ptw-pill-count-dark text-[var(--ptw-gold-200)]'
-                              : 'ptw-pill-count text-[var(--color-text-secondary)]'
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      </div>
-                      <p
-                        className={`text-xs mt-0.5 truncate ${
+                      <div
+                        className={`w-11 h-11 rounded-[12px] shrink-0 flex items-center justify-center transition-transform duration-200 ease-out group-hover:scale-110 group-hover:-rotate-3 ${
                           isSelected
-                            ? 'text-[#EFE4DA]'
-                            : 'text-[var(--color-text-muted)]'
+                            ? 'ptw-icon-well-dark text-[var(--ptw-crema-300)]'
+                            : 'ptw-icon-well text-[var(--color-text-accent)]'
                         }`}
                       >
-                        {cat.note}
-                      </p>
-                    </div>
-                  </button>
+                        <Icon
+                          size={22}
+                          weight="duotone"
+                          aria-hidden="true"
+                          className="drop-shadow-[0_1px_1px_rgba(32,19,12,0.2)]"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold truncate">
+                            {cat.label}
+                          </span>
+                          <span
+                            className={`text-xs font-bold tabular-nums shrink-0 px-2.5 py-0.5 rounded-full ${
+                              isSelected
+                                ? 'ptw-pill-count-dark text-[var(--ptw-gold-200)]'
+                                : 'ptw-pill-count text-[var(--color-text-secondary)]'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </div>
+                        <p
+                          className={`text-xs mt-0.5 truncate ${
+                            isSelected
+                              ? 'text-[#EFE4DA]'
+                              : 'text-[var(--color-text-muted)]'
+                          }`}
+                        >
+                          {cat.note}
+                        </p>
+                      </div>
+                    </button>
+                  </ScrollReveal>
                 );
               })}
             </div>

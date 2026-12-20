@@ -75,7 +75,7 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
       style={
         staggerIndex !== undefined
           ? ({
-              '--ptw-delay': `${Math.min(staggerIndex, 8) * 55}ms`,
+              '--ptw-delay': `${Math.min(staggerIndex, 8) * 70}ms`,
             } as React.CSSProperties)
           : undefined
       }

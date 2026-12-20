@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle } from '@phosphor-icons/react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 import { BrewSpaceHeader } from './BrewSpaceHeader';
@@ -27,6 +27,10 @@ export const BrewSpaceCustomerApp: React.FC = () => {
     showGrindGuide,
   } = useBrewSpace();
   const topRef = useRef<HTMLDivElement>(null);
+  const [introReady, setIntroReady] = useState(false);
+  const handleRevealStart = useCallback(() => {
+    setIntroReady(true);
+  }, []);
 
   const isAnyModalOpen =
     Boolean(selectedProductModal) ||
@@ -63,9 +67,10 @@ export const BrewSpaceCustomerApp: React.FC = () => {
   return (
     <div
       ref={topRef}
+      data-intro-ready={introReady ? 'true' : 'false'}
       className="min-h-screen w-full ptw-roastery-bg text-[var(--color-text-primary)] flex flex-col"
     >
-      <BrewSpaceIntroLoader />
+      <BrewSpaceIntroLoader onRevealStart={handleRevealStart} />
       <div
         className="min-h-screen w-full flex flex-col ptw-stage"
         aria-hidden={isAnyModalOpen || undefined}
