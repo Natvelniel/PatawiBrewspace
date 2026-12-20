@@ -130,7 +130,11 @@ export function StoreTogglePanel({
   return (
     <section
       aria-labelledby="store-toggle-heading"
-      className="rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-3.5 sm:px-5"
+      className={`ptw-admin-card rounded-[var(--ptw-radius-lg)] border-l-[4px] px-4 py-4 sm:px-5 ${
+        isOpen
+          ? 'border-l-[var(--color-success)]'
+          : 'border-l-[var(--color-danger)]'
+      }`}
     >
       <h2 id="store-toggle-heading" className="sr-only">
         Kontrol Operasional Toko
@@ -149,14 +153,14 @@ export function StoreTogglePanel({
             >
               <span
                 aria-hidden="true"
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 ${
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full shadow-[inset_0_1px_3px_rgba(0,0,0,0.22)] transition-colors duration-150 ${
                   isOpen
                     ? 'bg-[var(--color-success)]'
                     : 'bg-[var(--color-danger)]'
                 }`}
               >
                 <span
-                  className={`inline-block h-4 w-4 rounded-full bg-[var(--ptw-ivory-50)] transition-transform duration-150 ${
+                  className={`inline-block h-5 w-5 rounded-full bg-[var(--ptw-ivory-50)] shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-transform duration-150 ${
                     isOpen ? 'translate-x-6' : 'translate-x-1'
                   }`}
                 />
@@ -203,7 +207,7 @@ export function StoreTogglePanel({
               value={closedMessage}
               onChange={(e) => updateDraft(isOpen, e.target.value)}
               placeholder="Contoh: Sedang full roasting, buka kembali pukul 14.00"
-              className="min-h-[44px] min-w-0 flex-1 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-soft)] px-3.5 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:bg-[var(--color-bg-surface)]"
+              className="ptw-admin-input min-h-[44px] min-w-0 flex-1 rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
             />
           </div>
 
@@ -211,7 +215,7 @@ export function StoreTogglePanel({
             type="submit"
             disabled={isSaving}
             aria-busy={isSaving}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
+            className="ptw-btn-terracotta inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[var(--ptw-radius-md)] px-5 py-2 text-sm font-semibold"
           >
             {isSaving ? 'Menyimpan...' : 'Simpan Status'}
           </button>

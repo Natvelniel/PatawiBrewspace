@@ -112,9 +112,12 @@ export function AdminStockLogsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
         <div className="space-y-1">
-          <h1 className="font-sans text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
+            Audit Inventaris
+          </p>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Buku Besar Stok
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)]">
@@ -127,7 +130,7 @@ export function AdminStockLogsClient({
           type="button"
           disabled={isLoading}
           onClick={() => void fetchMovements(reasonFilter)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+          className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
         >
           <ArrowClockwise size={16} aria-hidden="true" />
           <span>Muat Ulang</span>
@@ -136,7 +139,7 @@ export function AdminStockLogsClient({
 
       <section
         aria-label="Filter alasan mutasi stok"
-        className="flex flex-wrap items-end gap-3 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4"
+        className="ptw-admin-panel flex flex-wrap items-end gap-3 rounded-[var(--ptw-radius-lg)] p-4"
       >
         <div className="min-w-0 flex-1 space-y-1 sm:max-w-xs">
           <label
@@ -226,7 +229,11 @@ export function AdminStockLogsClient({
             {items.map((item) => (
               <article
                 key={item.id}
-                className="space-y-2 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4 text-sm"
+                className={`ptw-admin-card space-y-2 rounded-[var(--ptw-radius-lg)] border-l-[4px] p-4 text-sm ${
+                  item.delta > 0
+                    ? 'border-l-[var(--color-success)]'
+                    : 'border-l-[var(--color-danger)]'
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold text-[var(--color-text-primary)]">
@@ -264,22 +271,25 @@ export function AdminStockLogsClient({
             ))}
           </div>
 
-          <div className="hidden overflow-x-auto rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] lg:block">
+          <div className="ptw-admin-card hidden overflow-x-auto rounded-[var(--ptw-radius-lg)] lg:block">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-[var(--color-border)] bg-[var(--color-bg-canvas)]/60 text-xs font-semibold text-[var(--color-text-primary)]">
+              <thead className="border-b border-[var(--color-border-strong)] bg-[#F2EAE0] text-xs font-bold uppercase tracking-[0.04em] text-[var(--color-text-secondary)]">
                 <tr>
-                  <th className="px-4 py-3">Waktu (WIB)</th>
-                  <th className="px-4 py-3">Produk & SKU</th>
-                  <th className="px-4 py-3">Delta</th>
-                  <th className="px-4 py-3">Saldo Akhir</th>
-                  <th className="px-4 py-3">Alasan & Catatan</th>
-                  <th className="px-4 py-3">Aktor</th>
-                  <th className="px-4 py-3">Pesanan</th>
+                  <th className="px-4 py-3.5">Waktu (WIB)</th>
+                  <th className="px-4 py-3.5">Produk &amp; SKU</th>
+                  <th className="px-4 py-3.5">Delta</th>
+                  <th className="px-4 py-3.5">Saldo Akhir</th>
+                  <th className="px-4 py-3.5">Alasan &amp; Catatan</th>
+                  <th className="px-4 py-3.5">Aktor</th>
+                  <th className="px-4 py-3.5">Pesanan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border)]">
                 {items.map((item) => (
-                  <tr key={item.id} className="align-top">
+                  <tr
+                    key={item.id}
+                    className="align-top transition-colors odd:bg-white even:bg-[var(--color-bg-soft)]/55 hover:bg-[#F5ECE0]"
+                  >
                     <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-[var(--color-text-secondary)]">
                       {formatOrderDateTime(item.createdAt)}
                     </td>

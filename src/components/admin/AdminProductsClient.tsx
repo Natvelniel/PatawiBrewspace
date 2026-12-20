@@ -310,10 +310,13 @@ export function AdminProductsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
         <div className="space-y-1">
-          <h1 className="font-sans text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Produk, Harga & Stok
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
+            Katalog &amp; Gudang
+          </p>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
+            Produk, Harga &amp; Stok
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)]">
             Kelola metadata dan harga varian secara terpisah dari mutasi stok
@@ -326,7 +329,7 @@ export function AdminProductsClient({
             type="button"
             disabled={isLoading}
             onClick={() => void fetchProducts(includeDeleted)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+            className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
           >
             <ArrowClockwise size={16} aria-hidden="true" />
             <span>Muat Ulang</span>
@@ -342,7 +345,7 @@ export function AdminProductsClient({
                 triggerElement: event.currentTarget,
               })
             }
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
+            className="ptw-btn-terracotta inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 py-2 text-sm font-semibold"
           >
             <Plus size={16} weight="bold" aria-hidden="true" />
             <span>Tambah Produk</span>
@@ -352,7 +355,7 @@ export function AdminProductsClient({
 
       <section
         aria-label="Filter produk"
-        className="flex flex-wrap items-end justify-between gap-4 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4"
+        className="ptw-admin-panel flex flex-wrap items-end justify-between gap-4 rounded-[var(--ptw-radius-lg)] p-4"
       >
         <div className="min-w-0 flex-1 space-y-1 sm:max-w-sm">
           <label
@@ -373,7 +376,7 @@ export function AdminProductsClient({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Nama biji kopi atau SKU..."
-              className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] py-2 pl-9 pr-3 text-sm text-[var(--color-text-primary)]"
+              className="ptw-admin-input min-h-[44px] w-full rounded-[var(--ptw-radius-md)] py-2 pl-9 pr-3 text-sm text-[var(--color-text-primary)]"
             />
           </div>
         </div>
@@ -479,22 +482,28 @@ export function AdminProductsClient({
             return (
               <article
                 key={product.id}
-                className="space-y-4 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4 sm:p-5"
+                className={`ptw-admin-card ptw-admin-card-interactive space-y-4 rounded-[var(--ptw-radius-lg)] border-l-[4px] p-4 sm:p-5 ${
+                  isArchived
+                    ? 'border-l-[var(--color-warning)] opacity-90'
+                    : product.isActive
+                      ? 'border-l-[var(--color-success)]'
+                      : 'border-l-[var(--color-danger)]'
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
                   <div className="flex min-w-0 items-start gap-3.5">
                     <img
                       src={imgSrc}
                       alt={product.name}
-                      width={56}
-                      height={56}
+                      width={60}
+                      height={60}
                       onError={() =>
                         setFailedImages((prev) => ({
                           ...prev,
                           [imageFailKey]: true,
                         }))
                       }
-                      className="h-14 w-14 shrink-0 rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] object-cover"
+                      className="ptw-img-frame h-[60px] w-[60px] shrink-0 rounded-[12px] bg-[var(--color-bg-canvas)] object-cover"
                     />
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -502,25 +511,26 @@ export function AdminProductsClient({
                           {product.name}
                         </h2>
                         <span
-                          className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2 py-0.5 text-xs font-semibold ${
+                          className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
                             product.isActive
-                              ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
-                              : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                              ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] ring-[var(--color-success)]/25'
+                              : 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] ring-[var(--color-danger)]/25'
                           }`}
                         >
                           {product.isActive ? 'Aktif' : 'Nonaktif'}
                         </span>
                         {isArchived && (
-                          <span className="inline-flex items-center rounded-[var(--ptw-radius-sm)] bg-[var(--color-warning-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warning)]">
+                          <span className="inline-flex items-center rounded-[var(--ptw-radius-sm)] bg-[var(--color-warning-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-warning)] ring-1 ring-inset ring-[var(--color-warning)]/25">
                             Diarsipkan
                           </span>
                         )}
-                        <span className="text-xs tabular-nums text-[var(--color-text-secondary)]">
+                        <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-oat)] px-2 py-0.5 font-mono text-xs tabular-nums text-[var(--color-text-secondary)]">
                           v{product.version}
                         </span>
                       </div>
                       <p className="text-xs font-medium text-[var(--color-text-secondary)]">
-                        {categoryLabel} | {roastLabel} | ID: {product.id}
+                        {categoryLabel} · {roastLabel} ·{' '}
+                        <span className="font-mono">{product.id}</span>
                       </p>
                       {product.tastingNotes && (
                         <p className="text-xs text-[var(--color-text-secondary)]">
@@ -541,7 +551,7 @@ export function AdminProductsClient({
                           triggerElement: event.currentTarget,
                         })
                       }
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+                      className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text-primary)]"
                     >
                       <PencilSimple size={15} aria-hidden="true" />
                       <span>Edit Metadata</span>
@@ -557,7 +567,7 @@ export function AdminProductsClient({
                             triggerElement: event.currentTarget,
                           })
                         }
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--color-danger)]/45 bg-[var(--color-bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--color-danger)]/35 bg-[var(--color-bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-danger)] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_3px_rgba(32,19,12,0.06)] transition-colors hover:bg-[var(--color-danger-bg)]"
                       >
                         <Archive size={15} aria-hidden="true" />
                         <span>Arsipkan</span>
@@ -567,44 +577,44 @@ export function AdminProductsClient({
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
-                    Varian & Inventaris
+                  <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--color-text-secondary)]">
+                    Varian &amp; Inventaris ({product.variants.length})
                   </p>
-                  <ul className="divide-y divide-[var(--color-border)] rounded-[var(--ptw-radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)]/35">
+                  <ul className="ptw-admin-well divide-y divide-[var(--color-border)]/80 overflow-hidden rounded-[var(--ptw-radius-md)]">
                     {product.variants.map((variant) => (
                       <li
                         key={variant.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 text-sm"
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-white/45"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold tabular-nums text-[var(--color-text-primary)]">
                               {formatGrams(variant.sizeGrams)}
                             </span>
-                            <span className="text-xs tabular-nums text-[var(--color-text-secondary)]">
-                              SKU: {variant.sku}
+                            <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-surface)] px-2 py-0.5 font-mono text-xs tabular-nums text-[var(--color-text-secondary)] ring-1 ring-inset ring-[var(--color-border)]">
+                              {variant.sku}
                             </span>
                             {!variant.isActive && (
-                              <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-danger-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-danger)]">
+                              <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-danger-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-danger)] ring-1 ring-inset ring-[var(--color-danger)]/25">
                                 Nonaktif
                               </span>
                             )}
                           </div>
                           <p className="text-xs tabular-nums text-[var(--color-text-secondary)]">
-                            Regular: <strong>{formatRupiah(variant.priceRegular)}</strong>{' '}
-                            | Member: <strong className="text-[var(--color-text-accent)]">{formatRupiah(variant.priceMember)}</strong>{' '}
-                            | Berat kirim: {formatGrams(variant.weightGrams)}
+                            Regular: <strong className="text-[var(--color-text-primary)]">{formatRupiah(variant.priceRegular)}</strong>{' '}
+                            · Member: <strong className="text-[var(--color-text-accent)]">{formatRupiah(variant.priceMember)}</strong>{' '}
+                            · Berat kirim: {formatGrams(variant.weightGrams)}
                           </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
                           <span
-                            className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-1 text-xs font-bold tabular-nums ${
+                            className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-1 text-xs font-bold tabular-nums ring-1 ring-inset ${
                               variant.stock <= 0
-                                ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                                ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] ring-[var(--color-danger)]/25'
                                 : variant.stock <= 5
-                                  ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]'
-                                  : 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                                  ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] ring-[var(--color-warning)]/25'
+                                  : 'bg-[var(--color-success-bg)] text-[var(--color-success)] ring-[var(--color-success)]/25'
                             }`}
                           >
                             Stok: {variant.stock}
@@ -625,7 +635,7 @@ export function AdminProductsClient({
                                 triggerElement: event.currentTarget,
                               })
                             }
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-secondary-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--btn-secondary-fg)] transition-colors duration-150 hover:bg-[var(--color-bg-anchor-deep)]"
+                            className="ptw-btn-espresso inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold"
                           >
                             Adjust Stok (+/-)
                           </button>

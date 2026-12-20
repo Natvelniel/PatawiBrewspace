@@ -99,9 +99,12 @@ export function AdminBetaLogsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
         <div className="space-y-1">
-          <h1 className="font-sans text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
+            Lingkungan Staging
+          </p>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Log Notifikasi Beta
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)]">
@@ -114,7 +117,7 @@ export function AdminBetaLogsClient({
           type="button"
           disabled={isLoading}
           onClick={() => void handleRefresh()}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+          className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
         >
           <ArrowClockwise size={16} aria-hidden="true" />
           <span>Muat Ulang</span>
@@ -188,7 +191,7 @@ export function AdminBetaLogsClient({
             return (
               <article
                 key={log.id}
-                className="space-y-3 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4 sm:p-5"
+                className="ptw-admin-card space-y-3 rounded-[var(--ptw-radius-lg)] border-l-[4px] border-l-[var(--ptw-copper-700)] p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] pb-3">
                   <div className="space-y-1">
@@ -226,7 +229,7 @@ export function AdminBetaLogsClient({
                   </p>
                 </div>
 
-                <pre className="whitespace-pre-wrap rounded-[var(--ptw-radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)]/60 p-3.5 font-sans text-sm leading-relaxed text-[var(--color-text-primary)]">
+                <pre className="ptw-admin-well whitespace-pre-wrap rounded-[var(--ptw-radius-md)] p-4 font-sans text-sm leading-relaxed text-[var(--color-text-primary)]">
                   {log.messageBody}
                 </pre>
               </article>

@@ -144,10 +144,13 @@ export function AdminMembersClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
         <div className="space-y-1">
-          <h1 className="font-sans text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Member B2B & Persetujuan
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
+            Kemitraan B2B
+          </p>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
+            Member B2B &amp; Persetujuan
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)]">
             Tinjau pengajuan akun kedai atau reseller sebelum mengaktifkan
@@ -159,7 +162,7 @@ export function AdminMembersClient({
           type="button"
           disabled={isLoading}
           onClick={() => void fetchMembers(statusFilter, appliedQuery)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+          className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
         >
           <ArrowClockwise size={16} aria-hidden="true" />
           <span>Muat Ulang</span>
@@ -168,7 +171,7 @@ export function AdminMembersClient({
 
       <section
         aria-label="Filter dan pencarian member"
-        className="space-y-4 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4 sm:p-5"
+        className="ptw-admin-panel space-y-4 rounded-[var(--ptw-radius-lg)] p-4 sm:p-5"
       >
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter status member">
           {FILTER_TABS.map((tab) => (
@@ -177,10 +180,10 @@ export function AdminMembersClient({
               type="button"
               aria-pressed={statusFilter === tab.value}
               onClick={() => void fetchMembers(tab.value, searchDraft)}
-              className={`inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold transition-colors duration-150 ${
+              className={`inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold transition-all duration-150 ${
                 statusFilter === tab.value
-                  ? 'bg-[var(--btn-secondary-bg)] text-[var(--btn-secondary-fg)]'
-                  : 'border border-[var(--color-border)] bg-[var(--color-bg-canvas)]/55 text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]'
+                  ? 'ptw-btn-espresso'
+                  : 'ptw-btn-surface text-[var(--color-text-primary)]'
               }`}
             >
               {tab.label}
@@ -193,7 +196,7 @@ export function AdminMembersClient({
             e.preventDefault();
             void fetchMembers(statusFilter, searchDraft);
           }}
-          className="flex flex-wrap items-end gap-3 border-t border-[var(--color-border)] pt-4"
+          className="flex flex-wrap items-end gap-3 border-t border-[var(--color-border-strong)]/70 pt-4"
         >
           <div className="min-w-0 flex-1 space-y-1 sm:max-w-md">
             <label
@@ -214,7 +217,7 @@ export function AdminMembersClient({
                 value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 placeholder="Nama kedai, email, atau nomor WA..."
-                className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] py-2 pl-9 pr-3 text-sm text-[var(--color-text-primary)]"
+                className="ptw-admin-input min-h-[44px] w-full rounded-[var(--ptw-radius-md)] py-2 pl-9 pr-3 text-sm text-[var(--color-text-primary)]"
               />
             </div>
           </div>
@@ -222,7 +225,7 @@ export function AdminMembersClient({
           <button
             type="submit"
             disabled={isLoading}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] hover:text-white"
+            className="ptw-btn-terracotta inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-5 py-2 text-sm font-semibold"
           >
             Cari
           </button>
@@ -234,7 +237,7 @@ export function AdminMembersClient({
                 setSearchDraft('');
                 void fetchMembers('all', '');
               }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+              className="ptw-btn-surface inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
             >
               Reset
             </button>
@@ -316,7 +319,15 @@ export function AdminMembersClient({
             return (
               <li
                 key={member.id}
-                className="flex flex-col gap-4 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                className={`ptw-admin-card ptw-admin-card-interactive flex flex-col gap-4 rounded-[var(--ptw-radius-lg)] border-l-[4px] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
+                  member.memberStatus === 'pending'
+                    ? 'border-l-[var(--color-warning)]'
+                    : member.memberStatus === 'active'
+                      ? 'border-l-[var(--color-success)]'
+                      : member.memberStatus === 'suspended'
+                        ? 'border-l-[var(--color-danger)]'
+                        : 'border-l-[var(--color-border-strong)]'
+                }`}
               >
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -328,18 +339,18 @@ export function AdminMembersClient({
                     >
                       {statusMeta.label}
                     </span>
-                    <span className="rounded-[var(--ptw-radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-primary)]">
+                    <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-oat)] px-2 py-0.5 text-xs font-semibold text-[var(--color-text-primary)] ring-1 ring-inset ring-[var(--color-border-strong)]">
                       Tier: {member.memberTier}
                     </span>
                   </div>
 
                   <p className="text-sm text-[var(--color-text-primary)]">
-                    PIC: {member.fullName || '-'} | {member.email}
+                    PIC: <strong>{member.fullName || '-'}</strong> · {member.email}
                   </p>
                   <p className="text-xs tabular-nums text-[var(--color-text-secondary)]">
                     WhatsApp: {member.phoneWa || '-'}
                     {member.approvedAt
-                      ? ` | Disetujui: ${formatIndonesianDate(member.approvedAt)}`
+                      ? ` · Disetujui: ${formatIndonesianDate(member.approvedAt)}`
                       : ''}
                   </p>
                 </div>

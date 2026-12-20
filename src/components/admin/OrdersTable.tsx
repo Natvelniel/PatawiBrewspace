@@ -1,10 +1,17 @@
 'use client';
 
-import { ArrowClockwise, MagnifyingGlass } from '@phosphor-icons/react';
+import {
+  ArrowClockwise,
+  MagnifyingGlass,
+  Note,
+  Truck,
+  User,
+} from '@phosphor-icons/react';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
   extractApiErrorMessage,
+  ORDER_STATUS_ACCENT_BAR,
   ORDER_STATUS_TONES,
   PAYMENT_STATUS_BADGES,
   SHIPPING_METHOD_LABELS,
@@ -47,15 +54,15 @@ interface OrdersClientState {
 
 function getTransitionButtonStyle(nextStatus: OrderStatus): string {
   if (nextStatus === 'Dibatalkan' || nextStatus === 'Kedaluwarsa') {
-    return 'bg-[var(--color-danger)] text-[var(--ptw-ivory-50)] hover:opacity-95';
+    return 'bg-[var(--color-danger)] text-[var(--ptw-ivory-50)] border border-[var(--color-danger)] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_6px_-2px_rgba(185,28,28,0.45)] hover:opacity-95';
   }
   if (nextStatus === 'Selesai') {
-    return 'bg-[var(--color-success)] text-[var(--ptw-ivory-50)] hover:opacity-95';
+    return 'bg-[var(--color-success)] text-[var(--ptw-ivory-50)] border border-[var(--color-success)] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_2px_6px_-2px_rgba(30,111,80,0.45)] hover:opacity-95';
   }
   if (nextStatus === 'Dikirim' || nextStatus === 'Siap Diambil') {
-    return 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] hover:text-white';
+    return 'ptw-btn-terracotta';
   }
-  return 'bg-[var(--btn-secondary-bg)] text-[var(--btn-secondary-fg)] hover:bg-[var(--color-bg-anchor-deep)]';
+  return 'ptw-btn-espresso';
 }
 
 function buildOrdersQueryString(params: {
@@ -290,7 +297,7 @@ export function OrdersTable({
     <div className="space-y-5">
       <section
         aria-label="Filter dan pencarian pesanan"
-        className="space-y-4 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4 sm:p-5"
+        className="ptw-admin-panel space-y-4 rounded-[var(--ptw-radius-lg)] p-4 sm:p-5"
       >
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter status pesanan">
           <button
@@ -304,10 +311,10 @@ export function OrdersTable({
                 to: toDraft,
               })
             }
-            className={`inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold transition-colors duration-150 ${
+            className={`inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold transition-all duration-150 ${
               statusFilter === 'all'
-                ? 'bg-[var(--btn-secondary-bg)] text-[var(--btn-secondary-fg)]'
-                : 'border border-[var(--color-border)] bg-[var(--color-bg-canvas)]/55 text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]'
+                ? 'ptw-btn-espresso'
+                : 'ptw-btn-surface text-[var(--color-text-primary)]'
             }`}
           >
             Semua
@@ -325,10 +332,10 @@ export function OrdersTable({
                   to: toDraft,
                 })
               }
-              className={`inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold transition-colors duration-150 ${
+              className={`inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold transition-all duration-150 ${
                 statusFilter === status
-                  ? 'bg-[var(--btn-secondary-bg)] text-[var(--btn-secondary-fg)]'
-                  : 'border border-[var(--color-border)] bg-[var(--color-bg-canvas)]/55 text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]'
+                  ? 'ptw-btn-espresso'
+                  : 'ptw-btn-surface text-[var(--color-text-primary)]'
               }`}
             >
               {status}
@@ -338,7 +345,7 @@ export function OrdersTable({
 
         <form
           onSubmit={handleFilterSubmit}
-          className="grid grid-cols-1 gap-3 border-t border-[var(--color-border)] pt-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]"
+          className="grid grid-cols-1 gap-3 border-t border-[var(--color-border-strong)]/70 pt-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]"
         >
           <div className="space-y-1">
             <label
@@ -359,7 +366,7 @@ export function OrdersTable({
                 value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 placeholder="PTW-... / nama pembeli / 628..."
-                className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] py-2 pl-9 pr-3 text-sm text-[var(--color-text-primary)]"
+                className="ptw-admin-input min-h-[44px] w-full rounded-[var(--ptw-radius-md)] py-2 pl-9 pr-3 text-sm text-[var(--color-text-primary)]"
               />
             </div>
           </div>
@@ -376,7 +383,7 @@ export function OrdersTable({
               type="date"
               value={fromDraft}
               onChange={(e) => setFromDraft(e.target.value)}
-              className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3 py-2 text-sm tabular-nums text-[var(--color-text-primary)]"
+              className="ptw-admin-input min-h-[44px] w-full rounded-[var(--ptw-radius-md)] px-3 py-2 text-sm tabular-nums text-[var(--color-text-primary)]"
             />
           </div>
 
@@ -392,7 +399,7 @@ export function OrdersTable({
               type="date"
               value={toDraft}
               onChange={(e) => setToDraft(e.target.value)}
-              className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3 py-2 text-sm tabular-nums text-[var(--color-text-primary)]"
+              className="ptw-admin-input min-h-[44px] w-full rounded-[var(--ptw-radius-md)] px-3 py-2 text-sm tabular-nums text-[var(--color-text-primary)]"
             />
           </div>
 
@@ -400,7 +407,7 @@ export function OrdersTable({
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
+              className="ptw-btn-terracotta inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-5 py-2 text-sm font-semibold"
             >
               Terapkan
             </button>
@@ -408,7 +415,7 @@ export function OrdersTable({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+                className="ptw-btn-surface inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
               >
                 Reset
               </button>
@@ -491,7 +498,7 @@ export function OrdersTable({
           </div>
         </section>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {orders.map((order) => {
             const paymentBadge = PAYMENT_STATUS_BADGES[order.paymentStatus];
             const allowedTransitions = ALLOWED_TRANSITIONS[order.status];
@@ -499,32 +506,32 @@ export function OrdersTable({
             return (
               <article
                 key={order.id}
-                className="space-y-3 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4 sm:p-5"
+                className={`ptw-admin-card ptw-admin-card-interactive space-y-4 rounded-[var(--ptw-radius-lg)] p-4 sm:p-5 ${ORDER_STATUS_ACCENT_BAR[order.status]}`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] pb-3">
-                  <div className="space-y-1">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] pb-3.5">
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href={`/orders/${encodeURIComponent(order.id)}`}
-                        className="font-bold tabular-nums text-[var(--color-text-primary)] underline decoration-[var(--color-border)] underline-offset-4 hover:text-[var(--color-text-accent)]"
+                        className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-oat)] px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[var(--color-text-primary)] ring-1 ring-inset ring-[var(--color-border-strong)] transition-colors hover:text-[var(--color-text-accent)]"
                       >
                         {order.id}
                       </Link>
                       <span
-                        className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2 py-0.5 text-xs font-semibold ${ORDER_STATUS_TONES[order.status]}`}
+                        className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-1 text-xs font-semibold ${ORDER_STATUS_TONES[order.status]}`}
                       >
                         {order.status}
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2 py-0.5 text-xs font-bold ${paymentBadge.className}`}
+                        className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-1 text-xs font-bold ${paymentBadge.className}`}
                       >
                         {paymentBadge.label}
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2 py-0.5 text-xs font-bold ${
+                        className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-1 text-xs font-bold ${
                           order.isMemberPricing
-                            ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-caramel-400)]'
-                            : 'border border-[var(--color-border)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)]'
+                            ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-crema-300)]'
+                            : 'bg-[var(--color-bg-soft)] text-[var(--color-text-secondary)] ring-1 ring-inset ring-[var(--color-border-strong)]'
                         }`}
                       >
                         {order.isMemberPricing ? 'MEMBER' : 'REGULAR'}
@@ -535,64 +542,94 @@ export function OrdersTable({
                     </p>
                   </div>
 
-                  <p className="text-lg font-bold tabular-nums text-[var(--color-text-primary)]">
-                    {formatRupiah(order.grandTotal)}
-                  </p>
+                  <div className="text-left sm:text-right">
+                    <p className="text-xs font-medium text-[var(--color-text-secondary)]">
+                      Total Pesanan
+                    </p>
+                    <p className="text-xl font-bold tabular-nums tracking-tight text-[var(--color-text-primary)]">
+                      {formatRupiah(order.grandTotal)}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
-                  <div className="space-y-1">
-                    <p className="font-semibold text-[var(--color-text-primary)]">
-                      {order.customerName}{' '}
-                      <span className="font-normal tabular-nums text-[var(--color-text-secondary)]">
-                        ({order.customerWa})
-                      </span>
-                    </p>
-                    <p className="text-xs text-[var(--color-text-secondary)]">
-                      {SHIPPING_METHOD_LABELS[order.shippingMethod]}
-                      {order.shippingAreaCode
-                        ? ` (${order.shippingAreaCode})`
-                        : ''}
-                      {order.shippingAddress
-                        ? ` | ${order.shippingAddress}`
-                        : ''}
-                    </p>
-                    {(order.courierName || order.trackingNumber) && (
-                      <p className="text-xs font-semibold tabular-nums text-[var(--color-text-primary)]">
-                        Kurir:{' '}
-                        {[order.courierName, order.trackingNumber]
-                          .filter(Boolean)
-                          .join(' | Resi: ')}
-                      </p>
-                    )}
+                <div className="grid grid-cols-1 gap-4 text-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+                  <div className="space-y-2.5">
+                    <div className="flex items-start gap-2.5">
+                      <User
+                        size={16}
+                        weight="bold"
+                        aria-hidden="true"
+                        className="mt-0.5 shrink-0 text-[var(--color-text-accent)]"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[var(--color-text-primary)]">
+                          {order.customerName}{' '}
+                          <span className="font-normal tabular-nums text-[var(--color-text-secondary)]">
+                            ({order.customerWa})
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5">
+                      <Truck
+                        size={16}
+                        weight="bold"
+                        aria-hidden="true"
+                        className="mt-0.5 shrink-0 text-[var(--color-text-secondary)]"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs font-medium text-[var(--color-text-primary)]">
+                          {SHIPPING_METHOD_LABELS[order.shippingMethod]}
+                          {order.shippingAreaCode
+                            ? ` (${order.shippingAreaCode})`
+                            : ''}
+                          {order.shippingAddress
+                            ? ` | ${order.shippingAddress}`
+                            : ''}
+                        </p>
+                        {(order.courierName || order.trackingNumber) && (
+                          <p className="text-xs font-semibold tabular-nums text-[var(--color-text-accent)]">
+                            Kurir:{' '}
+                            {[order.courierName, order.trackingNumber]
+                              .filter(Boolean)
+                              .join(' | Resi: ')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
                     {order.note && (
-                      <p className="text-xs text-[var(--color-text-secondary)]">
-                        Catatan: {order.note}
-                      </p>
+                      <div className="flex items-start gap-2.5 rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-soft)] px-3 py-2 text-xs text-[var(--color-text-secondary)] ring-1 ring-inset ring-[var(--color-border)]">
+                        <Note size={14} weight="bold" aria-hidden="true" className="mt-0.5 shrink-0" />
+                        <span>Catatan: {order.note}</span>
+                      </div>
                     )}
                     {order.cancelReason && (
-                      <p className="text-xs font-medium text-[var(--color-danger)]">
+                      <p className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs font-medium text-[var(--color-danger)] ring-1 ring-inset ring-[var(--color-danger)]/25">
                         Alasan batal: {order.cancelReason}
                       </p>
                     )}
                   </div>
 
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
-                      Item Pesanan
+                  <div className="ptw-admin-well space-y-2 rounded-[var(--ptw-radius-md)] p-3.5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--color-text-secondary)]">
+                      Item Pesanan ({order.items.length})
                     </p>
-                    <ul className="space-y-1 text-xs text-[var(--color-text-primary)]">
+                    <ul className="divide-y divide-[var(--color-border)]/80 text-xs text-[var(--color-text-primary)]">
                       {order.items.map((item) => (
                         <li
                           key={item.id}
-                          className="flex flex-wrap justify-between gap-2 tabular-nums"
+                          className="flex flex-wrap justify-between gap-2 py-1.5 tabular-nums first:pt-0 last:pb-0"
                         >
                           <span>
-                            {item.productNameSnapshot}{' '}
+                            <strong className="font-semibold">
+                              {item.productNameSnapshot}
+                            </strong>{' '}
                             {formatGrams(item.sizeGramsSnapshot)} (
-                            {item.grindProfile}) x{item.qty}
+                            {item.grindProfile}) ×{item.qty}
                           </span>
-                          <span className="font-semibold">
+                          <span className="font-bold">
                             {formatRupiah(item.lineTotal)}
                           </span>
                         </li>
@@ -601,8 +638,8 @@ export function OrdersTable({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
-                  <span className="text-xs text-[var(--color-text-secondary)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3.5">
+                  <span className="text-xs font-medium text-[var(--color-text-secondary)]">
                     {allowedTransitions.length > 0
                       ? 'Aksi status yang diizinkan:'
                       : 'Status akhir pesanan (tidak ada transisi lanjutan).'}
@@ -622,7 +659,7 @@ export function OrdersTable({
                               triggerElement: event.currentTarget,
                             })
                           }
-                          className={`inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold transition-colors duration-150 ${getTransitionButtonStyle(nextStatus)}`}
+                          className={`inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-4 py-2 text-xs font-semibold transition-all duration-150 ${getTransitionButtonStyle(nextStatus)}`}
                         >
                           {nextStatus}
                         </button>
@@ -641,7 +678,7 @@ export function OrdersTable({
                 disabled={isLoadingMore}
                 aria-busy={isLoadingMore}
                 onClick={handleLoadMore}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/50 bg-[var(--color-bg-surface)] px-5 py-2 text-sm font-semibold text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-canvas)]"
+                className="ptw-btn-surface inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-6 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
               >
                 {isLoadingMore ? 'Memuat...' : 'Muat Lebih Banyak'}
               </button>

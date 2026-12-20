@@ -598,12 +598,15 @@ export function AdminVouchersClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-sans text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
+            Promosi &amp; Diskon
+          </p>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Voucher &amp; Promo
           </h1>
-          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+          <p className="text-sm text-[var(--color-text-secondary)]">
             Kelola kode diskon nominal atau persentase. Menonaktifkan voucher
             tidak menghapus riwayat transaksi lama.
           </p>
@@ -614,7 +617,7 @@ export function AdminVouchersClient({
             type="button"
             disabled={isRefreshing}
             onClick={() => void refreshVouchers()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--color-bg-surface)] px-4 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+            className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 text-sm font-semibold text-[var(--color-text-primary)]"
           >
             <ArrowClockwise
               size={16}
@@ -634,7 +637,7 @@ export function AdminVouchersClient({
                 triggerElement: event.currentTarget,
               })
             }
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 text-sm font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)]"
+            className="ptw-btn-terracotta inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 text-sm font-semibold"
           >
             <Plus size={16} weight="bold" aria-hidden="true" />
             <span>Buat Voucher</span>
@@ -673,23 +676,27 @@ export function AdminVouchersClient({
             return (
               <article
                 key={voucher.code}
-                className="flex flex-col gap-4 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-4 sm:flex-row sm:items-center sm:justify-between"
+                className={`ptw-admin-card ptw-admin-card-interactive flex flex-col gap-4 rounded-[var(--ptw-radius-lg)] border-l-[4px] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
+                  voucher.isActive
+                    ? 'border-l-[var(--color-success)]'
+                    : 'border-l-[var(--color-border-strong)] opacity-85'
+                }`}
               >
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-base font-bold text-[var(--color-text-primary)]">
+                    <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-oat)] px-2.5 py-0.5 font-mono text-base font-bold text-[var(--color-text-primary)] ring-1 ring-inset ring-[var(--color-border-strong)]">
                       {voucher.code}
                     </span>
                     <span
-                      className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2 py-0.5 text-xs font-semibold ${
+                      className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
                         voucher.isActive
-                          ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
-                          : 'bg-[var(--color-bg-oat)] text-[var(--color-text-muted)]'
+                          ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] ring-[var(--color-success)]/25'
+                          : 'bg-[var(--color-bg-oat)] text-[var(--color-text-muted)] ring-[var(--color-border-strong)]'
                       }`}
                     >
                       {voucher.isActive ? 'Aktif' : 'Nonaktif'}
                     </span>
-                    <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-oat)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--color-text-accent)]">
+                    <span className="rounded-[var(--ptw-radius-sm)] bg-[#FDF0E3] px-2.5 py-0.5 text-xs font-bold tabular-nums text-[#7D380C] ring-1 ring-inset ring-[var(--color-text-accent)]/25">
                       {voucher.discountType === 'percent' && voucher.percentValue
                         ? `Diskon ${voucher.percentValue}%`
                         : `Potongan ${formatRupiah(voucher.discountAmount)}`}
@@ -728,7 +735,7 @@ export function AdminVouchersClient({
                         triggerElement: event.currentTarget,
                       })
                     }
-                    className="min-h-[44px] rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] px-3.5 text-xs font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+                    className="ptw-btn-surface min-h-[44px] rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold text-[var(--color-text-primary)]"
                   >
                     Ubah
                   </button>
@@ -737,7 +744,7 @@ export function AdminVouchersClient({
                     type="button"
                     disabled={isBusy}
                     onClick={() => void handleToggleActive(voucher)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] px-3.5 text-xs font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+                    className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold text-[var(--color-text-primary)]"
                   >
                     {voucher.isActive ? (
                       <ToggleRight size={18} aria-hidden="true" className="text-[var(--color-success)]" />
