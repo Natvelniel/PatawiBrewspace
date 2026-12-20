@@ -27,7 +27,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
 
   const courierLabel =
     order.courierService === 'pickup'
-      ? 'Self Pick-up di Outlet Senopati'
+      ? 'Self Pick-up di Roastery Purwokerto Utara'
       : order.courierService === 'jne_yes'
         ? 'JNE YES (Next Day Delivery)'
         : order.courierService === 'jne_reg'
@@ -55,7 +55,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
           </h3>
           <p className="text-xs text-[#75645C] mt-1 leading-relaxed">
             Batch pesanan #{order.orderNumber} telah masuk ke antrean stasiun
-            roasting Senopati.
+            roasting Purwokerto Utara.
           </p>
 
           <div className="mt-4 bg-white p-3.5 rounded-2xl border border-[#ECE4DA] text-left shadow-2xs depth-card space-y-2">

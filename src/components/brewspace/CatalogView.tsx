@@ -10,6 +10,7 @@ import {
   Coffee,
 } from 'lucide-react';
 import {
+  getNormalizedPricePerKg,
   matchesProductCategory,
   useBrewSpace,
 } from '@/context/BrewSpaceProvider';
@@ -18,8 +19,6 @@ export const CatalogView: React.FC = () => {
   const {
     searchQuery,
     setSearchQuery,
-    selectedOrigin,
-    setSelectedOrigin,
     setSelectedProductModal,
     favorites,
     toggleFavorite,
@@ -40,12 +39,11 @@ export const CatalogView: React.FC = () => {
     void toggleFavorite(productId);
   };
 
-  const origins = [
-    'Semua Asal',
-    'Aceh Gayo',
-    'Toraja Sapan',
-    'Bali Kintamani',
-    'Flores Bajawa',
+  const categories = [
+    'Semua',
+    'Premium Espresso Blend',
+    'Komersial Espresso Blend',
+    'Robusta',
   ];
 
   const filtered = useMemo(() => {
@@ -57,17 +55,6 @@ export const CatalogView: React.FC = () => {
           p.region.toLowerCase().includes(q) ||
           p.flavorNotes.some((n) => n.toLowerCase().includes(q));
         if (!match) return false;
-      }
-
-      if (selectedOrigin !== 'Semua Asal') {
-        if (selectedOrigin === 'Aceh Gayo' && !p.name.includes('Aceh'))
-          return false;
-        if (selectedOrigin === 'Toraja Sapan' && !p.name.includes('Toraja'))
-          return false;
-        if (selectedOrigin === 'Bali Kintamani' && !p.name.includes('Bali'))
-          return false;
-        if (selectedOrigin === 'Flores Bajawa' && !p.name.includes('Flores'))
-          return false;
       }
 
       if (filterCriteria.category !== 'Semua') {
@@ -95,14 +82,15 @@ export const CatalogView: React.FC = () => {
       }
 
       if (filterCriteria.maxPrice > 0) {
-        if (filterCriteria.maxPrice === 85000 && p.basePrice > 85000)
+        const perKg = getNormalizedPricePerKg(p);
+        if (filterCriteria.maxPrice === 250000 && perKg > 250000)
           return false;
         if (
-          filterCriteria.maxPrice === 100000 &&
-          (p.basePrice < 85000 || p.basePrice > 100000)
+          filterCriteria.maxPrice === 350000 &&
+          (perKg <= 250000 || perKg > 350000)
         )
           return false;
-        if (filterCriteria.maxPrice === 999999 && p.basePrice <= 100000)
+        if (filterCriteria.maxPrice === 999999 && perKg <= 350000)
           return false;
       }
 
@@ -112,18 +100,21 @@ export const CatalogView: React.FC = () => {
     if (filterCriteria.sortBy === 'rating') {
       list.sort((a, b) => b.rating - a.rating);
     } else if (filterCriteria.sortBy === 'price-asc') {
-      list.sort((a, b) => a.basePrice - b.basePrice);
+      list.sort(
+        (a, b) => getNormalizedPricePerKg(a) - getNormalizedPricePerKg(b),
+      );
     } else if (filterCriteria.sortBy === 'price-desc') {
-      list.sort((a, b) => b.basePrice - a.basePrice);
+      list.sort(
+        (a, b) => getNormalizedPricePerKg(b) - getNormalizedPricePerKg(a),
+      );
     } else if (filterCriteria.sortBy === 'cupping') {
       list.sort((a, b) => b.scores.cuppingScore - a.scores.cuppingScore);
     }
 
     return list;
-  }, [products, searchQuery, selectedOrigin, filterCriteria]);
+  }, [products, searchQuery, filterCriteria]);
 
   const hasActiveFilters =
-    selectedOrigin !== 'Semua Asal' ||
     filterCriteria.category !== 'Semua' ||
     filterCriteria.roast !== 'Semua' ||
     filterCriteria.process !== 'Semua' ||
@@ -166,20 +157,22 @@ export const CatalogView: React.FC = () => {
         </button>
       </div>
 
-      {/* Origin Filter Pills */}
+      {/* Category Filter Pills */}
       <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar -mx-2 px-2 py-3 -my-2">
-        {origins.map((org) => {
-          const isSelected = selectedOrigin === org;
+        {categories.map((cat) => {
+          const isSelected = filterCriteria.category === cat;
           return (
             <button
-              key={org}
+              key={cat}
               type="button"
-              onClick={() => setSelectedOrigin(org)}
+              onClick={() =>
+                setFilterCriteria((prev) => ({ ...prev, category: cat }))
+              }
               className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold cursor-pointer ${
                 isSelected ? 'ptw-btn-espresso' : 'ptw-btn-surface'
               }`}
             >
-              {org}
+              {cat}
             </button>
           );
         })}
@@ -191,29 +184,16 @@ export const CatalogView: React.FC = () => {
           <span className="text-[10.5px] font-mono font-bold text-[#75645C] uppercase tracking-wider mr-1">
             Filter:
           </span>
-          {selectedOrigin !== 'Semua Asal' && (
-            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold">
-              Asal: {selectedOrigin}
-              <button
-                type="button"
-                onClick={() => setSelectedOrigin('Semua Asal')}
-                className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
-                aria-label={`Hapus filter asal ${selectedOrigin}`}
-              >
-                ×
-              </button>
-            </span>
-          )}
           {filterCriteria.category !== 'Semua' && (
             <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold">
-              Seduh: {filterCriteria.category}
+              Kategori: {filterCriteria.category}
               <button
                 type="button"
                 onClick={() =>
                   setFilterCriteria((prev) => ({ ...prev, category: 'Semua' }))
                 }
                 className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
-                aria-label={`Hapus filter seduh ${filterCriteria.category}`}
+                aria-label={`Hapus filter kategori ${filterCriteria.category}`}
               >
                 ×
               </button>

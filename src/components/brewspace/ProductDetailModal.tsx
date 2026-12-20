@@ -117,25 +117,30 @@ export const ProductDetailModal: React.FC = () => {
     ? selectedWeight
     : weightOptions[0];
 
+  const weightToGrams = (w: BrewPackageWeight): number =>
+    w === '1kg' ? 1000 : w === '500g' ? 500 : 200;
+
   const getPriceForWeight = (w: BrewPackageWeight): number => {
-    const targetGrams = w === '1kg' ? 1000 : w === '500g' ? 500 : 200;
+    const targetGrams = weightToGrams(w);
     const matched = product.variants.find(
       (v) => v.sizeGrams === targetGrams && v.isActive,
     );
     if (matched) {
       return isMemberActive ? matched.priceMember : matched.priceRegular;
     }
-    const mult = w === '1kg' ? 4.0 : w === '500g' ? 2.3 : 1.0;
-    return Math.round(product.basePrice * mult);
+    return product.basePrice;
   };
 
   const getStockForWeight = (w: BrewPackageWeight): number => {
-    const targetGrams = w === '1kg' ? 1000 : w === '500g' ? 500 : 200;
+    const targetGrams = weightToGrams(w);
     return (
       product.variants.find((v) => v.sizeGrams === targetGrams && v.isActive)
         ?.stock ?? 0
     );
   };
+
+  const baseWeight = weightOptions[0];
+  const baseUnitPrice = getPriceForWeight(baseWeight) / weightToGrams(baseWeight);
 
   const calculatedUnitPrice = getPriceForWeight(effectiveWeight);
   const currentVariantStock = getStockForWeight(effectiveWeight);
@@ -404,7 +409,7 @@ export const ProductDetailModal: React.FC = () => {
                     Pilih Berat Kemasan
                   </label>
                   <span className="text-[10.5px] font-mono text-[#865225] font-semibold">
-                    Zipper + Valve
+                    {isMemberActive ? 'Harga Member · Zipper + Valve' : 'Zipper + Valve'}
                   </span>
                 </div>
                 <div
@@ -419,14 +424,19 @@ export const ProductDetailModal: React.FC = () => {
                   {weightOptions.map((w) => {
                     const isSelected = effectiveWeight === w;
                     const price = getPriceForWeight(w);
-                    const badge =
-                      weightOptions.length === 1
-                        ? 'Kemasan Utama'
-                        : w === '200g'
-                          ? 'Favorit'
-                          : w === '500g'
-                            ? 'Hemat 8%'
-                            : 'Hemat 20%';
+                    const grams = weightToGrams(w);
+                    let badge = 'Kemasan Besar';
+                    if (weightOptions.length === 1) {
+                      badge = w === '1kg' ? 'Kemasan 1kg' : 'Kemasan Utama';
+                    } else if (w === baseWeight) {
+                      badge = 'Favorit';
+                    } else if (baseUnitPrice > 0) {
+                      const savingsPct = Math.round(
+                        (1 - price / grams / baseUnitPrice) * 100,
+                      );
+                      badge =
+                        savingsPct > 0 ? `Hemat ${savingsPct}%` : 'Kemasan Besar';
+                    }
 
                     return (
                       <button

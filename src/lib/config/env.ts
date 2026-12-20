@@ -28,6 +28,8 @@ const rawEnvSchema = z.object({
   TURNSTILE_SECRET_KEY: z.string().optional().default(''),
   CRON_SECRET: z.string().optional().default(''),
   ALLOW_MOCK_WHATSAPP: z.enum(['true', 'false']).optional().default('false'),
+  RESEND_API_KEY: z.string().optional().default(''),
+  INVOICE_FROM_EMAIL: z.string().optional().default(''),
 });
 
 export type AppEnv = z.infer<typeof rawEnvSchema>['APP_ENV'];
@@ -54,6 +56,8 @@ export interface ServerEnv {
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET_KEY: string;
   CRON_SECRET: string;
+  RESEND_API_KEY?: string;
+  INVOICE_FROM_EMAIL?: string;
 }
 
 const ENV_CACHE_KEYS = [
@@ -76,6 +80,8 @@ const ENV_CACHE_KEYS = [
   'TURNSTILE_SECRET_KEY',
   'CRON_SECRET',
   'ALLOW_MOCK_WHATSAPP',
+  'RESEND_API_KEY',
+  'INVOICE_FROM_EMAIL',
   'NEXT_PHASE',
 ] as const;
 

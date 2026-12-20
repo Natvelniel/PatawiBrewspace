@@ -33,9 +33,10 @@ export const TrackingView: React.FC = () => {
   const [payOrder, setPayOrder] = useState<BrewOrderView | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Live poll every 10s while TrackingView is active so Admin/Courier transitions appear automatically.
+  // Live poll every 10s while TrackingView is active and tab is visible.
   useEffect(() => {
     const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       void refreshOrders();
     }, 10000);
     return () => clearInterval(id);
@@ -120,7 +121,7 @@ export const TrackingView: React.FC = () => {
                 <div>
                   <span className="text-[10px] font-bold text-[#75645C] tracking-wider uppercase block">
                     {order.type === 'pickup'
-                      ? 'PICK UP OUTLET SENOPATI'
+                      ? 'PICK UP ROASTERY PURWOKERTO UTARA'
                       : order.courierService === 'jne_yes'
                         ? 'JNE YES DELIVERY'
                         : order.courierService === 'jne_reg'
@@ -187,7 +188,7 @@ export const TrackingView: React.FC = () => {
                   <div className="relative h-36 rounded-2xl overflow-hidden border border-[#ECE4DA] shadow-inner bg-[#E5E3DF]">
                     <img
                       src="/assets/048b7.png"
-                      alt="Peta Pengantaran Jakarta"
+                      alt="Peta Pengantaran"
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 bg-[#160C07]/90 text-white px-2.5 py-1 rounded-full text-[10px] font-bold border border-white/10">

@@ -334,12 +334,19 @@ export async function updateAdminProduct(
       ? (rawInput as Record<string, unknown>)
       : {};
   const hasBrewMetadata =
+    'subtitle' in rawRecord ||
     'region' in rawRecord ||
     'altitude' in rawRecord ||
     'process' in rawRecord ||
     'flavorNotes' in rawRecord ||
     'brewMethods' in rawRecord ||
-    'cuppingScore' in rawRecord;
+    'cuppingScore' in rawRecord ||
+    'acidityScore' in rawRecord ||
+    'bodyScore' in rawRecord ||
+    'sweetnessScore' in rawRecord ||
+    'roastDateLabel' in rawRecord ||
+    'rating' in rawRecord ||
+    'badgeTag' in rawRecord;
 
   try {
     return await sql.begin(async (tx) => {
@@ -356,7 +363,10 @@ export async function updateAdminProduct(
         WHERE id = ${productId}
           AND version = ${expectedVersion}
           AND deleted_at IS NULL
-        RETURNING id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at
+        RETURNING
+          id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at,
+          subtitle, region, altitude, process, flavor_notes, acidity_score, body_score,
+          sweetness_score, cupping_score, roast_date_label, rating, badge_tag, brew_methods
       `;
 
       let updatedProduct = updatedProducts[0];
@@ -377,22 +387,25 @@ export async function updateAdminProduct(
       }
 
       if (hasBrewMetadata) {
+        const has = (k: string) => Object.prototype.hasOwnProperty.call(rawRecord, k);
+        const nextFlavorNotes = has('flavorNotes') && data.flavorNotes.length > 0 ? data.flavorNotes : null;
+        const nextBrewMethods = has('brewMethods') && data.brewMethods.length > 0 ? data.brewMethods : null;
         const enrichedRows = await tx<ProductRow[]>`
           UPDATE public.products
-          SET subtitle = COALESCE(NULLIF(${data.subtitle}, ''), subtitle),
-              region = COALESCE(NULLIF(${data.region}, ''), region),
-              altitude = COALESCE(NULLIF(${data.altitude}, ''), altitude),
-              process = COALESCE(NULLIF(${data.process}, ''), process),
-              flavor_notes = CASE WHEN cardinality(${tx.array(data.flavorNotes)}::text[]) > 0 THEN ${tx.array(data.flavorNotes)}::text[] ELSE flavor_notes END,
-              acidity_score = COALESCE(NULLIF(${data.acidityScore}, ''), acidity_score),
-              body_score = COALESCE(NULLIF(${data.bodyScore}, ''), body_score),
-              sweetness_score = COALESCE(NULLIF(${data.sweetnessScore}, ''), sweetness_score),
-              cupping_score = ${data.cuppingScore},
-              roast_date_label = COALESCE(NULLIF(${data.roastDateLabel}, ''), roast_date_label),
-              rating = ${data.rating},
-              badge_tag = COALESCE(${data.badgeTag ?? null}, badge_tag),
-              brew_methods = CASE WHEN cardinality(${tx.array(data.brewMethods)}::text[]) > 0 THEN ${tx.array(data.brewMethods)}::text[] ELSE brew_methods END,
-              tasting_notes = COALESCE(NULLIF(${data.tastingNotes || data.flavorNotes.join(', ')}, ''), tasting_notes)
+          SET subtitle = CASE WHEN ${has('subtitle')} THEN COALESCE(NULLIF(${data.subtitle}, ''), subtitle) ELSE subtitle END,
+              region = CASE WHEN ${has('region')} THEN COALESCE(NULLIF(${data.region}, ''), region) ELSE region END,
+              altitude = CASE WHEN ${has('altitude')} THEN COALESCE(NULLIF(${data.altitude}, ''), altitude) ELSE altitude END,
+              process = CASE WHEN ${has('process')} THEN COALESCE(NULLIF(${data.process}, ''), process) ELSE process END,
+              flavor_notes = CASE WHEN ${nextFlavorNotes !== null} THEN ${tx.array(nextFlavorNotes ?? [])}::text[] ELSE flavor_notes END,
+              acidity_score = CASE WHEN ${has('acidityScore')} THEN COALESCE(NULLIF(${data.acidityScore}, ''), acidity_score) ELSE acidity_score END,
+              body_score = CASE WHEN ${has('bodyScore')} THEN COALESCE(NULLIF(${data.bodyScore}, ''), body_score) ELSE body_score END,
+              sweetness_score = CASE WHEN ${has('sweetnessScore')} THEN COALESCE(NULLIF(${data.sweetnessScore}, ''), sweetness_score) ELSE sweetness_score END,
+              cupping_score = CASE WHEN ${has('cuppingScore')} THEN ${data.cuppingScore} ELSE cupping_score END,
+              roast_date_label = CASE WHEN ${has('roastDateLabel')} THEN COALESCE(NULLIF(${data.roastDateLabel}, ''), roast_date_label) ELSE roast_date_label END,
+              rating = CASE WHEN ${has('rating')} THEN ${data.rating} ELSE rating END,
+              badge_tag = CASE WHEN ${has('badgeTag')} THEN ${data.badgeTag ?? null} ELSE badge_tag END,
+              brew_methods = CASE WHEN ${nextBrewMethods !== null} THEN ${tx.array(nextBrewMethods ?? [])}::text[] ELSE brew_methods END,
+              tasting_notes = CASE WHEN ${has('tastingNotes') || has('flavorNotes')} THEN COALESCE(NULLIF(${data.tastingNotes || data.flavorNotes.join(', ')}, ''), tasting_notes) ELSE tasting_notes END
           WHERE id = ${productId}
           RETURNING
             id, category_id, roast_id, name, description, tasting_notes, image_url, is_active, version, deleted_at,

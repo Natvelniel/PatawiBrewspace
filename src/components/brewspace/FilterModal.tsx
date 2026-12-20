@@ -9,6 +9,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import {
+  getNormalizedPricePerKg,
   matchesProductCategory,
   useBrewSpace,
   type BrewRoastFilter,
@@ -64,22 +65,20 @@ export const FilterModal: React.FC = () => {
   ];
   const roastLevels: BrewRoastFilter[] = [
     'Semua',
-    'Light',
     'Medium',
     'Medium-Dark',
   ];
   const processes = [
     'Semua',
-    'Anaerobic',
-    'Washed',
-    'Anaerobic Honey',
     'House Blend',
+    'Commercial Blend',
+    'Natural',
   ];
   const priceRanges = [
     { label: 'Semua Harga', max: 0 },
-    { label: '< Rp 85.000 (Terjangkau)', max: 85000 },
-    { label: 'Rp 85.000 - Rp 100.000', max: 100000 },
-    { label: '> Rp 100.000 (Specialty Reserve)', max: 999999 },
+    { label: '≤ Rp 250.000 / kg', max: 250000 },
+    { label: 'Rp 250.000 - Rp 350.000 / kg', max: 350000 },
+    { label: '> Rp 350.000 / kg', max: 999999 },
   ];
   const sortOptions = [
     { id: 'featured', label: 'Paling Sesuai / Rekomendasi' },
@@ -118,14 +117,15 @@ export const FilterModal: React.FC = () => {
       return false;
     }
     if (filterCriteria.maxPrice > 0) {
-      if (filterCriteria.maxPrice === 85000 && p.basePrice > 85000)
+      const perKg = getNormalizedPricePerKg(p);
+      if (filterCriteria.maxPrice === 250000 && perKg > 250000)
         return false;
       if (
-        filterCriteria.maxPrice === 100000 &&
-        (p.basePrice < 85000 || p.basePrice > 100000)
+        filterCriteria.maxPrice === 350000 &&
+        (perKg <= 250000 || perKg > 350000)
       )
         return false;
-      if (filterCriteria.maxPrice === 999999 && p.basePrice <= 100000)
+      if (filterCriteria.maxPrice === 999999 && perKg <= 350000)
         return false;
     }
     return true;
@@ -266,7 +266,7 @@ export const FilterModal: React.FC = () => {
 
           <div>
             <label className="font-bold text-[#26160F] block mb-2 text-xs">
-              Rentang Harga
+              Rentang Harga (Setara per kg)
             </label>
             <div className="grid grid-cols-1 gap-1.5">
               {priceRanges.map((pr) => {

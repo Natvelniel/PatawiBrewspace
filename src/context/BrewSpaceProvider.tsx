@@ -8,6 +8,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { usePathname } from 'next/navigation';
 import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser';
 import type {
   AdminReportsResponse,
@@ -201,6 +202,24 @@ export function matchesProductCategory(
   return Boolean(product.brewMethods?.includes(category));
 }
 
+export function getNormalizedPricePerKg(product: BrewCoffeeProduct): number {
+  const activeVariants = [...(product.variants ?? [])]
+    .filter((v) => v.isActive && v.sizeGrams > 0)
+    .sort((a, b) => a.sizeGrams - b.sizeGrams);
+  const target =
+    activeVariants.find((v) => v.sizeGrams === 200) ?? activeVariants[0];
+  if (target) {
+    return Math.round((product.basePrice / target.sizeGrams) * 1000);
+  }
+  const grams = product.baseWeightLabel.endsWith('KG')
+    ? parseFloat(product.baseWeightLabel) * 1000
+    : parseFloat(product.baseWeightLabel);
+  if (Number.isFinite(grams) && grams > 0) {
+    return Math.round((product.basePrice / grams) * 1000);
+  }
+  return product.basePrice;
+}
+
 export function mapProductDtoToBrew(
   p: ProductDto,
   isMemberActive = false,
@@ -336,7 +355,7 @@ export function mapOrderDetailToBrew(
     discount: o.discountTotal,
     shippingFee: o.shippingCost,
     total: o.grandTotal,
-    ppnAmount: o.ppnAmount ?? Math.round(o.grandTotal * (11 / 111)),
+    ppnAmount: o.ppnAmount ?? 0,
     dbStatus: o.status,
     status: uiStatus,
     currentStepIndex: completedIdx,
@@ -470,10 +489,16 @@ interface BrewSpaceContextValue {
     address: string;
     customerInfo: BrewCustomerInfo;
     courierService: CourierService;
+    turnstileToken?: string;
+    idempotencyKey?: string;
   }) => Promise<{ order: BrewOrderView; token: string | null }>;
   simulateOrderPayment: (orderId: string, token?: string | null) => Promise<BrewOrderView | null>;
   refreshSingleOrder: (orderId: string, token?: string | null) => Promise<BrewOrderView | null>;
-  resendInvoiceEmail: (orderId: string, email?: string, token?: string | null) => Promise<void>;
+  resendInvoiceEmail: (
+    orderId: string,
+    email?: string,
+    token?: string | null,
+  ) => Promise<{ sent: boolean; message: string }>;
 
   // Modals & Toast
   selectedProductModal: BrewCoffeeProduct | null;
@@ -491,6 +516,10 @@ interface BrewSpaceContextValue {
 const BrewSpaceContext = createContext<BrewSpaceContextValue | undefined>(undefined);
 
 export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isStaffRoute = Boolean(
+    pathname?.startsWith('/admin') || pathname?.startsWith('/delivery'),
+  );
   const [activeTab, setActiveTab] = useState<BrewActiveTab>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoast, setSelectedRoast] = useState<BrewRoastFilter>('Semua');
@@ -639,6 +668,12 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
 
   // Initial hydration + localStorage cart restore + Supabase auth listener.
   useEffect(() => {
+    if (isStaffRoute) {
+      setCatalogLoading(false);
+      setAuthLoading(false);
+      return;
+    }
+
     const timer = setTimeout(() => {
       if (typeof window !== 'undefined') {
         try {
@@ -667,7 +702,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     } catch {
       return () => clearTimeout(timer);
     }
-  }, [refreshCatalog, refreshSessionAndFavorites]);
+  }, [isStaffRoute, refreshCatalog, refreshSessionAndFavorites]);
 
   // Persist cart to localStorage.
   useEffect(() => {
@@ -678,12 +713,12 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
 
   // Refresh orders whenever user or catalog changes.
   useEffect(() => {
-    if (catalogLoading) return;
+    if (isStaffRoute || catalogLoading) return;
     const timer = setTimeout(() => {
       void refreshOrders();
     }, 0);
     return () => clearTimeout(timer);
-  }, [catalogLoading, currentUser, refreshOrders]);
+  }, [isStaffRoute, catalogLoading, currentUser, refreshOrders]);
 
   // Hydrate full cart items from live catalog.
   const cart: BrewCartItem[] = useMemo(() => {
@@ -986,6 +1021,8 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     address,
     customerInfo,
     courierService,
+    turnstileToken,
+    idempotencyKey: providedIdempotencyKey,
   }) => {
     if (cart.length === 0) {
       throw new Error('Keranjang masih kosong.');
@@ -1005,9 +1042,10 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       .slice(0, 480);
 
     const idempotencyKey =
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      providedIdempotencyKey ||
+      (typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
-        : `ptw-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        : `ptw-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
     const res = await fetch('/api/orders', {
       method: 'POST',
@@ -1025,10 +1063,11 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
             : address,
         shippingAreaCode:
           courierService === 'gosend'
-            ? 'jakarta'
+            ? 'purwokerto'
             : customerInfo.destinationCity || '',
         paymentMode: 'online',
         note: notesSummary,
+        ...(turnstileToken ? { turnstileToken } : {}),
         voucherCode: appliedVoucher?.code || '',
         fulfillmentType: type,
         courierService: type === 'pickup' ? 'pickup' : courierService,
@@ -1122,24 +1161,38 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     orderId: string,
     email?: string,
     token?: string | null,
-  ) => {
-    const res = await fetch(
-      `/api/orders/${encodeURIComponent(orderId)}/invoice/resend`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(email ? { email } : {}),
-          ...(token ? { token } : {}),
-        }),
-      },
-    );
-    const json = (await res.json()) as { message?: string; error?: string };
-    showToast(
-      res.ok
+  ): Promise<{ sent: boolean; message: string }> => {
+    try {
+      const res = await fetch(
+        `/api/orders/${encodeURIComponent(orderId)}/invoice/resend`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...(email ? { email } : {}),
+            ...(token ? { token } : {}),
+          }),
+        },
+      );
+      const json = (await res.json().catch(() => ({}))) as {
+        sent?: boolean;
+        message?: string;
+        error?: string;
+      };
+      const sent = res.ok && json.sent !== false;
+      const message = sent
         ? json.message || `Invoice #${orderId} berhasil dikirim.`
-        : json.error || 'Gagal mengirim ulang invoice.',
-    );
+        : json.message ||
+          json.error ||
+          'Layanan email sedang tidak tersedia. Silakan unduh atau cetak faktur langsung.';
+      showToast(message);
+      return { sent, message };
+    } catch {
+      const message =
+        'Gagal menghubungi layanan email. Silakan unduh atau cetak faktur langsung.';
+      showToast(message);
+      return { sent: false, message };
+    }
   };
 
   const fetchAdminReports = async (): Promise<AdminReportsResponse> => {

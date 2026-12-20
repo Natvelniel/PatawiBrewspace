@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Flame,
   Trash2,
@@ -25,6 +25,32 @@ import {
 import type { CourierService } from '@/lib/types/domain';
 import { QRISPaymentModal } from './QRISPaymentModal';
 import { OrderConfirmationModal } from './OrderConfirmationModal';
+
+type TurnstileWindow = Window & {
+  turnstile?: {
+    render: (
+      container: HTMLElement,
+      options: {
+        sitekey: string;
+        callback: (token: string) => void;
+        'expired-callback'?: () => void;
+        'error-callback'?: () => void;
+      },
+    ) => string;
+    reset?: (widgetId: string) => void;
+    remove?: (widgetId: string) => void;
+  };
+};
+
+const TURNSTILE_SITE_KEY = (
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ''
+).trim();
+
+function makeIdempotencyKey(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `ptw-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export const CartView: React.FC = () => {
   const {
@@ -56,12 +82,17 @@ export const CartView: React.FC = () => {
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
-  const [destCity, setDestCity] = useState('Jakarta Selatan');
-  const [postalCode, setPostalCode] = useState('12190');
-  const [address, setAddress] = useState(
-    'Jl. Senopati No. 12, Kebayoran Baru',
+  const [destCity, setDestCity] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [address, setAddress] = useState('');
+  const [voucherInput, setVoucherInput] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
+  const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(
+    null,
   );
-  const [voucherInput, setVoucherInput] = useState('PATAWIFRESH');
   const [pendingOrder, setPendingOrder] = useState<{
     order: BrewOrderView;
     token: string | null;
@@ -83,6 +114,92 @@ export const CartView: React.FC = () => {
           : 15000;
   const grandTotal = total + shippingFee;
 
+  const cartFingerprint = useMemo(
+    () =>
+      JSON.stringify({
+        items: cart.map((i) => ({
+          variantId: i.variantId,
+          grind: i.grind,
+          qty: i.quantity,
+        })),
+        deliveryType,
+        courierService,
+        address: deliveryType === 'pickup' ? 'pickup' : address.trim(),
+        voucher: appliedVoucher?.code || '',
+      }),
+    [cart, deliveryType, courierService, address, appliedVoucher?.code],
+  );
+
+  useEffect(() => {
+    if (
+      checkoutStep !== 2 ||
+      !TURNSTILE_SITE_KEY ||
+      typeof window === 'undefined' ||
+      cart.length === 0
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    let widgetId: string | null = null;
+    const container = turnstileContainerRef.current;
+    if (!container) return;
+
+    const renderWidget = () => {
+      if (cancelled) return;
+      const win = window as TurnstileWindow;
+      if (!win.turnstile) return;
+      if (turnstileWidgetIdRef.current) return;
+      widgetId = win.turnstile.render(container, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: (token: string) => {
+          setTurnstileToken(token);
+          setTurnstileError(null);
+        },
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => {
+          setTurnstileToken('');
+          setTurnstileError(
+            'Verifikasi keamanan gagal dimuat. Muat ulang halaman untuk mencoba lagi.',
+          );
+        },
+      });
+      turnstileWidgetIdRef.current = widgetId;
+    };
+
+    const win = window as TurnstileWindow;
+    if (win.turnstile) {
+      renderWidget();
+    } else {
+      const existingScript = document.querySelector<HTMLScriptElement>(
+        'script[data-turnstile-script="true"]',
+      );
+      if (existingScript) {
+        existingScript.addEventListener('load', renderWidget, { once: true });
+      } else {
+        const script = document.createElement('script');
+        script.src =
+          'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        script.dataset.turnstileScript = 'true';
+        script.addEventListener('load', renderWidget, { once: true });
+        document.head.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      const w = window as TurnstileWindow;
+      const idToRemove = widgetId ?? turnstileWidgetIdRef.current;
+      if (idToRemove && w.turnstile?.remove) {
+        w.turnstile.remove(idToRemove);
+      }
+      turnstileWidgetIdRef.current = null;
+      setTurnstileToken('');
+    };
+  }, [checkoutStep, cart.length]);
+
   const resolvedCustomerInfo: BrewCustomerInfo =
     isGuestCheckout || !currentUser
       ? {
@@ -96,7 +213,7 @@ export const CartView: React.FC = () => {
       : {
           name: currentUser.fullName || currentUser.email.split('@')[0],
           email: currentUser.email,
-          phone: currentUser.phoneWa || guestPhone.trim() || '6281200000000',
+          phone: currentUser.phoneWa || guestPhone.trim(),
           isGuest: false,
           destinationCity: destCity,
           postalCode,
@@ -121,6 +238,23 @@ export const CartView: React.FC = () => {
       showToast('Alamat lengkap pengantaran wajib diisi minimal 5 karakter.');
       return;
     }
+    if (TURNSTILE_SITE_KEY && !turnstileToken.trim()) {
+      setTurnstileError(
+        'Selesaikan verifikasi keamanan Turnstile terlebih dahulu.',
+      );
+      showToast('Selesaikan verifikasi keamanan Turnstile terlebih dahulu.');
+      return;
+    }
+
+    if (
+      !idempotencyRef.current ||
+      idempotencyRef.current.fingerprint !== cartFingerprint
+    ) {
+      idempotencyRef.current = {
+        fingerprint: cartFingerprint,
+        key: makeIdempotencyKey(),
+      };
+    }
 
     setIsSubmittingOrder(true);
     try {
@@ -129,9 +263,22 @@ export const CartView: React.FC = () => {
         address: address.trim(),
         customerInfo: resolvedCustomerInfo,
         courierService,
+        ...(TURNSTILE_SITE_KEY
+          ? { turnstileToken: turnstileToken.trim() }
+          : {}),
+        idempotencyKey: idempotencyRef.current.key,
       });
+      idempotencyRef.current = null;
+      setTurnstileToken('');
       setPendingOrder(created);
     } catch (err) {
+      if (TURNSTILE_SITE_KEY) {
+        setTurnstileToken('');
+        const win = window as TurnstileWindow;
+        if (turnstileWidgetIdRef.current && win.turnstile?.reset) {
+          win.turnstile.reset(turnstileWidgetIdRef.current);
+        }
+      }
       showToast(
         err instanceof Error ? err.message : 'Gagal memproses pesanan.',
       );
@@ -236,8 +383,8 @@ export const CartView: React.FC = () => {
             FRESH ROAST BATCH • PATAWI ROASTERY
           </span>
           <p className="text-xs text-[#5C4D46] mt-0.5 leading-relaxed">
-            Biji kopi Anda disangrai segar di Patawi Roastery Senopati untuk
-            menjaga puncak aroma profil seduhan.
+            Biji kopi Anda disangrai segar di Patawi Coffee Roastery Purwokerto
+            Utara untuk menjaga puncak aroma profil seduhan.
           </p>
         </div>
       </div>
@@ -381,7 +528,7 @@ export const CartView: React.FC = () => {
                   type="text"
                   value={voucherInput}
                   onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
-                  placeholder="Kode Promo (PATAWIFRESH)"
+                  placeholder="Masukkan kode promo"
                   className="w-full bg-transparent text-xs font-bold text-[#26160F] uppercase tracking-wider focus:outline-hidden font-sans"
                 />
               </div>
@@ -595,7 +742,7 @@ export const CartView: React.FC = () => {
                   {
                     id: 'gosend' as CourierService,
                     type: 'delivery' as const,
-                    title: 'GoSend Instant Delivery (Jakarta)',
+                    title: 'GoSend Instant Delivery (Purwokerto)',
                     desc: 'Estimasi 25 - 40 Menit (Kurir DO Patawi)',
                     priceLabel: 'Rp 15.000',
                     icon: Truck,
@@ -619,7 +766,7 @@ export const CartView: React.FC = () => {
                   {
                     id: 'pickup' as CourierService,
                     type: 'pickup' as const,
-                    title: 'Pick Up Sendiri di Outlet Senopati',
+                    title: 'Pick Up Sendiri di Roastery Purwokerto Utara',
                     desc: 'Dapatkan 4-Digit PIN untuk Barista',
                     priceLabel: 'GRATIS',
                     icon: Store,
@@ -678,8 +825,9 @@ export const CartView: React.FC = () => {
                         <div className="mt-3 pt-3 border-t border-[#F4EFE9] text-xs text-[#5C4D46]">
                           <strong>Lokasi Pengambilan:</strong>
                           <p className="mt-0.5 text-[#75645C]">
-                            Roastery Senopati Flagship, Jl. Senopati No. 42,
-                            Kebayoran Baru (Buka s/d 22:00 WIB)
+                            Patawi Coffee Roastery, Perum Puri Intan No 91
+                            Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa
+                            Tengah 53171 (WA +62 813 2755 9999)
                           </p>
                         </div>
                       )}
@@ -764,6 +912,20 @@ export const CartView: React.FC = () => {
                     : 'Gratis'}
                 </span>
               </div>
+
+              {TURNSTILE_SITE_KEY && (
+                <div className="pt-2 border-t border-[#F4EFE9] space-y-1.5">
+                  <div
+                    ref={turnstileContainerRef}
+                    data-testid="brewspace-turnstile-container"
+                  />
+                  {turnstileError && (
+                    <p className="text-[11px] font-semibold text-red-600">
+                      {turnstileError}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="pt-2 border-t border-[#F4EFE9] flex items-center justify-between gap-2">
                 <div>

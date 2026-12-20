@@ -1,4 +1,4 @@
-import type postgres from 'postgres';
+﻿import type postgres from 'postgres';
 import { getSql } from '@/lib/db/client';
 import {
   parseJsonSetting,
@@ -13,30 +13,20 @@ import type {
 } from '@/lib/types/domain';
 import { shippingQuoteInputSchema } from '@/lib/validators/checkout';
 
-export const FIXED_COURIER_RATES: Record<
-  CourierService,
-  { fee: number; label: string; estimatedNote: string }
-> = {
-  gosend: {
-    fee: 15000,
-    label: 'GoSend Instant (Jakarta)',
-    estimatedNote: 'Kilat 25-40 Menit dari Senopati Roastery',
-  },
-  jne_reg: {
-    fee: 22000,
-    label: 'JNE Regular / SiCepat',
-    estimatedNote: 'Estimasi 2-3 Hari Se-Indonesia',
-  },
-  jne_yes: {
-    fee: 35000,
-    label: 'JNE YES (Next Day)',
-    estimatedNote: 'Besok Sampai Seluruh Pulau Jawa & Kota Besar',
-  },
-  pickup: {
-    fee: 0,
-    label: 'Pick Up Sendiri di Outlet Senopati',
-    estimatedNote: 'Jl. Senopati No. 42, Kebayoran Baru, Jakarta Selatan',
-  },
+
+
+// Backward-compat export for tests/tools; runtime quote uses DB shipping_config.
+export const FIXED_COURIER_RATES: Record<string, { fee: number; label: string; estimatedNote: string }> = {
+  gosend: { fee: 15000, label: 'Kurir In-House (Area Purwokerto)', estimatedNote: 'Kilat 25-60 Menit (Area Purwokerto)' },
+  jne_reg: { fee: 22000, label: 'JNE Regular / SiCepat', estimatedNote: 'Estimasi 2-3 Hari' },
+  jne_yes: { fee: 35000, label: 'JNE YES (Next Day)', estimatedNote: 'Besok Sampai (Kota Besar)' },
+  pickup: { fee: 0, label: 'Pick Up di Outlet (Purwokerto)', estimatedNote: 'Ambil di outlet Patawi' },
+};
+const COURIER_SERVICE_METHOD: Record<CourierService, ShippingMethod> = {
+  gosend: 'in_house',
+  jne_reg: 'expedition',
+  jne_yes: 'expedition',
+  pickup: 'self_pickup',
 };
 
 export class ShippingError extends Error {
@@ -69,45 +59,50 @@ export function computeShippingFromConfig(
   courierService?: CourierService,
 ): ShippingQuoteResult {
   const billableKg = Math.max(1, Math.ceil(totalWeightGrams / 1000));
-
-  if (courierService && courierService in FIXED_COURIER_RATES) {
-    const preset = FIXED_COURIER_RATES[courierService];
-    return {
-      shippingMethod:
-        courierService === 'pickup'
-          ? 'self_pickup'
-          : courierService === 'gosend'
-            ? 'in_house'
-            : 'expedition',
-      shippingCost: preset.fee,
-      totalWeightGrams,
-      billableKg,
-      label: preset.label,
-      estimatedNote: preset.estimatedNote,
-    };
-  }
-
   const config = parseJsonSetting<ShippingConfigDto>(rawConfig);
   if (!config?.methods) {
     throw new ShippingError(503, 'Konfigurasi pengiriman tidak tersedia.');
+  }
+
+  // Prefer DB-configured courier presets when present (keeps admin settings authoritative).
+  if (courierService) {
+    const preset = (config as any).couriers?.[courierService];
+    if (preset && preset.enabled !== false) {
+      return {
+        shippingMethod: COURIER_SERVICE_METHOD[courierService],
+        shippingCost: Math.max(0, Number(preset.flat_fee ?? 0)),
+        totalWeightGrams,
+        billableKg,
+        label: String(preset.label || courierService),
+        estimatedNote: preset.eta
+          ? String(preset.eta)
+          : preset.address
+            ? String(preset.address)
+            : undefined,
+      };
+    }
   }
 
   const areaKey = (shippingAreaCode ?? '').trim().toLowerCase();
 
   if (shippingMethod === 'self_pickup') {
     const methodCfg = config.methods.self_pickup;
+    const pickupPreset = (config as any).couriers?.pickup;
     if (!methodCfg?.enabled) {
       throw new ShippingError(400, 'Metode Self Pick-up sedang tidak tersedia.');
     }
+    const pickupAddress = methodCfg.address || pickupPreset?.address;
     return {
       shippingMethod,
-      shippingCost: Math.max(0, Number(methodCfg.flat_fee ?? 0)),
+      shippingCost: Math.max(0, Number(methodCfg.flat_fee ?? pickupPreset?.flat_fee ?? 0)),
       totalWeightGrams,
       billableKg,
-      label: methodCfg.label || 'Self Pick-up di Roastery',
-      estimatedNote: methodCfg.address
-        ? `Ambil langsung di ${methodCfg.address}`
-        : undefined,
+      label: methodCfg.label || pickupPreset?.label || 'Self Pick-up di Roastery',
+      estimatedNote: pickupAddress
+        ? 'Ambil langsung di ' + String(pickupAddress)
+        : pickupPreset?.eta
+          ? String(pickupPreset.eta)
+          : undefined,
     };
   }
 
@@ -136,10 +131,10 @@ export function computeShippingFromConfig(
       shippingCost: Math.max(0, Number(methodCfg.flat_fee ?? 0)),
       totalWeightGrams,
       billableKg,
-      label: methodCfg.label || 'Kurir In-House Purwokerto',
+      label: methodCfg.label || 'Kurir In-House',
       estimatedNote:
         allowedAreas.length > 0
-          ? `Area terjangkau: ${methodCfg.areas.join(', ')}`
+          ? 'Area terjangkau: ' + methodCfg.areas.join(', ')
           : undefined,
     };
   }
@@ -173,8 +168,8 @@ export function computeShippingFromConfig(
     label: methodCfg.label || 'Ekspedisi',
     estimatedNote:
       areaKey && matchedRate !== undefined
-        ? `Tarif area ${areaKey}: ${billableKg} kg x Rp ${ratePerKg.toLocaleString('id-ID')}`
-        : `Estimasi tarif dasar: ${billableKg} kg x Rp ${ratePerKg.toLocaleString('id-ID')}`,
+        ? 'Tarif area ' + areaKey + ': ' + billableKg + ' kg x Rp ' + ratePerKg.toLocaleString('id-ID')
+        : 'Estimasi tarif dasar: ' + billableKg + ' kg x Rp ' + ratePerKg.toLocaleString('id-ID'),
   };
 }
 

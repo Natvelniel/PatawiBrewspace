@@ -20,6 +20,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   const { resendInvoiceEmail } = useBrewSpace();
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailNotice, setEmailNotice] = useState<string | null>(null);
 
   useEffect(() => {
     QRCode.toDataURL(`PATAWI-INV:${order.orderNumber}:${order.total}`, {
@@ -37,12 +38,18 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
   const handleResendEmail = async () => {
     setSendingEmail(true);
+    setEmailNotice(null);
     try {
-      await resendInvoiceEmail(
+      const result = await resendInvoiceEmail(
         order.id,
         order.customerInfo.email || undefined,
         order.accessToken,
       );
+      if (!result.sent) {
+        setEmailNotice(
+          `${result.message} Anda dapat menggunakan tombol Cetak / Unduh PDF di bawah.`,
+        );
+      }
     } finally {
       setSendingEmail(false);
     }
@@ -50,14 +57,15 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
   const courierLabel =
     order.courierService === 'pickup'
-      ? 'Pick Up di Outlet Senopati'
+      ? 'Pick Up di Roastery Purwokerto Utara'
       : order.courierService === 'jne_reg'
         ? 'JNE Regular Service (2-3 Hari)'
         : order.courierService === 'jne_yes'
           ? 'JNE YES Next Day Service'
-          : 'GoSend Instant Delivery (Jakarta)';
+          : 'GoSend Instant Delivery (Purwokerto)';
 
-  const ppnAmount = order.ppnAmount || Math.round(order.total * (11 / 111));
+  const storeNpwp = (process.env.NEXT_PUBLIC_STORE_NPWP || '').trim();
+  const ppnAmount = order.ppnAmount > 0 ? order.ppnAmount : 0;
 
   return (
     <div
@@ -94,10 +102,16 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               <span className="text-[11px] text-[#865225] font-semibold block mt-0.5">
                 Specialty Coffee Roastery &amp; Lab
               </span>
-              <p className="text-[10px] text-[#75645C] mt-1 leading-tight max-w-[220px]">
-                Jl. Senopati No. 42, Kebayoran Baru, Jakarta Selatan 12190
+              <p className="text-[10px] text-[#75645C] mt-1 leading-tight max-w-[230px]">
+                Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171
                 <br />
-                NPWP: 09.876.543.2-012.000
+                WA: +62 813 2755 9999
+                {storeNpwp && (
+                  <>
+                    <br />
+                    NPWP: {storeNpwp}
+                  </>
+                )}
               </p>
             </div>
 
@@ -141,7 +155,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 {courierLabel}
               </strong>
               <span className="text-[10.5px] text-[#75645C] block truncate leading-tight mt-0.5">
-                {order.address || 'Outlet Senopati (Self Pick-up)'}
+                {order.address || 'Patawi Coffee Roastery Purwokerto Utara (Self Pick-up)'}
               </span>
               {order.trackingCode && (
                 <span className="text-[10px] font-mono text-[#C86826] font-bold block mt-0.5">
@@ -190,10 +204,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 <span>Ongkos Kirim</span>
                 <span>Rp {order.shippingFee.toLocaleString('id-ID')}</span>
               </div>
-              <div className="flex justify-between text-[#75645C]">
-                <span>Termasuk PPN (11%)</span>
-                <span>Rp {ppnAmount.toLocaleString('id-ID')}</span>
-              </div>
+              {ppnAmount > 0 && (
+                <div className="flex justify-between text-[#75645C]">
+                  <span>Termasuk PPN (11%)</span>
+                  <span>Rp {ppnAmount.toLocaleString('id-ID')}</span>
+                </div>
+              )}
               <div className="flex justify-between font-bold text-sm text-[#26160F] pt-1.5 border-t border-[#F4EFE9]">
                 <span>Total Akhir</span>
                 <span className="font-serif text-[#C86826]">
@@ -221,6 +237,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             )}
           </div>
         </div>
+
+        {emailNotice && (
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800 print:hidden">
+            {emailNotice}
+          </div>
+        )}
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 print:hidden">
           <button

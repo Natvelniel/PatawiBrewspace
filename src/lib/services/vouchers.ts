@@ -250,17 +250,19 @@ export async function toggleAdminVoucher(
 export async function deleteAdminVoucher(
   rawCode: string,
   deps?: AdminActorDeps,
-): Promise<{ deleted: true; code: string }> {
+): Promise<{ deleted: true; code: string; softDisabled: boolean }> {
   await resolveAdminActor(deps);
   const code = rawCode.trim().toUpperCase();
   const sql = deps?.sql ?? getSql();
-  const rows = await sql<{ code: string }[]>`
-    DELETE FROM public.vouchers
+  // Soft-disable to preserve order/voucher history references.
+  const rows = await sql<{ code: string; is_active: boolean }[]>`
+    UPDATE public.vouchers
+    SET is_active = false
     WHERE code = ${code}
-    RETURNING code
+    RETURNING code, is_active
   `;
   if (!rows[0]) {
     throw new VoucherError(404, 'Voucher tidak ditemukan.');
   }
-  return { deleted: true, code };
+  return { deleted: true, code, softDisabled: true };
 }

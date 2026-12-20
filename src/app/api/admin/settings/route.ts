@@ -28,22 +28,38 @@ export async function GET(request: Request) {
   }
 }
 
-export async function PATCH(request: Request) {
+async function handleUpdate(request: Request) {
   assertRuntimeConfig();
 
-  try {
-    const admin = await requireAdmin(request);
-    const body = await parseJsonBody(request);
-    if (!body.ok) {
-      return jsonNoStore({ error: body.error }, 400);
-    }
+  const admin = await requireAdmin(request);
+  const body = await parseJsonBody(request);
+  if (!body.ok) {
+    return jsonNoStore({ error: body.error }, 400);
+  }
 
-    const settings = await updateAdminSettings(body.data, { actor: admin });
-    return jsonNoStore(settings, 200);
+  const settings = await updateAdminSettings(body.data, { actor: admin });
+  return jsonNoStore(settings, 200);
+}
+
+export async function PATCH(request: Request) {
+  try {
+    return await handleUpdate(request);
   } catch (err) {
     return adminErrorResponse(
       err,
       'PATCH /api/admin/settings',
+      'Gagal memperbarui pengaturan toko.',
+    );
+  }
+}
+
+export async function PUT(request: Request) {
+  try {
+    return await handleUpdate(request);
+  } catch (err) {
+    return adminErrorResponse(
+      err,
+      'PUT /api/admin/settings',
       'Gagal memperbarui pengaturan toko.',
     );
   }

@@ -182,7 +182,7 @@ export const ProfileView: React.FC = () => {
                       {p.name}
                     </h5>
                     <span className="text-xs text-[#865225] font-semibold">
-                      Rp {p.basePrice.toLocaleString('id-ID')} / 200g
+                      Rp {p.basePrice.toLocaleString('id-ID')} / {p.baseWeightLabel.toLowerCase()}
                     </span>
                   </div>
                 </div>
@@ -209,14 +209,16 @@ export const ProfileView: React.FC = () => {
         <button
           type="button"
           onClick={() =>
-            showToast('Outlet Roastery: Jl. Senopati No. 42, Jakarta Selatan')
+            showToast(
+              'Patawi Coffee Roastery: Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas 53171 (WA +62 813 2755 9999)',
+            )
           }
           className="min-h-[52px] w-full p-4 flex items-center justify-between hover:bg-[#FAF7F2] text-left transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3">
             <MapPin className="w-4 h-4 text-[#865225]" />
             <span className="text-xs font-semibold text-[#26160F]">
-              Lokasi Outlet Flagship (Senopati, Jakarta)
+              Lokasi Roastery (Purwokerto Utara, Banyumas)
             </span>
           </div>
           <ChevronRight className="w-4 h-4 text-[#75645C]" />

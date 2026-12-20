@@ -118,7 +118,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
   useEffect(() => {
     void loadAll();
-    const id = setInterval(() => void loadAll(), 12000);
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void loadAll();
+    }, 12000);
     return () => clearInterval(id);
   }, [loadAll]);
 
@@ -174,13 +177,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   };
 
   const handleQuickRestock = async (product: BrewCoffeeProduct) => {
-    const v200 =
-      product.variants.find((v) => v.sizeGrams === 200) ?? product.variants[0];
-    if (!v200) return;
+    const targetVariant =
+      [...product.variants]
+        .filter((v) => v.isActive)
+        .sort((a, b) => a.sizeGrams - b.sizeGrams)[0] ?? product.variants[0];
+    if (!targetVariant) return;
 
-    const deltaPacks = Math.max(1, Math.round(5000 / v200.sizeGrams));
+    const deltaPacks = Math.max(1, Math.round(5000 / targetVariant.sizeGrams));
+    if (
+      !window.confirm(
+        `Tambah stok "${product.name}" (${targetVariant.sizeGrams}g) sebanyak +${deltaPacks} pack (~5 kg)?`,
+      )
+    ) {
+      return;
+    }
     const res = await fetch(
-      `/api/admin/variants/${encodeURIComponent(v200.id)}/stock`,
+      `/api/admin/variants/${encodeURIComponent(targetVariant.id)}/stock`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -204,7 +216,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     if (!storeStatus) return;
     const nextOpen = !storeStatus.is_open;
     const res = await fetch('/api/admin/settings', {
-      method: 'PUT',
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         storeStatus: {
@@ -274,7 +286,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         </div>
 
         <h3 className="font-serif text-[22px] font-bold text-white mt-3">
-          Patawi Roastery Senopati
+          Patawi Coffee Roastery Purwokerto Utara
         </h3>
         <p className="text-xs text-[#D9CEC5] mt-1 leading-relaxed">
           Stasiun sangrai artisanal, manajemen antrean batch, kurasi green bean,
@@ -392,7 +404,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <span className="text-[10px] font-bold bg-[#EFE8E0] text-[#865225] px-2.5 py-0.5 rounded-md whitespace-nowrap">
                           {order.type === 'delivery'
                             ? `Delivery (${order.courierService})`
-                            : 'Pick Up Senopati'}
+                            : 'Pick Up Purwokerto Utara'}
                         </span>
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-[#FDF3EB] text-[#C86826] border border-[#FDB882]/40 px-2.5 py-0.5 rounded-md whitespace-nowrap">
                           {order.dbStatus}
@@ -405,7 +417,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             {order.customerInfo.name}
                           </strong>{' '}
                           <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#FAF7F2] border border-[#ECE4DA] text-[#865225] font-semibold">
-                            {order.customerInfo.isGuest ? 'Tamu' : 'Member'}
+                            {order.raw.isMemberPricing ? 'Member' : 'Tamu'}
                           </span>
                         </div>
                         <div className="text-[10.5px] text-[#75645C] flex items-center gap-1">
@@ -583,7 +595,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           {p.region} • {p.roastLevel} • {p.process}
                         </span>
                         <span className="font-serif text-xs font-bold text-[#C86826] block mt-0.5">
-                          Rp {p.basePrice.toLocaleString('id-ID')} / 200g
+                          Rp {p.basePrice.toLocaleString('id-ID')} / {p.baseWeightLabel.toLowerCase()}
                         </span>
                       </div>
                     </div>
@@ -723,7 +735,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <p className="text-xs font-mono text-[#75645C]">{actor.email}</p>
               <span className="inline-flex items-center gap-1 mt-1 text-[10.5px] font-bold bg-[#FDF3EB] text-[#865225] px-2.5 py-0.5 rounded-full">
                 <Award className="w-3 h-3 text-[#C86826]" />
-                {actor.role.toUpperCase()} • Roastery Station Senopati
+                {actor.role.toUpperCase()} • Roastery Station Purwokerto Utara
               </span>
             </div>
           </div>

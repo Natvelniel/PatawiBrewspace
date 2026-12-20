@@ -110,7 +110,7 @@ export const GrindGuideModal: React.FC = () => {
                 Panduan Profil Gilingan
               </h3>
               <p className="text-[11px] font-mono text-[#75645C] mt-0.5 uppercase tracking-wider">
-                Patawi Roastery Senopati
+                Patawi Coffee Roastery Purwokerto Utara
               </p>
             </div>
           </div>

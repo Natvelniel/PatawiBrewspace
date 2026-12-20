@@ -141,7 +141,7 @@ export async function handoverOrderToCourier(
       order.courier_name ||
       (order.courier_service?.startsWith('jne')
         ? 'JNE Mitra Ekspedisi'
-        : 'Rian Hidayat (GoSend Mitra)');
+        : 'Kurir In-House Patawi');
     const trackingNumber =
       order.tracking_number ||
       (order.courier_service?.startsWith('jne')
@@ -194,7 +194,7 @@ export async function getDeliveryDashboard(
 
   const sql = deps?.sql ?? getSql();
 
-  const [deliveryRows, earningRows] = await Promise.all([
+  const [deliveryRows, earningRows, earningAggRows] = await Promise.all([
     sql.unsafe<OrderRow[]>(`
       SELECT ${ORDER_SELECT_COLUMNS}
       FROM public.orders
@@ -215,6 +215,15 @@ export async function getDeliveryDashboard(
       WHERE courier_id = ${actor.id}::uuid
       ORDER BY created_at DESC
       LIMIT 50
+    `,
+    sql<{ total_earnings: string | number; today_earnings: string | number }[]>`
+      SELECT
+        COALESCE(SUM(amount), 0) AS total_earnings,
+        COALESCE(SUM(amount) FILTER (
+          WHERE (created_at AT TIME ZONE 'Asia/Jakarta')::date = (now() AT TIME ZONE 'Asia/Jakarta')::date
+        ), 0) AS today_earnings
+      FROM public.courier_earnings
+      WHERE courier_id = ${actor.id}::uuid
     `,
   ]);
 
@@ -239,20 +248,13 @@ export async function getDeliveryDashboard(
     createdAt: toIsoString(r.created_at) ?? new Date().toISOString(),
   }));
 
-  const totalEarnings = recentEntries.reduce((sum, e) => sum + e.amount, 0);
-  const todayEarnings = recentEntries
-    .filter(
-      (e) =>
-        new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(
-          new Date(e.createdAt),
-        ) === todayKey,
-    )
-    .reduce((sum, e) => sum + e.amount, 0);
+  const totalEarnings = Number(earningAggRows[0]?.total_earnings ?? 0);
+  const todayEarnings = Number(earningAggRows[0]?.today_earnings ?? 0);
 
   return {
     courier: {
       id: actor.id,
-      fullName: actor.fullName || 'Rian Hidayat',
+      fullName: actor.fullName || 'Kurir Patawi',
       phoneWa: actor.phoneWa,
       avatarUrl: actor.avatarUrl || '/assets/9e21e.png',
       courierVehicle: actor.courierVehicle || 'Honda Vario 160 Hitam',
@@ -300,11 +302,20 @@ export async function advanceDeliveryOrderStatus(
     if ((order.fulfillment_type ?? 'delivery') !== 'delivery') {
       throw new BrewSpaceOpsError(409, 'Pesanan ini bukan pengantaran kurir.');
     }
+    if (order.assigned_courier_id && order.assigned_courier_id !== actor.id) {
+      throw new BrewSpaceOpsError(403, 'Pesanan ini ditugaskan ke kurir lain.');
+    }
+    if (order.payment_status !== 'paid') {
+      throw new BrewSpaceOpsError(409, 'Pesanan belum lunas.');
+    }
     if (!order.ready_for_delivery) {
       throw new BrewSpaceOpsError(
         409,
         'Pesanan belum diserahkan oleh Admin Roastery (Handover Gate).',
       );
+    }
+    if (order.status === 'Dibatalkan' || order.status === 'Kedaluwarsa') {
+      throw new BrewSpaceOpsError(409, 'Pesanan sudah ditutup.');
     }
     if (order.status === 'Selesai') {
       throw new BrewSpaceOpsError(409, 'Pesanan ini sudah selesai diterima.');
@@ -312,34 +323,48 @@ export async function advanceDeliveryOrderStatus(
 
     let updatedRows: OrderRow[];
     if (action === 'pickup') {
+      // Only allow pickup from expected states.
+      if (order.status !== 'Dikirim' && order.status !== 'Siap Diambil' && order.status !== 'Diproses' && order.status !== 'Baru') {
+        throw new BrewSpaceOpsError(409, 'Status pesanan tidak valid untuk diambil kurir.');
+      }
       updatedRows = await tx.unsafe<OrderRow[]>(
         `
         UPDATE public.orders
-        SET picked_up_at = COALESCE(picked_up_at, now()),
+        SET status = 'Dikirim',
+            picked_up_at = COALESCE(picked_up_at, now()),
+            handed_over_at = COALESCE(handed_over_at, now()),
             assigned_courier_id = COALESCE(assigned_courier_id, $2::uuid)
         WHERE id = $1
         RETURNING ${ORDER_SELECT_COLUMNS}
         `,
         [trimmedId, actor.id],
       );
-      await tx`
-        INSERT INTO public.order_status_logs (
-          order_id, from_status, to_status, actor_id, note
-        ) VALUES (
-          ${trimmedId},
-          ${order.status},
-          ${order.status},
-          ${actor.id}::uuid,
-          ${`Paket di-pickup kurir ${actor.fullName || 'Mitra DO'}`}
-        )
-      `;
+      if (order.status !== 'Dikirim') {
+        await tx`
+          INSERT INTO public.order_status_logs (
+            order_id, from_status, to_status, actor_id, note
+          ) VALUES (
+            ${trimmedId},
+            ${order.status},
+            'Dikirim',
+            ${actor.id}::uuid,
+            ${'Paket di-pickup kurir ' + (actor.fullName || 'Mitra DO')}
+          )
+        `;
+      }
     } else {
+      if (order.status !== 'Dikirim') {
+        throw new BrewSpaceOpsError(409, 'Pesanan harus berstatus Dikirim sebelum diselesaikan kurir.');
+      }
+      if (!order.picked_up_at) {
+        throw new BrewSpaceOpsError(409, 'Pesanan belum tercatat diambil kurir.');
+      }
       updatedRows = await tx.unsafe<OrderRow[]>(
         `
         UPDATE public.orders
         SET status = 'Selesai',
             picked_up_at = COALESCE(picked_up_at, now()),
-            delivered_at = now(),
+            delivered_at = COALESCE(delivered_at, now()),
             assigned_courier_id = COALESCE(assigned_courier_id, $2::uuid)
         WHERE id = $1
         RETURNING ${ORDER_SELECT_COLUMNS}
@@ -359,11 +384,7 @@ export async function advanceDeliveryOrderStatus(
         )
       `;
 
-      const commission = Math.max(
-        0,
-        Number(order.courier_commission ?? 0) ||
-          (Number(order.shipping_cost) > 0 ? 12000 : 0),
-      );
+      const commission = Math.max(0, Number(order.courier_commission ?? 0));
       if (commission > 0) {
         await tx`
           INSERT INTO public.courier_earnings (courier_id, order_id, amount, status)
@@ -406,8 +427,8 @@ export async function getAdminReports(
       total_orders_count: string | number;
     }[]>`
       SELECT
-        COALESCE(SUM(grand_total) FILTER (WHERE status NOT IN ('Dibatalkan', 'Kedaluwarsa') AND (payment_status = 'paid' OR payment_provider = 'cod_pickup')), 0) AS total_revenue,
-        COUNT(*) FILTER (WHERE status = 'Selesai') AS completed_orders_count,
+        COALESCE(SUM(grand_total) FILTER (WHERE payment_status = 'paid' AND status NOT IN ('Dibatalkan', 'Kedaluwarsa')), 0) AS total_revenue,
+        COUNT(*) FILTER (WHERE status = 'Selesai' AND payment_status = 'paid') AS completed_orders_count,
         COUNT(*) FILTER (WHERE status NOT IN ('Dibatalkan', 'Kedaluwarsa')) AS total_orders_count
       FROM public.orders
     `,
@@ -425,8 +446,9 @@ export async function getAdminReports(
         COALESCE(SUM(grand_total), 0) AS revenue,
         COUNT(*) AS orders_count
       FROM public.orders
-      WHERE status NOT IN ('Dibatalkan', 'Kedaluwarsa')
-        AND created_at >= (now() AT TIME ZONE 'Asia/Jakarta' - interval '6 days')
+      WHERE payment_status = 'paid'
+        AND status NOT IN ('Dibatalkan', 'Kedaluwarsa')
+        AND (created_at AT TIME ZONE 'Asia/Jakarta') >= (date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') - interval '6 days')
       GROUP BY 1
       ORDER BY 1 ASC
     `,

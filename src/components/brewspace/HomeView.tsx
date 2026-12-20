@@ -16,6 +16,7 @@ import {
   Plus,
 } from 'lucide-react';
 import {
+  getNormalizedPricePerKg,
   matchesProductCategory,
   useBrewSpace,
   type BrewRoastFilter,
@@ -33,8 +34,6 @@ export const HomeView: React.FC = () => {
     setShowGrindGuide,
     favorites,
     toggleFavorite,
-    applyVoucher,
-    showToast,
     setActiveTab,
     setShowFilterModal,
     filterCriteria,
@@ -76,7 +75,7 @@ export const HomeView: React.FC = () => {
     },
   ];
 
-  const roastPills: BrewRoastFilter[] = ['Semua', 'Light', 'Medium', 'Medium-Dark'];
+  const roastPills: BrewRoastFilter[] = ['Semua', 'Medium', 'Medium-Dark'];
 
   const filteredProducts = useMemo(() => {
     const list = products.filter((p) => {
@@ -111,13 +110,14 @@ export const HomeView: React.FC = () => {
         return false;
       }
       if (filterCriteria.maxPrice > 0) {
-        if (filterCriteria.maxPrice === 85000 && p.basePrice > 85000) return false;
+        const perKg = getNormalizedPricePerKg(p);
+        if (filterCriteria.maxPrice === 250000 && perKg > 250000) return false;
         if (
-          filterCriteria.maxPrice === 100000 &&
-          (p.basePrice < 85000 || p.basePrice > 100000)
+          filterCriteria.maxPrice === 350000 &&
+          (perKg <= 250000 || perKg > 350000)
         )
           return false;
-        if (filterCriteria.maxPrice === 999999 && p.basePrice <= 100000) return false;
+        if (filterCriteria.maxPrice === 999999 && perKg <= 350000) return false;
       }
       return true;
     });
@@ -125,9 +125,13 @@ export const HomeView: React.FC = () => {
     if (filterCriteria.sortBy === 'rating') {
       list.sort((a, b) => b.rating - a.rating);
     } else if (filterCriteria.sortBy === 'price-asc') {
-      list.sort((a, b) => a.basePrice - b.basePrice);
+      list.sort(
+        (a, b) => getNormalizedPricePerKg(a) - getNormalizedPricePerKg(b),
+      );
     } else if (filterCriteria.sortBy === 'price-desc') {
-      list.sort((a, b) => b.basePrice - a.basePrice);
+      list.sort(
+        (a, b) => getNormalizedPricePerKg(b) - getNormalizedPricePerKg(a),
+      );
     } else if (filterCriteria.sortBy === 'cupping') {
       list.sort((a, b) => b.scores.cuppingScore - a.scores.cuppingScore);
     }
@@ -135,9 +139,8 @@ export const HomeView: React.FC = () => {
     return list;
   }, [products, searchQuery, selectedCategory, selectedRoast, filterCriteria]);
 
-  const handleClaimPromo = async () => {
-    const res = await applyVoucher('BEANS20');
-    showToast(res.message);
+  const handleBrowseCatalog = () => {
+    setActiveTab('catalog');
   };
 
   const hasActiveFilters =
@@ -246,7 +249,7 @@ export const HomeView: React.FC = () => {
           )}
           {filterCriteria.maxPrice > 0 && (
             <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold shadow-xs tabular-nums">
-              Harga &le; {filterCriteria.maxPrice.toLocaleString('id-ID')}
+              Harga/kg &le; {filterCriteria.maxPrice.toLocaleString('id-ID')}
               <button
                 type="button"
                 onClick={() =>
@@ -283,29 +286,29 @@ export const HomeView: React.FC = () => {
 
           <div className="relative z-10 max-w-[85%] sm:max-w-[66%] space-y-2">
             <span className="font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[#F6D2AF]/85 block">
-              PURWOKERTO UTARA, BANYUMAS · SMALL BATCH
+              PURWOKERTO UTARA, BANYUMAS · FRESH ROAST
             </span>
             <h1 className="font-serif font-bold text-white tracking-tight leading-[1.1] text-[clamp(1.65rem,3.2vw,2.75rem)]">
-              Batch Sangrai Baru
+              Sangrai Segar Mingguan
             </h1>
             <p className="text-xs sm:text-sm text-[#E5D7CE] leading-relaxed line-clamp-2 max-w-md">
-              Biji kopi micro-lot baru turun dari mesin sangrai. Klaim kupon{' '}
-              <span className="font-mono font-bold text-[#F6D2AF]">BEANS20</span>{' '}
-              langsung di keranjangmu.
+              Espresso blend premium, komersial, dan robusta pilihan yang
+              disangrai segar setiap minggu. Free sampling tersedia di toko
+              Purwokerto Utara.
             </p>
           </div>
 
           <div className="relative z-10 flex items-center gap-2.5 mt-5 flex-wrap">
             <button
               type="button"
-              onClick={handleClaimPromo}
+              onClick={handleBrowseCatalog}
               className="min-h-[44px] ptw-btn-crema text-xs font-semibold px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer"
             >
-              <span>Klaim Promo</span>
+              <span>Jelajahi Katalog</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
             <span className="font-mono text-[11px] font-semibold bg-white/10 text-[#F6D2AF] px-3.5 py-2.5 rounded-full border border-white/15">
-              KODE: BEANS20
+              WA: +62 813 2755 9999
             </span>
           </div>
         </div>
@@ -371,7 +374,7 @@ export const HomeView: React.FC = () => {
                 ROASTED IN PURWOKERTO UTARA
               </span>
               <span className="text-[#865225]">•</span>
-              <span>SMALL BATCH MICRO-LOT</span>
+              <span>FRESH ROAST WEEKLY</span>
               <span className="text-[#865225]">•</span>
               <span>MAX 7 DAYS FRESH</span>
               <span className="text-[#865225]">•</span>

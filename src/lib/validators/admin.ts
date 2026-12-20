@@ -165,6 +165,17 @@ export const memberApprovalSchema = z
   })
   .strict();
 
+const courierPresetSchema = z
+  .object({
+    enabled: z.boolean(),
+    label: z.string().trim().min(1).max(120),
+    flat_fee: z.number().int().min(0),
+    eta: z.string().trim().max(120).optional(),
+    address: z.string().trim().max(500).optional(),
+    hours: z.string().trim().max(120).optional(),
+  })
+  .strict();
+
 export const shippingConfigUpdateSchema = z
   .object({
     origin_city: z.string().trim().min(1).max(200),
@@ -196,6 +207,16 @@ export const shippingConfigUpdateSchema = z
           .strict(),
       })
       .strict(),
+    // Legacy/compat courier preset map used by checkout UI; kept optional.
+    couriers: z
+      .object({
+        gosend: courierPresetSchema.optional(),
+        jne_reg: courierPresetSchema.optional(),
+        jne_yes: courierPresetSchema.optional(),
+        pickup: courierPresetSchema.optional(),
+      })
+      .catchall(courierPresetSchema)
+      .optional(),
   })
   .strict();
 

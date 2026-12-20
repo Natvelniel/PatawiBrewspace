@@ -473,7 +473,7 @@ select
   'initial_stock',
   'Stok awal katalog resmi Patawi Pricelist Januari 2026'
 from public.product_variants pv
-where pv.sku like 'PTW-FD%' or pv.sku like 'PTW-MD%' or pv.sku like 'PTW-FRT-%' or pv.sku like 'PTW-KR-%'
+where (pv.sku like 'PTW-FD%' or pv.sku like 'PTW-MD%' or pv.sku like 'PTW-FRT-%' or pv.sku like 'PTW-KR-%')
   and not exists (
     select 1
     from public.stock_movements sm
@@ -481,26 +481,56 @@ where pv.sku like 'PTW-FD%' or pv.sku like 'PTW-MD%' or pv.sku like 'PTW-FRT-%' 
       and sm.reason = 'initial_stock'
   );
 
--- 6) Update shipping_config: set origin_city and pickup.address; keep existing methods/carriers intact.
+-- 6) Update shipping_config: unify to methods + couriers schema, Purwokerto Utara (no Jakarta/Senopati).
 update public.store_settings
-set value = jsonb_set(
+set value =
   jsonb_set(
-    value,
-    '{origin_city}',
-    '"Purwokerto Utara, Banyumas"'::jsonb,
+    jsonb_set(
+      jsonb_set(
+        coalesce(value, '{}'::jsonb),
+        '{origin_city}',
+        '"Purwokerto Utara, Banyumas"'::jsonb,
+        true
+      ),
+      '{methods}',
+      jsonb_build_object(
+        'self_pickup', jsonb_build_object(
+          'enabled', true,
+          'label', 'Pick Up di Outlet (Purwokerto)',
+          'flat_fee', 0,
+          'address', 'Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171'
+        ),
+        'in_house', jsonb_build_object(
+          'enabled', coalesce((value #> '{methods,in_house,enabled}')::boolean, true),
+          'label', coalesce(value #>> '{methods,in_house,label}', 'Kurir In-House Patawi'),
+          'flat_fee', coalesce((value #>> '{methods,in_house,flat_fee}')::int, 15000),
+          'areas', coalesce(value #> '{methods,in_house,areas}', '["purwokerto utara","purwokerto selatan","purwokerto barat","purwokerto timur","sokaraja","banyumas"]'::jsonb)
+        ),
+        'expedition', jsonb_build_object(
+          'enabled', coalesce((value #> '{methods,expedition,enabled}')::boolean, true),
+          'label', coalesce(value #>> '{methods,expedition,label}', 'Ekspedisi (JNE/SiCepat)'),
+          'base_per_kg', coalesce((value #>> '{methods,expedition,base_per_kg}')::int, 22000),
+          'area_rates_per_kg', coalesce(value #> '{methods,expedition,area_rates_per_kg}', '{"jateng":22000,"jogja":24000,"jabar":26000,"jakarta":30000,"jatim":30000,"bali":38000,"luar_jawa":45000}'::jsonb)
+        )
+      ),
+      true
+    ),
+    '{couriers}',
+    jsonb_build_object(
+      'gosend', jsonb_build_object('enabled', true, 'label', 'Kurir In-House (Area Purwokerto)', 'flat_fee', 15000, 'eta', 'Kilat 25-60 Menit (Area Purwokerto)'),
+      'jne_reg', jsonb_build_object('enabled', true, 'label', 'JNE Regular / SiCepat', 'flat_fee', 22000, 'eta', 'Estimasi 2-3 Hari'),
+      'jne_yes', jsonb_build_object('enabled', true, 'label', 'JNE YES (Next Day)', 'flat_fee', 35000, 'eta', 'Besok Sampai (Kota Besar)'),
+      'pickup', jsonb_build_object('enabled', true, 'label', 'Pick Up di Outlet (Purwokerto)', 'flat_fee', 0, 'address', 'Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171', 'eta', 'Ambil di outlet')
+    ),
     true
-  ),
-  '{methods,pickup,address}',
-  '"Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171"'::jsonb,
-  true
-)
+  )
 where key = 'shipping_config';
 
 -- If shipping_config row does not exist yet, insert a safe default with required fields.
 insert into public.store_settings (key, value)
 select
   'shipping_config',
-  '{"origin_city": "Purwokerto Utara, Banyumas", "methods": {"gosend": {"enabled": true, "label": "GoSend Instant (Jakarta)", "flat_fee": 15000, "eta": "Kilat 25-40 Menit"}, "jne_reg": {"enabled": true, "label": "JNE Regular / SiCepat", "flat_fee": 22000, "eta": "2-3 Hari Se-Indonesia"}, "jne_yes": {"enabled": true, "label": "JNE YES (Next Day)", "flat_fee": 35000, "eta": "Besok Sampai"}, "pickup": {"enabled": true, "label": "Pick Up di Outlet", "flat_fee": 0, "address": "Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171", "hours": "Buka sampai 22:00 WIB"}}}'::jsonb
+  '{"origin_city":"Purwokerto Utara, Banyumas","methods":{"self_pickup":{"enabled":true,"label":"Pick Up di Outlet (Purwokerto)","flat_fee":0,"address":"Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171"},"in_house":{"enabled":true,"label":"Kurir In-House Patawi","flat_fee":15000,"areas":["purwokerto utara","purwokerto selatan","purwokerto barat","purwokerto timur","sokaraja","banyumas"]},"expedition":{"enabled":true,"label":"Ekspedisi (JNE/SiCepat)","base_per_kg":22000,"area_rates_per_kg":{"jateng":22000,"jogja":24000,"jabar":26000,"jakarta":30000,"jatim":30000,"bali":38000,"luar_jawa":45000}}},"couriers":{"gosend":{"enabled":true,"label":"Kurir In-House (Area Purwokerto)","flat_fee":15000,"eta":"Kilat 25-60 Menit (Area Purwokerto)"},"jne_reg":{"enabled":true,"label":"JNE Regular / SiCepat","flat_fee":22000,"eta":"Estimasi 2-3 Hari"},"jne_yes":{"enabled":true,"label":"JNE YES (Next Day)","flat_fee":35000,"eta":"Besok Sampai (Kota Besar)"},"pickup":{"enabled":true,"label":"Pick Up di Outlet (Purwokerto)","flat_fee":0,"address":"Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171","eta":"Ambil di outlet"}}}'::jsonb
 where not exists (
   select 1 from public.store_settings where key = 'shipping_config'
 );

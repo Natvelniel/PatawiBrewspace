@@ -150,6 +150,15 @@ export interface StoreStatusDto {
   closed_message: string;
 }
 
+export interface ShippingCourierPresetDto {
+  enabled: boolean;
+  label: string;
+  flat_fee: number;
+  eta?: string;
+  address?: string;
+  hours?: string;
+}
+
 export interface ShippingConfigDto {
   origin_city: string;
   methods: {
@@ -172,6 +181,8 @@ export interface ShippingConfigDto {
       area_rates_per_kg: Record<string, number>;
     };
   };
+  // Legacy/compat courier preset map consumed by checkout UI.
+  couriers?: Partial<Record<CourierService, ShippingCourierPresetDto>> & Record<string, ShippingCourierPresetDto | undefined>;
 }
 
 export interface PaymentConfigDto {

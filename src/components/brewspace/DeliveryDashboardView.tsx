@@ -45,7 +45,10 @@ export const DeliveryDashboardView: React.FC = () => {
 
   useEffect(() => {
     void loadDashboard();
-    const id = setInterval(() => void loadDashboard(), 10000);
+    const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void loadDashboard();
+    }, 10000);
     return () => clearInterval(id);
   }, [loadDashboard]);
 
@@ -231,9 +234,9 @@ export const DeliveryDashboardView: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-[11px] text-[#75645C] leading-relaxed">
-                  Pesanan sedang disangrai dan dipacking tim Roastery Senopati.
-                  Otomatis muncul di daftar tugas setelah Admin menekan tombol{' '}
-                  <em>Serahkan ke Kurir DO</em>.
+                  Pesanan sedang disangrai dan dipacking tim Roastery Purwokerto
+                  Utara. Otomatis muncul di daftar tugas setelah Admin menekan
+                  tombol <em>Serahkan ke Kurir DO</em>.
                 </p>
               </div>
             )}
@@ -245,7 +248,7 @@ export const DeliveryDashboardView: React.FC = () => {
                   Semua Tugas Antar Selesai!
                 </h4>
                 <p className="text-xs text-[#75645C] max-w-xs mx-auto">
-                  Menunggu dispatch berikutnya dari Roastery Senopati.
+                  Menunggu dispatch berikutnya dari Roastery Purwokerto Utara.
                 </p>
               </div>
             )}
@@ -310,13 +313,14 @@ export const DeliveryDashboardView: React.FC = () => {
                     <div className="bg-[#FAF7F2] p-4 rounded-2xl border border-[#ECE4DA] space-y-3 text-xs">
                       <div>
                         <span className="text-[10px] font-bold text-emerald-800 uppercase block">
-                          Pick-up Outlet
+                          Pick-up Roastery
                         </span>
                         <strong className="text-[#26160F]">
-                          Roastery Senopati Flagship
+                          Patawi Coffee Roastery
                         </strong>
                         <p className="text-[11px] text-[#75645C]">
-                          Jl. Senopati No. 42, Jakarta Selatan
+                          Perum Puri Intan No 91 Pabuaran, Purwokerto Utara,
+                          Kab. Banyumas, Jawa Tengah 53171
                         </p>
                       </div>
                       <div className="pt-2 border-t border-[#ECE4DA]">

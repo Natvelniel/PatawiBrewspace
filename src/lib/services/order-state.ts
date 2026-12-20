@@ -320,7 +320,7 @@ export function buildBrewSpaceOrderSteps(params: {
     },
     {
       id: 2,
-      title: 'Dikonfirmasi Roastery Senopati',
+      title: 'Dikonfirmasi Roastery Patawi',
       subtitle: 'Batch pesanan masuk ke roaster station.',
       time: activeIdx >= 1 ? fmtTime(params.createdAt, 'Baru saja') : 'Menunggu',
       status: stepState(1),
@@ -343,7 +343,7 @@ export function buildBrewSpaceOrderSteps(params: {
         ? isJne
           ? 'Resi pengiriman diterbitkan untuk kurir ekspedisi.'
           : 'Mitra kurir GoSend ditugaskan menuju outlet.'
-        : 'Paket siap diambil di meja pickup Senopati.',
+        : 'Paket siap diambil di outlet Patawi.',
       time: activeIdx >= 3 ? 'Siap Diserahkan' : 'Menunggu',
       status: stepState(3),
     },
@@ -645,6 +645,23 @@ async function restockOrderItemsTx(
   actorId: string | null,
   note: string,
 ): Promise<void> {
+  // Restore voucher usage if this order consumed one (guarded to avoid negative counts).
+  const vRows = await tx<{ voucher_code: string | null }[]>`
+    SELECT voucher_code
+    FROM public.orders
+    WHERE id = ${orderId}
+    FOR UPDATE
+  `;
+  const voucherCode = vRows[0]?.voucher_code;
+  if (voucherCode) {
+    await tx`
+      UPDATE public.vouchers
+      SET used_count = GREATEST(used_count - 1, 0)
+      WHERE code = ${voucherCode}
+        AND used_count > 0
+    `;
+  }
+
   const itemRows = await tx<{ variant_id: string; qty: number }[]>`
     SELECT variant_id, qty
     FROM public.order_items
@@ -784,7 +801,10 @@ async function applyOrderTransitionTx(
       shipping_area_code, courier_name, tracking_number, is_member_pricing,
       subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
       payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
-      cancel_reason, created_at, updated_at
+      cancel_reason, created_at, updated_at,
+      fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+      is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+      delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
   `;
 
   await tx`
@@ -824,7 +844,10 @@ export async function transitionOrderStatus(
         shipping_area_code, courier_name, tracking_number, is_member_pricing,
         subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
         payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
-        cancel_reason, created_at, updated_at
+        cancel_reason, created_at, updated_at,
+        fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+        is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+        delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
       FROM public.orders
       WHERE id = ${input.orderId}
       FOR UPDATE
@@ -947,7 +970,10 @@ export async function processPaymentWebhook(
         shipping_area_code, courier_name, tracking_number, is_member_pricing,
         subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
         payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
-        cancel_reason, created_at, updated_at
+        cancel_reason, created_at, updated_at,
+        fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+        is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+        delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
       FROM public.orders
       WHERE id = ${verified.orderId}
       FOR UPDATE
@@ -990,6 +1016,39 @@ export async function processPaymentWebhook(
       );
       return {
         duplicate: true,
+        updated: false,
+        fromStatus: order.status,
+        toStatus: order.status,
+        detail: mapOrderDetail(order, items, statusLogs, deps?.env),
+      };
+    }
+
+    // Late-paid / no-op safety: provider reports paid but order is no longer in a holding status.
+    // Do NOT resurrect/cancel-restock-reverse; record audit log for operator.
+    if (verified.outcome === 'paid' && !STOCK_HOLDING_STATUSES.has(order.status)) {
+      if (order.payment_status !== 'paid') {
+        console.warn('[payment-webhook] paid event received for non-holding order; no transition applied', {
+          eventId: verified.eventId,
+          orderId: order.id,
+          currentStatus: order.status,
+          paymentStatus: order.payment_status,
+        });
+        const existing = await tx<OrderStatusLogRow[]>`
+          SELECT id, from_status, to_status, note, created_at
+          FROM public.order_status_logs
+          WHERE order_id = ${order.id} AND note = ${'webhook:late_paid_ignored:' + verified.eventId}
+          LIMIT 1
+        `;
+        if (existing.length === 0) {
+          await tx`
+            INSERT INTO public.order_status_logs (order_id, from_status, to_status, actor_id, note)
+            VALUES (${order.id}, ${order.status}, ${order.status}, NULL, ${'webhook:late_paid_ignored:' + verified.eventId})
+          `;
+        }
+      }
+      const { items, statusLogs } = await fetchOrderRelations(tx as unknown as postgres.Sql, order.id);
+      return {
+        duplicate: false,
         updated: false,
         fromStatus: order.status,
         toStatus: order.status,
@@ -1296,7 +1355,10 @@ export async function expireTimedOutOrders(
         shipping_area_code, courier_name, tracking_number, is_member_pricing,
         subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
         payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
-        cancel_reason, created_at, updated_at
+        cancel_reason, created_at, updated_at,
+        fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+        is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+        delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
       FROM public.orders
       WHERE status = 'Menunggu Pembayaran'
         AND expires_at IS NOT NULL

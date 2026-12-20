@@ -232,7 +232,10 @@ async function fetchExistingOrderByIdempotencyKey(
       shipping_area_code, courier_name, tracking_number, is_member_pricing,
       subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
       payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
-      cancel_reason, created_at, updated_at
+      cancel_reason, created_at, updated_at,
+      fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+      is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+      delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
     FROM public.orders
     WHERE idempotency_key = ${idempotencyKey}
     LIMIT 1
@@ -544,13 +547,18 @@ export async function placeOrderAtomic(
       }
 
       const grandTotal = Math.max(0, subtotal - discountTotal + shippingCost);
-      const ppnAmount = Math.round(grandTotal * (11 / 111));
-      const courierCommission =
-        fulfillmentType === 'delivery'
-          ? courierService === 'gosend'
-            ? 12000
-            : 10000
+      const ppnEnabled =
+        String(process.env.STORE_PKP_ENABLED ?? '').toLowerCase() === 'true';
+      const ppnRateRaw = Number(process.env.STORE_PPN_RATE ?? '0');
+      const ppnRate =
+        ppnEnabled && Number.isFinite(ppnRateRaw) && ppnRateRaw > 0
+          ? ppnRateRaw
           : 0;
+      // PPN is not charged across shipping by default; only when explicitly enabled for PKP sellers.
+      const ppnAmount =
+        ppnRate > 0 ? Math.round((subtotal - discountTotal) * (ppnRate / (1 + ppnRate))) : 0;
+      const courierCommission =
+        fulfillmentType === 'delivery' && courierService === 'gosend' ? 12000 : 0;
       const pickupPin =
         fulfillmentType === 'pickup'
           ? Array.from({ length: 4 }, () => crypto.randomInt(1, 10)).join(' ')
@@ -719,6 +727,15 @@ export async function placeOrderAtomic(
           id: 'SHIPPING',
           name: shippingLabel.slice(0, 50),
           price: shippingCost,
+          quantity: 1,
+        });
+      }
+      if (discountTotal > 0) {
+        // Negative line keeps Midtrans item_details sum equal to gross_amount.
+        paymentItems.push({
+          id: 'VOUCHER',
+          name: `Diskon Voucher ${(appliedVoucherCode ?? 'PROMO').slice(0, 30)}`.slice(0, 50),
+          price: -discountTotal,
           quantity: 1,
         });
       }
