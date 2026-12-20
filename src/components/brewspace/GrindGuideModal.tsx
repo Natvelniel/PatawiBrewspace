@@ -1,189 +1,180 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   X,
   Coffee,
   Flame,
   Droplets,
   Gauge,
-  Sparkles,
   CheckCircle2,
 } from 'lucide-react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
+import {
+  useDialogFocusRestore,
+  useDialogKeyTrap,
+} from '@/components/admin/dialog-utils';
 
-export const GrindGuideModal: React.FC = () => {
-  const { showGrindGuide, setShowGrindGuide } = useBrewSpace();
-  const [isClosing, setIsClosing] = useState(false);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+const GrindGuideModalContent: React.FC<{ onClose: () => void }> = ({
+  onClose,
+}) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const captureOpener = useDialogFocusRestore(true);
 
-  const handleClose = useCallback(() => {
-    if (isClosing || !showGrindGuide) return;
-    setIsClosing(true);
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = setTimeout(() => {
-      setShowGrindGuide(false);
-      setIsClosing(false);
-      closeTimerRef.current = null;
-    }, 180);
-  }, [isClosing, showGrindGuide, setShowGrindGuide]);
-
-  useEffect(() => {
-    if (!showGrindGuide) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showGrindGuide, handleClose]);
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    };
-  }, []);
-
-  if (!showGrindGuide) return null;
+  useDialogKeyTrap({
+    dialogRef,
+    onCaptureOpener: captureOpener,
+    onClose,
+  });
 
   const guides = [
     {
       title: 'Biji Utuh (Whole Bean)',
       icon: Coffee,
-      desc: 'Sangat disarankan jika Anda memiliki grinder sendiri. Menjaga kesegaran maksimal, aroma, dan cita rasa hingga 2 bulan setelah resting.',
-      gear: 'Manual Grinder / Electric Conical Burr',
+      desc: 'Disarankan jika Anda memiliki grinder sendiri agar aroma dan kesegaran terjaga lebih lama.',
+      gear: 'Manual Grinder / Electric Burr Grinder',
       recommended: true,
     },
     {
       title: 'Giling Kasar (Coarse)',
       icon: Droplets,
-      desc: 'Ukuran seperti garam kasar laut. Ekstraksi lambat untuk metode perendaman dingin atau steeping tanpa rasa pahit berlebih.',
+      desc: 'Tekstur seperti garam kasar laut untuk metode rendaman dingin atau steeping.',
       gear: 'Cold Brew, French Press, Cupping Bowl',
       recommended: false,
     },
     {
       title: 'Giling Sedang (Medium)',
       icon: Flame,
-      desc: 'Ukuran mirip pasir pantai. Sangat ideal untuk seduhan pour-over filter kertas agar air mengalir dengan laju ekstraksi seimbang.',
-      gear: 'V60, Aeropress, Kalita Wave, Clever Dripper',
+      desc: 'Tekstur mirip pasir pantai agar laju ekstraksi seduh pour-over tetap seimbang.',
+      gear: 'V60, AeroPress, Kalita Wave, Clever Dripper',
       recommended: false,
     },
     {
       title: 'Giling Halus (Fine)',
       icon: Gauge,
-      desc: 'Butiran halus seperti bubuk gula halus. Diperlukan tekanan tinggi untuk mengekstrak crema tebal dan rasa pekat.',
-      gear: 'Mesin Espresso, Moka Pot, Kopi Tubruk Tradisional',
+      desc: 'Tekstur halus untuk ekstraksi bertekanan tinggi dan crema pekat.',
+      gear: 'Mesin Espresso, Moka Pot, Kopi Tubruk',
       recommended: false,
     },
   ];
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="ptw-grind-modal-title"
-      className={`fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-[#160C07]/55 backdrop-blur-md select-none ${
-        isClosing ? 'ptw-backdrop-out' : 'ptw-backdrop-in'
-      }`}
-      onClick={handleClose}
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-[#160C07]/65 ptw-backdrop-in"
+      onClick={onClose}
     >
       <div
-        className={`bg-[#FAF7F2] rounded-t-[28px] md:rounded-[28px] max-w-[460px] w-full p-4 max-h-[90vh] overflow-y-auto overscroll-contain no-scrollbar ptw-surface-modal ${
-          isClosing
-            ? 'ptw-sheet-out md:ptw-modal-out'
-            : 'ptw-sheet-in md:ptw-modal-in'
-        }`}
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ptw-grind-modal-title"
+        className="bg-[var(--color-bg-soft)] rounded-t-[28px] md:rounded-[28px] max-w-[480px] w-full max-h-[90vh] flex flex-col overflow-hidden ptw-surface-modal font-sans ptw-sheet-in md:ptw-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="pb-3 flex justify-center md:hidden">
-          <div className="w-12 h-1 bg-[#D9CEC5] rounded-full" />
+        <div className="pt-3 pb-1 flex justify-center md:hidden bg-white shrink-0">
+          <div className="w-12 h-1 bg-[var(--color-border-strong)] rounded-full" />
         </div>
-        <div className="flex items-center justify-between pb-3.5 border-b border-[#ECE4DA]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-[#26160F] text-[#FDB882] flex items-center justify-center shadow-xs shrink-0">
-              <Coffee className="w-5 h-5" />
+
+        <div className="px-5 py-4 flex items-center justify-between border-b border-[var(--color-border)] bg-white shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-[12px] bg-[var(--color-bg-anchor)] text-[var(--ptw-crema-300)] flex items-center justify-center shrink-0">
+              <Coffee className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3
+              <h2
                 id="ptw-grind-modal-title"
-                className="font-serif text-[18px] font-bold text-[#26160F] leading-tight"
+                className="font-serif text-lg font-bold text-[var(--color-text-primary)] leading-tight"
               >
                 Panduan Profil Gilingan
-              </h3>
-              <p className="text-[11px] font-mono text-[#75645C] mt-0.5 uppercase tracking-wider">
-                Patawi Coffee Roastery Purwokerto Utara
+              </h2>
+              <p className="text-xs text-[var(--color-text-muted)]">
+                Patawi Coffee Roastery
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={handleClose}
-            className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full ptw-btn-orb text-[#5C4D46] hover:text-[#26160F] flex items-center justify-center cursor-pointer"
-            title="Tutup Panduan"
-            aria-label="Tutup Panduan"
+            onClick={onClose}
+            className="min-w-[44px] min-h-[44px] rounded-full ptw-btn-surface flex items-center justify-center shrink-0"
+            aria-label="Tutup panduan gilingan"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="space-y-3 mt-4">
-          {guides.map((g, idx) => {
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+          {guides.map((g) => {
             const Icon = g.icon;
             return (
               <div
-                key={idx}
-                className={`p-3 rounded-[12px] border transition-all ${
+                key={g.title}
+                className={`p-3.5 rounded-[14px] border ${
                   g.recommended
-                    ? 'bg-[#FAF5EF] border-2 border-[#C86826] shadow-xs ring-1 ring-[#C86826]/20'
-                    : 'bg-white border border-[#ECE4DA] depth-card hover:bg-[#FAF7F2]'
+                    ? 'bg-[#FDF6F0] border-2 border-[var(--color-accent)]'
+                    : 'bg-white border-[var(--color-border)]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2.5">
                     <div
-                      className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
+                      className={`w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0 ${
                         g.recommended
-                          ? 'bg-[#26160F] text-[#FDB882]'
-                          : 'bg-[#EFE8E0] text-[#865225]'
+                          ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-crema-300)]'
+                          : 'bg-[var(--color-bg-oat)] text-[var(--color-text-accent)]'
                       }`}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <h4 className="text-[13.5px] font-bold text-[#26160F] leading-tight whitespace-nowrap">
+                    <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
                       {g.title}
-                    </h4>
+                    </h3>
                   </div>
                   {g.recommended && (
-                    <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold bg-[#FDB882] text-[#26160F] px-2.5 py-0.5 rounded-full border border-[#C86826]/30 shadow-2xs shrink-0">
-                      <Sparkles className="w-3 h-3 text-[#C86826]" />
-                      Sangat Dianjurkan
+                    <span className="inline-flex items-center text-xs font-bold bg-[var(--ptw-crema-300)] text-[var(--ptw-espresso-900)] px-2.5 py-0.5 rounded-full">
+                      Rekomendasi
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#5C4D46] mt-2 leading-relaxed">
+                <p className="text-xs text-[var(--color-text-secondary)] mt-2 leading-relaxed">
                   {g.desc}
                 </p>
-                <div className="mt-2.5 flex items-start gap-1.5 text-[11px] bg-[#F4EFE9] border border-[#ECE4DA] px-2.5 py-1.5 rounded-[8px]">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#C86826] shrink-0 mt-0.5" />
-                  <div className="min-w-0 flex-1 leading-snug">
-                    <span className="text-[#75645C]">Cocok untuk: </span>
-                    <strong className="text-[#26160F]">{g.gear}</strong>
-                  </div>
+                <div className="mt-2.5 flex items-start gap-2 text-xs bg-[var(--color-bg-soft)] border border-[var(--color-border)] px-3 py-2 rounded-[8px]">
+                  <CheckCircle2
+                    className="w-4 h-4 text-[var(--color-text-accent)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span className="text-[var(--color-text-secondary)]">
+                    Cocok untuk:{' '}
+                    <strong className="text-[var(--color-text-primary)]">
+                      {g.gear}
+                    </strong>
+                  </span>
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-4 pt-3.5 border-t border-[#ECE4DA]">
+        <div className="p-4 bg-white border-t border-[var(--color-border)] shrink-0">
           <button
             type="button"
-            onClick={handleClose}
-            className="w-full min-h-[46px] ptw-btn-espresso py-3 rounded-full font-bold text-xs flex items-center justify-center cursor-pointer"
+            onClick={onClose}
+            className="w-full min-h-[46px] ptw-btn-espresso rounded-full font-semibold text-sm"
           >
-            Mengerti, Lanjutkan Belanja
+            Mengerti, Tutup Panduan
           </button>
         </div>
       </div>
     </div>
   );
+};
+
+export const GrindGuideModal: React.FC = () => {
+  const { showGrindGuide, setShowGrindGuide } = useBrewSpace();
+  const handleClose = useCallback(() => {
+    setShowGrindGuide(false);
+  }, [setShowGrindGuide]);
+
+  if (!showGrindGuide) return null;
+  return <GrindGuideModalContent onClose={handleClose} />;
 };

@@ -19,21 +19,27 @@ import { StoreTogglePanel } from '@/components/admin/StoreTogglePanel';
 import { formatGrams, formatRupiah } from '@/lib/format';
 import type {
   AdminOverviewDto,
+  AdminReportsResponse,
   ProductVariantDto,
   StoreStatusDto,
 } from '@/lib/types/domain';
 
 export interface AdminOverviewClientProps {
   initialOverview: AdminOverviewDto | null;
+  initialReports?: AdminReportsResponse | null;
   initialError?: string | null;
 }
 
 export function AdminOverviewClient({
   initialOverview,
+  initialReports = null,
   initialError = null,
 }: AdminOverviewClientProps) {
   const [overview, setOverview] = useState<AdminOverviewDto | null>(
     initialOverview,
+  );
+  const [reports, setReports] = useState<AdminReportsResponse | null>(
+    initialReports,
   );
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(initialError);
@@ -49,17 +55,36 @@ export function AdminOverviewClient({
     setErrorMessage(null);
 
     try {
-      const response = await fetch('/api/admin/overview', { cache: 'no-store' });
-      const payload = (await response.json().catch(() => ({}))) as
+      const overviewRes = await fetch('/api/admin/overview', {
+        cache: 'no-store',
+      });
+      const payload = (await overviewRes.json().catch(() => ({}))) as
         | AdminOverviewDto
         | { error?: string };
-      if (!response.ok || !('storeStatus' in payload)) {
+      if (!overviewRes.ok || !('storeStatus' in payload)) {
         throw new Error(
           extractApiErrorMessage(payload, 'Gagal memuat ringkasan operasional.'),
         );
       }
       setOverview(payload);
       setRefreshVersion((prev) => prev + 1);
+
+      // Refresh optional 7-day report independently so a report failure never blocks overview/store status.
+      try {
+        const reportsRes = await fetch('/api/admin/reports', {
+          cache: 'no-store',
+        });
+        if (reportsRes && reportsRes.ok) {
+          const repPayload = (await reportsRes.json().catch(() => null)) as
+            | AdminReportsResponse
+            | null;
+          if (repPayload && 'weeklyRevenue' in repPayload) {
+            setReports(repPayload);
+          }
+        }
+      } catch {
+        // Keep last known report snapshot on transient failure.
+      }
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -280,7 +305,7 @@ export function AdminOverviewClient({
               <div className="pt-1">
                 <Link
                   href="/admin/orders"
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
                 >
                   Buka Semua Pesanan
                 </Link>
@@ -386,6 +411,99 @@ export function AdminOverviewClient({
               </ul>
             )}
           </section>
+
+          {reports && (() => {
+            const maxDayRevenue = Math.max(
+              0,
+              ...reports.weeklyRevenue.map((d) => d.revenue),
+            );
+            return (
+              <section
+                aria-labelledby="weekly-report-heading"
+                className="space-y-5 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-5 sm:p-6"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--color-border)] pb-3">
+                  <div>
+                    <h2
+                      id="weekly-report-heading"
+                      className="font-display text-xl font-bold text-[var(--color-text-primary)]"
+                    >
+                      Omzet Lunas 7 Hari Terakhir (WIB)
+                    </h2>
+                    <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                      Hanya menghitung pesanan berstatus lunas yang tidak dibatalkan atau kedaluwarsa.
+                    </p>
+                  </div>
+                  <Link
+                    href="/admin/vouchers"
+                    className="inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-sm)] px-2 text-xs font-semibold text-[var(--color-text-accent)] underline underline-offset-4 hover:text-[var(--color-text-primary)]"
+                  >
+                    Kelola Voucher
+                  </Link>
+                </div>
+
+                <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-soft)] p-3.5">
+                    <dt className="text-xs text-[var(--color-text-secondary)]">
+                      Total Omzet Lunas
+                    </dt>
+                    <dd className="mt-1 text-lg font-bold tabular-nums text-[var(--color-text-primary)]">
+                      {formatRupiah(reports.totalRevenue)}
+                    </dd>
+                  </div>
+                  <div className="rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-soft)] p-3.5">
+                    <dt className="text-xs text-[var(--color-text-secondary)]">
+                      Rata-rata Nilai Pesanan (AOV)
+                    </dt>
+                    <dd className="mt-1 text-lg font-bold tabular-nums text-[var(--color-text-primary)]">
+                      {formatRupiah(reports.aov)}
+                    </dd>
+                  </div>
+                  <div className="rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-soft)] p-3.5">
+                    <dt className="text-xs text-[var(--color-text-secondary)]">
+                      Pesanan Selesai / Total
+                    </dt>
+                    <dd className="mt-1 text-lg font-bold tabular-nums text-[var(--color-text-primary)]">
+                      {reports.completedOrdersCount} / {reports.totalOrdersCount}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="grid grid-cols-7 gap-2 pt-2">
+                  {reports.weeklyRevenue.map((day) => {
+                    const heightPct =
+                      maxDayRevenue > 0 && day.revenue > 0
+                        ? Math.round((day.revenue / maxDayRevenue) * 100)
+                        : 0;
+                    return (
+                      <div
+                        key={day.dateKey}
+                        className="flex flex-col items-center gap-1.5 text-center"
+                        title={`${day.dayLabel}: ${formatRupiah(day.revenue)} (${day.ordersCount} pesanan)`}
+                      >
+                        <span className="text-xs font-semibold tabular-nums text-[var(--color-text-secondary)]">
+                          {day.ordersCount > 0 ? day.ordersCount : '0'}
+                        </span>
+                        <div className="flex h-28 w-full items-end justify-center rounded-[6px] bg-[var(--color-bg-oat)]/60 p-1">
+                          {heightPct > 0 ? (
+                            <div
+                              className="w-full rounded-[4px] bg-[var(--color-accent)] transition-all"
+                              style={{ height: `${heightPct}%` }}
+                            />
+                          ) : (
+                            <div className="h-[2px] w-full rounded-full bg-[var(--color-border-strong)]" />
+                          )}
+                        </div>
+                        <span className="text-xs font-medium text-[var(--color-text-primary)]">
+                          {day.dayLabel}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })()}
         </>
       )}
 

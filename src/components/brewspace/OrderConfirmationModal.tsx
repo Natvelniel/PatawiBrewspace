@@ -1,15 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   CheckCircle2,
   FileText,
   Navigation,
   Home,
   Mail,
-  Sparkles,
 } from 'lucide-react';
 import type { BrewOrderView } from '@/context/BrewSpaceProvider';
+import {
+  useDialogFocusRestore,
+  useDialogKeyTrap,
+} from '@/components/admin/dialog-utils';
 import { InvoiceModal } from './InvoiceModal';
 
 interface OrderConfirmationModalProps {
@@ -24,6 +27,14 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
   onHome,
 }) => {
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const captureOpener = useDialogFocusRestore(!showInvoiceModal);
+
+  useDialogKeyTrap({
+    dialogRef,
+    onCaptureOpener: captureOpener,
+    onClose: showInvoiceModal ? () => setShowInvoiceModal(false) : onTrack,
+  });
 
   const courierLabel =
     order.courierService === 'pickup'
@@ -31,106 +42,122 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
       : order.courierService === 'jne_yes'
         ? 'JNE YES (Next Day Delivery)'
         : order.courierService === 'jne_reg'
-          ? 'JNE Regular (Estimasi 2-3 Hari)'
-          : 'GoSend Instant Delivery (25 - 40 Menit)';
+          ? 'JNE Regular (Estimasi 2–3 Hari)'
+          : 'Kurir In-House (Area Purwokerto)';
 
-  const customerEmail =
-    order.customerInfo.email || 'pelanggan@patawicoffee.id';
+  const customerEmail = order.customerInfo.email.trim();
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in select-none">
-        <div className="bg-[#FAF7F2] rounded-[28px] max-w-[420px] w-full p-4 shadow-2xl border border-[#ECE4DA] text-center relative animate-in zoom-in-95 max-h-[92vh] overflow-y-auto no-scrollbar depth-card rim-light font-sans">
-          <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 border-2 border-emerald-400 flex items-center justify-center text-emerald-600 shadow-md mb-3">
-            <CheckCircle2 className="w-9 h-9" />
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 ptw-backdrop-in"
+        onClick={onTrack}
+      >
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ptw-order-confirm-title"
+          className="bg-[var(--color-bg-soft)] rounded-[28px] max-w-[440px] w-full p-5 ptw-surface-modal text-center max-h-[92vh] overflow-y-auto font-sans ptw-modal-in"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mx-auto w-14 h-14 rounded-full bg-[var(--color-success-bg)] border border-[var(--color-success)]/30 flex items-center justify-center text-[var(--color-success)] mb-3">
+            <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
           </div>
 
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#865225] bg-[#FDF3EB] px-3 py-0.5 rounded-full uppercase tracking-wider mb-1.5 border border-[#FDB882]/40">
-            <Sparkles className="w-3 h-3 text-[#C86826]" />
-            Pembayaran QRIS Berhasil
+          <span className="inline-flex items-center text-xs font-bold text-[var(--color-success)] bg-[var(--color-success-bg)] px-3 py-1 rounded-full mb-2">
+            Pembayaran Terverifikasi
           </span>
 
-          <h3 className="font-serif text-[22px] font-bold text-[#26160F] leading-tight">
-            Pesanan Diterima Roastery!
-          </h3>
-          <p className="text-xs text-[#75645C] mt-1 leading-relaxed">
-            Batch pesanan #{order.orderNumber} telah masuk ke antrean stasiun
-            roasting Purwokerto Utara.
+          <h2
+            id="ptw-order-confirm-title"
+            className="font-serif text-2xl font-bold text-[var(--color-text-primary)] leading-tight"
+          >
+            Pesanan Diterima Roastery
+          </h2>
+          <p className="text-xs text-[var(--color-text-secondary)] mt-1.5 leading-relaxed">
+            Pesanan <span className="font-semibold tabular-nums">#{order.orderNumber}</span>{' '}
+            telah masuk ke antrean Patawi Coffee Roastery Purwokerto Utara.
           </p>
 
-          <div className="mt-4 bg-white p-3.5 rounded-[12px] border border-[#ECE4DA] text-left shadow-2xs depth-card space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#26160F]">
-              <Mail className="w-4 h-4 text-[#C86826] shrink-0" />
-              <span>Invoice Digital Resmi Siap</span>
+          {customerEmail && (
+            <div className="mt-4 bg-white p-3.5 rounded-[12px] border border-[var(--color-border)] text-left space-y-1">
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-primary)]">
+                <Mail className="w-4 h-4 text-[var(--color-text-accent)] shrink-0" aria-hidden="true" />
+                <span>Invoice Digital Diterbitkan</span>
+              </div>
+              <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+                Tersedia untuk alamat email:{' '}
+                <strong className="text-[var(--color-text-primary)] break-all font-semibold">
+                  {customerEmail}
+                </strong>
+              </p>
             </div>
-            <p className="text-[11px] text-[#75645C] leading-relaxed">
-              Faktur digital resmi telah diterbitkan untuk:{' '}
-              <strong className="text-[#26160F] font-mono break-all font-semibold">
-                {customerEmail}
-              </strong>
-            </p>
-          </div>
+          )}
 
-          <div className="mt-3 bg-white p-3.5 rounded-[12px] border border-[#ECE4DA] text-left shadow-2xs depth-card space-y-2 text-xs">
-            <div className="flex justify-between items-center pb-2 border-b border-[#F4EFE9]">
-              <span className="text-[#75645C]">Nomor Pesanan:</span>
-              <strong className="font-mono text-[#26160F] text-xs">
+          <dl className="mt-3 bg-white p-4 rounded-[12px] border border-[var(--color-border)] text-left space-y-2.5 text-xs">
+            <div className="flex justify-between items-center gap-2 pb-2 border-b border-[var(--color-border)]">
+              <dt className="text-[var(--color-text-muted)]">Nomor Pesanan</dt>
+              <dd className="font-mono font-bold text-[var(--color-text-primary)] tabular-nums">
                 #{order.orderNumber}
-              </strong>
+              </dd>
             </div>
 
-            <div className="flex justify-between items-center pb-2 border-b border-[#F4EFE9]">
-              <span className="text-[#75645C]">Penerima Paket:</span>
-              <strong className="text-[#26160F] text-xs truncate max-w-[180px]">
+            <div className="flex justify-between items-center gap-2 pb-2 border-b border-[var(--color-border)]">
+              <dt className="text-[var(--color-text-muted)]">Penerima</dt>
+              <dd className="font-semibold text-[var(--color-text-primary)] text-right">
                 {order.customerInfo.name}
                 {order.customerInfo.isGuest && (
-                  <span className="text-[10px] text-[#865225] font-normal ml-1">
+                  <span className="text-[var(--color-text-muted)] font-normal ml-1">
                     (Tamu)
                   </span>
                 )}
-              </strong>
+              </dd>
             </div>
 
-            <div className="flex justify-between items-center pb-2 border-b border-[#F4EFE9]">
-              <span className="text-[#75645C]">Layanan Pengiriman:</span>
-              <span className="font-semibold text-[#865225] text-[11px] text-right truncate max-w-[180px]">
+            <div className="flex justify-between items-center gap-2 pb-2 border-b border-[var(--color-border)]">
+              <dt className="text-[var(--color-text-muted)]">Pengiriman</dt>
+              <dd className="font-semibold text-[var(--color-text-primary)] text-right">
                 {courierLabel}
-              </span>
+              </dd>
             </div>
 
-            <div className="flex justify-between items-center pt-0.5">
-              <span className="text-[#75645C] font-bold">Total Pembayaran:</span>
-              <span className="font-serif text-[18px] font-bold text-[#C86826]">
+            <div className="flex justify-between items-center gap-2 pt-0.5">
+              <dt className="font-bold text-[var(--color-text-secondary)]">
+                Total Pembayaran
+              </dt>
+              <dd className="text-lg font-bold text-[var(--color-text-accent)] tabular-nums">
                 Rp {order.total.toLocaleString('id-ID')}
-              </span>
+              </dd>
             </div>
-          </div>
+          </dl>
 
           <div className="mt-5 space-y-2">
             <button
               type="button"
               onClick={() => setShowInvoiceModal(true)}
-              className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-white hover:bg-[#FAF7F2] text-[#26160F] border border-[#ECE4DA] py-3 rounded-full font-bold text-xs shadow-2xs transition-all cursor-pointer active:scale-95"
+              className="w-full min-h-[44px] ptw-btn-surface rounded-full font-semibold text-xs inline-flex items-center justify-center gap-2"
             >
-              <FileText className="w-4 h-4 text-[#C86826]" />
-              Lihat Pratinjau Invoice Resmi Digital
+              <FileText className="w-4 h-4 text-[var(--color-text-accent)]" aria-hidden="true" />
+              <span>Lihat Invoice Resmi</span>
             </button>
 
             <button
               type="button"
               onClick={onTrack}
-              className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-[#26160F] hover:bg-[#C86826] text-white py-3 rounded-full font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95"
+              className="w-full min-h-[46px] ptw-btn-espresso rounded-full font-semibold text-sm inline-flex items-center justify-center gap-2"
             >
-              <Navigation className="w-4 h-4 text-[#FDB882]" />
-              Lacak Status Pengiriman Real-Time
+              <Navigation className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+              <span>Lacak Pesanan</span>
             </button>
 
             <button
               type="button"
               onClick={onHome}
-              className="w-full min-h-[44px] flex items-center justify-center gap-1.5 text-xs font-semibold text-[#75645C] hover:text-[#26160F] py-2.5 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             >
-              <Home className="w-3.5 h-3.5" /> Kembali Belanja ke Beranda
+              <Home className="w-4 h-4" aria-hidden="true" />
+              <span>Kembali ke Beranda</span>
             </button>
           </div>
         </div>

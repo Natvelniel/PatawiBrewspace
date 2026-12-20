@@ -1,194 +1,95 @@
-# DESIGN.md: Patawi Coffee Roastery UI/UX Direction & System
+# DESIGN.md: Patawi BrewSpace Design System & Direction
 
-> **Design Read:** Reading this as: Specialty coffee roastery storefront, table-side QR digital menu, B2B member portal, and operational admin console for Purwokerto retail buyers, café partners, and roastery staff, in a warm artisanal roastery editorial-utilitarian style, dial `ENERGY 2 / RHYTHM 2 / MOTION 1`.
+> **Canonical Direction:** Hangat, editorial roastery modern dengan nuansa krem parchment (`#F7F1E8`), espresso gelap (`#26160F`), aksen terakota panggang WCAG AA (`#9E4B14`), crema hangat (`#FDB882`), tipografi `Playfair Display` + `Plus Jakarta Sans` (`tabular-nums`), dan sudut konsentris terukur.
 
 ---
 
-## 1. Liveliness Dials & Design Intent
+## 1. Liveliness Dials & Prinsip Anti-Slop
 
-| Dial | Setting | Rationale |
+| Dial | Nilai | Alasan |
 |---|---|---|
-| **ENERGY** | `2` (Balanced) | Warm `#F5EDE4` Cream canvas grounded by rich `#3E2723` Espresso anchor blocks and `#D99B52` Caramel primary CTAs. Inviting craft character without loud neon gradients or clutter. |
-| **RHYTHM** | `2` (Consistent with breaks) | Storefront alternates compact store-status bar, editorial hero + featured origin highlight, sticky filter rail, and 2-column mobile/3-column desktop product grid. `/menu` switches to high-density scannable QR café list. `/admin` shifts to decision-first task workspaces. |
-| **MOTION** | `1` (Subtle micro-interactions) | 150ms tactile press/hover transitions and clean bottom-sheet drawer entry (`prefers-reduced-motion` honored). Zero endless pulsing dots, floating hero loops, or stacked scroll animations. |
+| **ENERGY** | `2` (Warm & Focused) | Krem hangat `#F7F1E8` dengan jangkar espresso `#26160F` dan aksen terakota `#9E4B14` terasa berkarakter roastery tanpa neon atau gradient berlebih. |
+| **RHYTHM** | `2` (Balanced Editorial) | Storefront berganti ritme dari hero compact, rail pencarian penuh, baris kategori seimbang, grid produk terkurasi, hingga footer resmi Purwokerto Utara. |
+| **MOTION** | `1` (Tactile & Crisp) | Transisi cepat 150-220ms tanpa `filter: blur`, tanpa marquee berjalan, tanpa `animate-pulse` dekoratif, dan menghormati `prefers-reduced-motion`. |
 
-### Five Structural Levers
-1. **One Focal Point per Screen:** Storefront leads to the catalog grid & grind picker; `/menu` leads to instant 1-tap ordering; `/checkout` leads to the single locked `Buat Pesanan` CTA; `/orders/[id]` leads to the payment countdown & status stepper; `/admin` leads to immediate operational actions (store toggle, pending orders, low stock).
-2. **Hierarchical Contrast:** `Playfair Display` headlines paired with `Inter` tabular-numeric pricing (`Rp 85.000`) create immediate editorial-vs-transactional separation.
-3. **Whitespace as Structure:** Generous vertical breathing room (`24px`–`40px`) between storefront sections; tight `8px`–`12px` functional density inside `/menu` rows and `/admin` tables.
-4. **One Deliberate Accent:** `#D99B52` Caramel (with `#8C541A` text-safe dark amber) reserved strictly for primary purchase CTAs, active member pricing tags, and current navigation indicators.
-5. **Identity Motif:** Tactile "Roast Tag" hairline dividers (`1px solid #E2D5C8`) and roast-profile badges (`Light`, `Medium`, `Dark`) with subtle warm-paper elevation, avoiding generic rounded SaaS bento cards.
-
-### Written Reasons for Visual Decisions (Antislop R-31)
-- **Color (`#3E2723` + `#F5EDE4` + `#D99B52`):** Directly preserves Patawi's roasted espresso, parchment cream, and caramel crema identity from `PRD.md`, tuned to pass WCAG AA contrast (`>= 4.5:1` for all text).
-- **Theme (`Light Warm Cream Default`):** Daylight coffee shop & phone-in-hand QR scanning needs high legibility under bright café lighting; Espresso `#3E2723` dark surface blocks provide visual grounding for the hero and sticky cart bar. (Dark mode toggle can be added as an optional user preference if requested; both modes would be token-mapped via CSS variables.)
-- **Typography (`Playfair Display` + `Inter`):** `Playfair Display` carries single-origin coffee craft warmth for titles (`Fijne`, `Mazzel`, `Robusta`), while `Inter` with `tabular-nums` guarantees crisp Indonesian Rupiah alignment and rapid scanning on 375px viewports.
-- **Border Radius (`6px` inputs/badges, `10px` buttons/cards, `16px` mobile sheets):** Deliberate radius hierarchy distinguishes interactive controls from content containers instead of uniform pill shapes everywhere (R-11).
-- **Elevation & Glass:** Solid `#FFFDF9` Ivory cards with `1px solid #E2D5C8` borders sit flat on `#F5EDE4`; subtle shadow (`0 8px 24px rgba(62, 39, 35, 0.12)`) is reserved only for floating cart bar, bottom sheets, and modals (R-12, zero decorative glow).
+### Aturan Wajib (Locked)
+1. **Satu sumber token:** Semua warna, radius, bayangan, dan fokus merujuk ke CSS variables di `src/app/globals.css`. Tidak menambah hex acak baru di komponen.
+2. **Kontras WCAG AA (`>= 4.5:1` teks normal, `>= 3:1` teks besar/ikon):**
+   - Untuk teks & tombol aksen putih pakai `--ptw-terracotta-700` (`#9E4B14`, **6.07:1** di putih, **5.43:1** di `#F7F1E8`).
+   - Di atas `--ptw-crema` (`#FDB882`), teks wajib espresso gelap (`#26160F`, **10.2:1**).
+   - Di atas anchor gelap (`#26160F`), teks sekunder aksen pakai `--ptw-gold-on-dark` (`#F6D2AF`, **12.2:1**).
+3. **Tipografi minimum `12px` (`text-xs`):** Dilarang memakai `text-[9px]`, `text-[9.5px]`, `text-[10px]`, `text-[10.5px]`, atau `text-[11px]` untuk informasi/label yang dibaca user.
+4. **Nominal & stok wajib `font-sans tabular-nums`:** `Playfair Display` hanya untuk heading editorial & nama produk.
+5. **Kejujuran data:** Dilarang menampilkan rating bintang fiktif, jumlah petani/skor cupping tak bersumber, email fallback palsu, atau label `Live Map Preview` pada gambar statis.
+6. **Zero slop ornament:** Dilarang `<Sparkles />`, marquee terpotong, `ptw-stage-blurred`, `filter: blur()` saat animasi modal masuk, dan `animate-pulse` pada elemen statis.
+7. **Aksesibilitas & Mobile:**
+   - Semua tap target minimal `44×44px` (`min-h-[44px] min-w-[44px]`).
+   - Semua input wajib memiliki `<label htmlFor>` + `id` dan `:focus-visible` ring yang jelas.
+   - Semua modal memakai `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, penutupan `Escape`, dan pemulihan fokus (`src/components/admin/dialog-utils.ts`).
+   - Tanpa `select-none` pada modal, alamat, nomor order, atau invoice.
+8. **Branding foto produk bersih:** Foto kemasan memakai rasio `aspect-square` (`1:1`) tanpa badge/tombol menutupi logo **PATAWI COFFEE ROASTERY** di bagian atas kemasan.
 
 ---
 
-## 2. Three-Layer Design Token Architecture
+## 2. Token Warna & Radius (3-Layer Architecture)
 
 ```css
 /* === LAYER 1: PRIMITIVES === */
 :root {
-  --ptw-espresso-950: #1E1210;
-  --ptw-espresso-900: #3E2723;
-  --ptw-bark-700: #5D4037;
-  --ptw-bark-500: #8D6E63;
-  --ptw-cream-100: #F5EDE4;
-  --ptw-ivory-50: #FFFDF9;
-  --ptw-sand-200: #E2D5C8;
-  --ptw-caramel-400: #D99B52;
-  --ptw-caramel-500: #C48236;
-  --ptw-amber-700: #8C541A;
+  --ptw-espresso-950: #160C07;
+  --ptw-espresso-900: #26160F;
+  --ptw-espresso-800: #382015;
+  --ptw-bark-700: #5C4D46;
+  --ptw-bark-600: #695952;
+  --ptw-cream-100: #F7F1E8;
+  --ptw-cream-50: #FAF7F2;
+  --ptw-ivory-0: #FFFFFF;
+  --ptw-oat-200: #EDE4D8;
+  --ptw-sand-200: #E3DAD0;
+  --ptw-sand-300: #DDD0C0;
+  --ptw-terracotta-700: #9E4B14;
+  --ptw-terracotta-800: #823C0E;
+  --ptw-copper-700: #865225;
+  --ptw-crema-300: #FDB882;
+  --ptw-gold-200: #F6D2AF;
+
   --ptw-forest-700: #1E6F50;
   --ptw-forest-100: #E6F4EE;
-  --ptw-ochre-700: #B45309;
+  --ptw-ochre-700: #9A4809;
   --ptw-ochre-100: #FEF3C7;
   --ptw-crimson-700: #B91C1C;
   --ptw-crimson-100: #FEE2E2;
 
-  --ptw-radius-sm: 0.375rem;   /* 6px: badges, chips */
-  --ptw-radius-md: 0.625rem;   /* 10px: buttons, inputs, cards */
-  --ptw-radius-lg: 1rem;       /* 16px: bottom sheets, dialogs */
-
-  --ptw-shadow-float: 0 8px 24px rgb(62 39 35 / 0.12);
-  --ptw-duration-fast: 150ms;
-}
-
-/* === LAYER 2: SEMANTIC === */
-:root {
-  --color-bg-canvas: var(--ptw-cream-100);
-  --color-bg-surface: var(--ptw-ivory-50);
-  --color-bg-anchor: var(--ptw-espresso-900);
-  --color-bg-anchor-deep: var(--ptw-espresso-950);
-
-  --color-text-primary: var(--ptw-espresso-900);
-  --color-text-secondary: var(--ptw-bark-700);
-  --color-text-on-anchor: var(--ptw-cream-100);
-  --color-text-accent: var(--ptw-amber-700);
-
-  --color-accent: var(--ptw-caramel-400);
-  --color-accent-hover: var(--ptw-caramel-500);
-  --color-border: var(--ptw-sand-200);
-
-  --color-success: var(--ptw-forest-700);
-  --color-success-bg: var(--ptw-forest-100);
-  --color-warning: var(--ptw-ochre-700);
-  --color-warning-bg: var(--ptw-ochre-100);
-  --color-danger: var(--ptw-crimson-700);
-  --color-danger-bg: var(--ptw-crimson-100);
-}
-
-/* === LAYER 3: COMPONENT TOKENS === */
-:root {
-  --btn-primary-bg: var(--color-accent);
-  --btn-primary-fg: var(--color-text-primary);
-  --btn-primary-hover: var(--color-accent-hover);
-  --btn-secondary-bg: var(--color-bg-anchor);
-  --btn-secondary-fg: var(--color-text-on-anchor);
-  --card-bg: var(--color-bg-surface);
-  --card-border: var(--color-border);
-  --focus-ring: 2px solid var(--ptw-amber-700);
+  /* Concentric Radii (R_inner = R_outer - padding) */
+  --ptw-radius-modal: 28px;
+  --ptw-radius-modal-inner: 12px;
+  --ptw-radius-card: 24px;
+  --ptw-radius-card-inner: 12px;
+  --ptw-radius-tile: 16px;
+  --ptw-radius-tile-inner: 8px;
+  --ptw-radius-pill: 9999px;
 }
 ```
 
----
-
-## 3. Screen-by-Screen UI/UX Blueprint
-
-### 3.1 Mobile-First Shell & Navigation Architecture
-- **Public Header (56px sticky):** Brand wordmark `PATAWI` (`<Link href="/">`), quick store status pill (`Buka` / `Tutup` backed by real `store_settings.is_open`), Account link (`/account`), and Cart trigger with badge count.
-- **Mobile Bottom Navigation (<= 767px, 64px height + safe-area inset):** 4 real destinations only (`Katalog /`, `QR Menu /menu`, `Pesanan /account#orders`, `Keranjang /cart`), all `>= 44px x 44px` tap targets.
-- **Sticky Cart Summary Bar:** Appears above bottom nav when `cart.totalItems > 0` on `/` and `/menu`, displaying item count + dynamic total (Regular or active Member price) + `"Checkout"` action.
-- **Global Accessibility Base CSS:**
-  - `button, a[href], select, input[type="checkbox"], input[type="radio"], [role="button"] { cursor: pointer; }`
-  - `button:disabled { cursor: not-allowed; opacity: 0.55; }`
-  - `:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }`
-
-### 3.2 Storefront Catalog (`/`)
-- **Top Status Strip (Conditional):** Renders immediately when `store_settings.is_open === false` in `--color-danger-bg` with `--color-danger` text showing `closed_message` (e.g., *"Sedang full roasting, buka kembali pukul 14.00"*), and disables checkout submission clearly.
-- **Member Active Strip (Conditional):** Renders only when logged in and `member_status === 'active'`, showing *"Harga Member B2B Aktif"* on `--color-bg-anchor` so member savings are unmistakable.
-- **Hero Section (Compact Mobile-First):** Espresso `#3E2723` anchor card with `Playfair Display` headline, single origin story line for Purwokerto Utara, and direct CTA `"Lihat Katalog Biji"` (`href="#katalog"`) + secondary link `"Buka QR Menu Kedai"` (`/menu`). Hero image (when present) uses `<Image priority />` / `fetchpriority="high"` with fixed `aspect-[16/10]` to prevent CLS.
-- **Filter & Search Rail:** Instant keyword search input (`<label>` accessible) + horizontal scrollable chips for Category (`Semua`, `Arabica`, `Robusta`, `House Blend`) and Roast Level (`Semua`, `Light`, `Medium`, `Dark`).
-- **Product Card Anatomy:**
-  - `aspect-square` image container with fixed dimensions + clean stock badge (`Habis` / `Sisa X` only when `stock <= 5`).
-  - Category + Roast label (`Inter` 12px), Product Name (`Playfair Display` 18px), concise tasting notes (`2` lines max).
-  - Price display: starting Regular price (`tabular-nums`), plus strikethrough Regular + Member price in `--color-text-accent` ONLY if user is an approved Member (or compact *"Tersedia harga Member B2B"* info line).
-  - CTA: `"Pilih Ukuran & Gilingan"` (`min-h-[44px]`).
-- **Variant & Grind Selector Bottom Sheet (Mobile) / Modal (Desktop):**
-  - Escapable with `Escape`, backdrop click, and close button (`aria-label="Tutup pilihan varian"`).
-  - **Step A — Size Variant (`200g`, `500g`, `1000g`):** Shows exact price and remaining stock per size. Disables sizes with `stock === 0`.
-  - **Step B — Grind Profile (`Biji Utuh`, `Giling Kasar`, `Giling Medium`, `Giling Halus`):** Radio card group. Explicitly displays how many units of the *same* variant are already in cart with *other* grinds (e.g., *"Di keranjang: 1x Biji Utuh (sisa stok tersedia: 4)"*) so `BUG-01` multi-grind behavior is transparent!
-  - **Step C — Quantity + Add to Cart:** Clamped to `remainingStock = variant.stock - sumQtySameVariantAcrossAllGrindsInCart`.
-
-### 3.3 QR Menu Digital (`/menu`)
-- **Purpose:** Ultra-fast table-side scanning at Patawi café / roastery counter (`LCP`-focused, zero heavy hero, zero marketing fluff).
-- **Layout:** Compact category jump tabs (`Arabica`, `Robusta`, `Blend`) + single-column dense menu rows on mobile (`<= 640px`), 2-column on tablet/desktop.
-- **Row Anatomy:** Thumbnail (`64x64`, `aspect-square`), Name + Roast badge + Tasting notes, Regular price (+ Member price if approved), and 1-tap `+ Pesan` button opening the quick size/grind sheet. Out-of-stock items show `Habis` clearly with disabled button.
-
-### 3.4 Cart & Checkout (`/cart` & `/checkout`)
-- **Cart Line Key:** `cartItemKey = "${variantId}:${grindProfile}"` (supports identical product+size with 2+ grind profiles cleanly).
-- **Live Stock Validation:** Each `+` button checks aggregate quantity across all grind profiles sharing `variantId` against `variant.stock`.
-- **Checkout Form UX:**
-  - Linked error summary alert (`role="alert"`, auto-focused on invalid submit) + inline `onBlur` field errors.
-  - Fields with explicit `<label>`: Nama Lengkap, Nomor WhatsApp (auto-normalizes `08xx` / `+628xx` to `628xx`, validates 9-15 digits), Metode Pengiriman (`Self Pick-up`, `Kurir In-House Purwokerto`, `Ekspedisi`), Alamat Lengkap & Kode Area (disabled/hidden smoothly when `Self Pick-up` selected), Catatan Sangrai/Pesanan.
-  - **Live Shipping Quote:** Calls `POST /api/shipping/quote` whenever `shipping_method` or `area_code` or cart weights change, showing loading state on the ongkir line without shifting layout height.
-  - **Order Summary & Idempotency:** Shows Subtotal, Ongkir, Diskon/Harga Member badge, Grand Total (`tabular-nums`), optional Turnstile widget (when `TURNSTILE_ENABLED=true`), and single CTA `"Buat Pesanan"`.
-  - **Double-Submit Protection:** Client generates `idempotencyKey = crypto.randomUUID()` per checkout session, disables button immediately on first tap (`aria-busy="true"`), and resets `idempotencyKey` only if cart contents change.
-
-### 3.5 Order Receipt, Tracking & Payment Simulator (`/orders/[id]`)
-- **Access:** Authenticated owner (`user_id`) OR guest URL token (`?token=...`) verified server-side via `token_hash`, plus fallback lookup form at `/orders/lookup`.
-- **Linear Progress Stepper:** Visualizes the exact state machine:
-  - Online payment flow: `Menunggu Pembayaran` -> `Baru` -> `Diproses` -> (`Siap Diambil` | `Dikirim`) -> `Selesai`
-  - Terminal exception banners: `Dibatalkan` (shows `cancel_reason` + note *"Stok telah dikembalikan"*) or `Kedaluwarsa` (shows *"Batas waktu bayar habis, stok dikembalikan"* + button `"Pesan Ulang"`).
-- **Payment Box (when `status === 'Menunggu Pembayaran'`):**
-  - Live `expires_at` countdown timer (`MM:DD`, `tabular-nums`).
-  - **Production / Midtrans mode:** Button `"Bayar Sekarang"` opening `payment_url`.
-  - **Staging Simulator mode (`APP_ENV !== 'production' && PAYMENT_DRIVER === 'simulator'`):** Clearly bordered box labeled **`PANEL SIMULASI PEMBAYARAN (STAGING BETA)`** with 3 real action buttons triggering backend webhook/state endpoints:
-    1. `Simulasi Bayar Berhasil (QRIS)` -> calls `POST /api/dev/simulate-payment` (`paid`)
-    2. `Simulasi Kedaluwarsa` -> calls `POST /api/dev/simulate-payment` (`expired`)
-    3. `Batalkan Pesanan` -> calls cancel endpoint -> restocks immediately
-
-### 3.6 Customer & B2B Member Portal (`/account`)
-- **Auth Flow:** Clean Tabs (`Masuk` / `Daftar`). Registration enforces email verification notice (`"Link verifikasi dikirim ke email Anda. Akun Member hanya aktif setelah email terverifikasi dan disetujui Admin."`).
-- **Membership Status Card (No `BUG-03` Free-Member Confusion):**
-  - `none`: Shows `"Status: Pelanggan Regular"` + expandable form `"Ajukan Akun Member B2B / Reseller"` (`business_name`, `phone_wa`).
-  - `pending`: Shows `"Status: Menunggu Persetujuan Admin"` (prices remain Regular).
-  - `active`: Shows `"Status: Member B2B Aktif"` + business name + approved date.
-  - `suspended`: Shows `"Status: Keanggotaan Ditangguhkan"`.
-- **Cross-Device Order History:** Paginated list fetched from `GET /api/me/orders` (using `user_id`), each row linking directly to `/orders/[id]`.
-
-### 3.7 Operational Admin Console (`/admin/*`)
-- **Anti-Slop Admin Shell:** No generic 4-equal-stat-cards + decorative donut chart + fake activity feed.
-- **Navigation Shell:** Grouped sidebar on desktop (`Operasional`: Ringkasan, Pesanan; `Katalog`: Produk & Harga, Buku Besar Stok; `Pelanggan`: Pengajuan Member; `Staging` [only when `APP_ENV !== 'production'`]: Log Notifikasi Beta). Collapsible rail (`aria-expanded`) + accessible mobile drawer (`Escape` closes, returns focus). Active link uses both Caramel left indicator (`3px`) and surface fill.
-- **`/admin` Overview (Decision-First):**
-  1. **Immediate Store Control:** Big switch `"Status Toko: Buka / Tutup"` with inline `closed_message` input and `"Simpan Status"`.
-  2. **Action Queues (Real DB Counts Only):**
-     - Orders needing action (`Baru` + `Diproses` count -> link to `/admin/orders?status=Baru`).
-     - Pending Member Approvals (`member_status = 'pending'` count -> link to `/admin/members`).
-     - Low Stock Variants (`stock <= 5` list with direct `+ Stok` quick modal).
-  3. **Today's Real Summary:** Order count today & Paid revenue today (`Rp 0` if zero, labeled `"Hari ini"`).
-- **`/admin/orders`:**
-  - Search (`PTW-...`, customer name, WA), status filter tabs, date range filter, cursor pagination (`Muat Lebih Banyak` / Prev-Next).
-  - Each order shows `MEMBER` or `REGULAR` pricing badge + `PAID`/`UNPAID` badge + allowed state transitions ONLY (disabled/hidden invalid jumps like `Selesai -> Baru`).
-  - Transition to `Dikirim` opens modal requiring `courier_name` & `tracking_number`.
-  - Transition to `Dibatalkan` opens modal requiring `cancel_reason` + explicit confirmation *"Stok akan otomatis dikembalikan ke inventaris"*.
-- **`/admin/products`:**
-  - Create/Edit Product & Variants drawer **without any editable `stock` field** (preventing `BUG-04` lost updates). Optimistic lock `version` hidden field surfaces conflict toast if edited concurrently.
-  - Separate `"Adjust Stok (+/-)"` button per variant row -> opens Delta Stock Modal (`delta` integer, required `reason` dropdown, `note`).
-  - Soft-delete button (`"Arsipkan Produk"`) with confirmation dialog noting historical orders stay intact.
-- **`/admin/stock-logs`:** Paginated ledger showing timestamp, SKU/variant, delta (`+10` / `-2`), `balance_after`, `reason`, `actor_email`, and linked `order_id`.
-- **`/admin/members`:** Filterable queue (`pending`, `active`, `suspended`) with `"Setujui Member"` and `"Tangguhkan"` actions.
-- **`/admin/beta-logs`:** Visible only when `APP_ENV !== 'production'`, listing `notification_logs` (`mock_preview`) with full Indonesian WA message body preview and recipient WA number.
+### Pasangan Teks Terlarang
+- Jangan gunakan `#C86826` untuk teks di atas `#FFFFFF`, `#F7F1E8`, atau `#FAF7F2`.
+- Jangan gunakan `#C86826` di atas `#FDB882`.
+- Jangan gunakan `#865225` di atas `#26160F`.
 
 ---
 
-## 4. UI States & Antislop Delivery Checklist (Mandatory During Implementation)
-Every data-driven screen (`/`, `/menu`, `/checkout`, `/orders/[id]`, `/account`, `/admin/*`) must ship:
-1. **Loading state:** Layout-matched skeleton preserving `aspect-ratio` and row heights (no CLS jump).
-2. **Empty state:** Explains *why* it is empty + single concrete next action (e.g., *"Belum ada pesanan berstatus Diproses. Cek tab Baru untuk mulai sangrai."*).
-3. **Error state:** Clear Indonesian error message + `"Coba Lagi"` retry button.
-4. **R-02 / R-15 / R-16 / R-25 / R-32 / R-39 / R-40 Check:** Zero em dashes (`—`), zero AI buzzwords, zero dead buttons, full keyboard `Tab`/`Enter`/`Escape` flow, and verified contrast ratios.
+## 3. Tipografi & Skala
+
+- **Display / Heading:** `Playfair Display` (`600`, `700`) — judul hero, heading section, nama kopi.
+- **UI / Body / Numerik:** `Plus Jakarta Sans` (`400`, `500`, `600`, `700`) dengan `tabular-nums` untuk harga Rupiah, gramatur, stok, dan nomor pesanan.
+- **Minimum font size:** `12px` (`text-xs`). Body default `14px` (`text-sm`).
+
+---
+
+## 4. Arsitektur Komponen Storefront
+
+- **Header (`BrewSpaceHeader`):** Sticky solid/translucent ringan, wordmark `Patawi BrewSpace`, 5 tab utama (`Beranda`, `Katalog`, `Keranjang`, `Pesanan`, `Profil`) dalam tray `overflow-hidden` dengan `aria-current="page"`, tautan akun mengarah ke tab `Profil`.
+- **Bottom Nav Mobile (`BrewSpaceBottomNav`):** Pinned di viewport luar `.ptw-stage`, `overflow-hidden` agar sliding pill tidak meluber, `min-h-[44px]`, label `12px`.
+- **Footer (`BrewSpaceFooter`):** Alamat resmi Purwokerto Utara, catatan *"Free sampling bisa datang ke toko kami"*, tautan WhatsApp `https://wa.me/6281327559999`, dan tautan `QR Menu Kedai` (`/menu`).
+- **Kartu Produk (`ProductGridCard`):** Komponen tunggal untuk `HomeView` dan `CatalogView`. Menampilkan foto `1:1` bebas overlay logo, tombol favorit `44×44px`, badge roast & stok nyata (`Habis` / `Sisa X`), info kemasan tersedia, dan harga `tabular-nums` (+ coret Regular & harga Member bila login Member aktif).
+- **Modal Storefront:** Solid surface, animasi `opacity`/`transform` cepat (tanpa `blur`), `useDialogFocusRestore` + `useDialogKeyTrap` (`Escape` + focus trap), `aria-modal="true"`.

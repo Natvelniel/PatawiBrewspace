@@ -3,17 +3,18 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Search,
-  Plus,
-  Star,
   SlidersHorizontal,
-  Heart,
   Coffee,
+  X,
+  AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 import {
   getNormalizedPricePerKg,
   matchesProductCategory,
   useBrewSpace,
 } from '@/context/BrewSpaceProvider';
+import { ProductGridCard } from './ProductGridCard';
 
 export const CatalogView: React.FC = () => {
   const {
@@ -25,8 +26,14 @@ export const CatalogView: React.FC = () => {
     setShowFilterModal,
     filterCriteria,
     setFilterCriteria,
+    setSelectedCategory,
+    setSelectedRoast,
     resetFilter,
     products,
+    catalogLoading,
+    catalogError,
+    refreshCatalog,
+    isMemberActive,
   } = useBrewSpace();
 
   const [poppedFavId, setPoppedFavId] = useState<string | null>(null);
@@ -35,7 +42,7 @@ export const CatalogView: React.FC = () => {
   const handleToggleFavorite = (productId: string) => {
     setPoppedFavId(productId);
     if (popTimerRef.current) clearTimeout(popTimerRef.current);
-    popTimerRef.current = setTimeout(() => setPoppedFavId(null), 260);
+    popTimerRef.current = setTimeout(() => setPoppedFavId(null), 240);
     void toggleFavorite(productId);
   };
 
@@ -56,57 +63,54 @@ export const CatalogView: React.FC = () => {
           p.flavorNotes.some((n) => n.toLowerCase().includes(q));
         if (!match) return false;
       }
-
-      if (filterCriteria.category !== 'Semua') {
-        if (!matchesProductCategory(p, filterCriteria.category)) return false;
+      if (
+        filterCriteria.category !== 'Semua' &&
+        !matchesProductCategory(p, filterCriteria.category)
+      ) {
+        return false;
       }
-
       if (filterCriteria.roast !== 'Semua') {
-        if (filterCriteria.roast === 'Light' && !p.roastLevel.includes('Light'))
+        if (filterCriteria.roast === 'Light' && !p.roastLevel.includes('Light')) {
           return false;
+        }
         if (
           filterCriteria.roast === 'Medium' &&
           p.roastLevel !== 'Medium' &&
           p.roastLevel !== 'Light-Med'
-        )
+        ) {
           return false;
+        }
         if (
           filterCriteria.roast === 'Medium-Dark' &&
           p.roastLevel !== 'Medium-Dark'
-        )
+        ) {
           return false;
+        }
       }
-
-      if (filterCriteria.process !== 'Semua' && p.process !== filterCriteria.process) {
+      if (
+        filterCriteria.process !== 'Semua' &&
+        p.process !== filterCriteria.process
+      ) {
         return false;
       }
-
       if (filterCriteria.maxPrice > 0) {
         const perKg = getNormalizedPricePerKg(p);
-        if (filterCriteria.maxPrice === 250000 && perKg > 250000)
-          return false;
+        if (filterCriteria.maxPrice === 250000 && perKg > 250000) return false;
         if (
           filterCriteria.maxPrice === 350000 &&
           (perKg <= 250000 || perKg > 350000)
-        )
+        ) {
           return false;
-        if (filterCriteria.maxPrice === 999999 && perKg <= 350000)
-          return false;
+        }
+        if (filterCriteria.maxPrice === 999999 && perKg <= 350000) return false;
       }
-
       return true;
     });
 
-    if (filterCriteria.sortBy === 'rating') {
-      list.sort((a, b) => b.rating - a.rating);
-    } else if (filterCriteria.sortBy === 'price-asc') {
-      list.sort(
-        (a, b) => getNormalizedPricePerKg(a) - getNormalizedPricePerKg(b),
-      );
+    if (filterCriteria.sortBy === 'price-asc') {
+      list.sort((a, b) => getNormalizedPricePerKg(a) - getNormalizedPricePerKg(b));
     } else if (filterCriteria.sortBy === 'price-desc') {
-      list.sort(
-        (a, b) => getNormalizedPricePerKg(b) - getNormalizedPricePerKg(a),
-      );
+      list.sort((a, b) => getNormalizedPricePerKg(b) - getNormalizedPricePerKg(a));
     } else if (filterCriteria.sortBy === 'cupping') {
       list.sort((a, b) => b.scores.cuppingScore - a.scores.cuppingScore);
     }
@@ -122,54 +126,79 @@ export const CatalogView: React.FC = () => {
     searchQuery.trim().length > 0;
 
   return (
-    <div className="pb-28 md:pb-16 pt-4 space-y-5 px-4 sm:px-6 bg-transparent min-h-full font-sans">
-      <div className="flex items-center gap-2.5 max-w-2xl">
-        <div className="flex-1 min-h-[44px] flex items-center ptw-surface-card rounded-full px-4 py-2 focus-within:border-[#26160F] transition-colors">
-          <Search className="w-4 h-4 text-[#75645C] mr-2.5 shrink-0" />
+    <div className="px-4 sm:px-6 pt-5 pb-8 space-y-5 font-sans">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
+            Katalog Biji Kopi
+          </h1>
+          <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">
+            Daftar resmi Patawi Coffee Roastery (harga per kemasan; perbandingan
+            filter dihitung setara per kg).
+          </p>
+        </div>
+        <span className="text-xs font-semibold text-[var(--color-text-muted)] tabular-nums shrink-0">
+          {filtered.length} produk
+        </span>
+      </div>
+
+      {/* Full-width Search & Filter Rail */}
+      <div className="flex items-center gap-2.5 w-full">
+        <div className="flex-1 min-h-[46px] flex items-center ptw-surface-card rounded-full px-4 focus-within:ring-2 focus-within:ring-[var(--color-accent)] transition-shadow">
+          <label htmlFor="catalog-search-input" className="sr-only">
+            Cari varietas, daerah asal, atau catatan rasa
+          </label>
+          <Search
+            className="w-4 h-4 text-[var(--color-text-muted)] mr-2.5 shrink-0"
+            aria-hidden="true"
+          />
           <input
+            id="catalog-search-input"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari varietas, daerah asal, atau rasa..."
-            className="w-full bg-transparent text-xs text-[#26160F] placeholder-[#75645C] focus:outline-hidden font-sans"
+            placeholder="Cari biji kopi atau rasa..."
+            className="w-full bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-hidden"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="w-7 h-7 flex items-center justify-center text-[#75645C] hover:text-[#26160F] text-sm font-bold cursor-pointer rounded-full hover:bg-[#F4EFE9]"
-              aria-label="Hapus Pencarian"
+              aria-label="Hapus pencarian"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] rounded-full hover:bg-[var(--color-bg-soft)]"
             >
-              ×
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
         </div>
         <button
           type="button"
           onClick={() => setShowFilterModal(true)}
-          className={`w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full shrink-0 cursor-pointer ${
-            hasActiveFilters ? 'ptw-btn-espresso' : 'ptw-btn-surface'
-          }`}
-          title="Filter & Urutkan Katalog"
-          aria-label="Buka Filter dan Pengurutan Katalog"
+          aria-label="Buka filter dan urutan katalog"
+          className="min-h-[46px] min-w-[46px] px-4 rounded-full ptw-btn-surface inline-flex items-center justify-center gap-2 text-xs font-semibold shrink-0"
         >
-          <SlidersHorizontal className="w-4 h-4" />
+          <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Filter</span>
         </button>
       </div>
 
-      {/* Category Filter Pills */}
-      <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar -mx-2 px-2 py-3 -my-2">
+      {/* Category Pills */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {categories.map((cat) => {
-          const isSelected = filterCriteria.category === cat;
+          const isActive = filterCriteria.category === cat;
           return (
             <button
               key={cat}
               type="button"
-              onClick={() =>
-                setFilterCriteria((prev) => ({ ...prev, category: cat }))
-              }
-              className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold cursor-pointer ${
-                isSelected ? 'ptw-btn-espresso' : 'ptw-btn-surface'
+              aria-pressed={isActive}
+              onClick={() => {
+                setSelectedCategory(cat);
+                setFilterCriteria((prev) => ({ ...prev, category: cat }));
+              }}
+              className={`min-h-[44px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                isActive
+                  ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)]'
+                  : 'ptw-btn-surface'
               }`}
             >
               {cat}
@@ -178,151 +207,156 @@ export const CatalogView: React.FC = () => {
         })}
       </div>
 
-      {/* Active Filter Chips Strip */}
+      {/* All Active Filter Chips */}
       {hasActiveFilters && (
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10.5px] font-mono font-bold text-[#75645C] uppercase tracking-wider mr-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs font-semibold text-[var(--color-text-muted)]">
             Filter:
           </span>
+          {searchQuery.trim() && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
+            >
+              <span>“{searchQuery.trim()}”</span>
+              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+            </button>
+          )}
           {filterCriteria.category !== 'Semua' && (
-            <span className="inline-flex items-center gap-1 bg-[#26160F] text-[#FDB882] pl-3 pr-1.5 py-1 rounded-full text-[11px] font-semibold">
-              Kategori: {filterCriteria.category}
-              <button
-                type="button"
-                onClick={() =>
-                  setFilterCriteria((prev) => ({ ...prev, category: 'Semua' }))
-                }
-                className="w-5 h-5 rounded-full hover:bg-white/15 flex items-center justify-center cursor-pointer"
-                aria-label={`Hapus filter kategori ${filterCriteria.category}`}
-              >
-                ×
-              </button>
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory('Semua');
+                setFilterCriteria((prev) => ({ ...prev, category: 'Semua' }));
+              }}
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
+            >
+              <span>{filterCriteria.category}</span>
+              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+            </button>
+          )}
+          {filterCriteria.roast !== 'Semua' && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedRoast('Semua');
+                setFilterCriteria((prev) => ({ ...prev, roast: 'Semua' }));
+              }}
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
+            >
+              <span>Sangrai: {filterCriteria.roast}</span>
+              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+            </button>
+          )}
+          {filterCriteria.process !== 'Semua' && (
+            <button
+              type="button"
+              onClick={() =>
+                setFilterCriteria((prev) => ({ ...prev, process: 'Semua' }))
+              }
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
+            >
+              <span>Proses: {filterCriteria.process}</span>
+              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+            </button>
+          )}
+          {filterCriteria.maxPrice > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setFilterCriteria((prev) => ({ ...prev, maxPrice: 0 }))
+              }
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-strong)] px-3 text-xs font-medium text-[var(--color-text-primary)]"
+            >
+              <span>
+                {filterCriteria.maxPrice === 250000
+                  ? '≤ Rp 250rb/kg'
+                  : filterCriteria.maxPrice === 350000
+                    ? 'Rp 250rb–350rb/kg'
+                    : '> Rp 350rb/kg'}
+              </span>
+              <X className="w-3.5 h-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
+            </button>
           )}
           <button
             type="button"
             onClick={resetFilter}
-            className="text-[11px] text-[#C86826] hover:underline font-bold ml-auto cursor-pointer px-2 py-1"
+            className="min-h-[36px] px-3 text-xs font-semibold text-[var(--color-text-accent)] hover:underline underline-offset-4"
           >
             Reset Semua
           </button>
         </div>
       )}
 
-      {/* Catalog List (1 col mobile, 2 cols desktop) */}
-      {filtered.length === 0 ? (
-        <div className="ptw-surface-card rounded-[24px] p-8 text-center space-y-3">
-          <Coffee className="w-10 h-10 text-[#C86826] mx-auto opacity-70" />
-          <h4 className="font-serif text-base font-bold text-[#26160F]">
-            Katalog Tidak Ditemukan
-          </h4>
-          <p className="text-xs text-[#75645C]">
-            Coba kata kunci atau filter asal kopi lainnya.
+      {catalogError && (
+        <div
+          role="alert"
+          className="rounded-[16px] bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 text-sm text-[var(--color-danger)]">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{catalogError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshCatalog()}
+            className="min-h-[44px] px-4 rounded-full bg-[var(--color-danger)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Coba Lagi</span>
+          </button>
+        </div>
+      )}
+
+      {catalogLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[0, 1, 2, 3, 4, 5].map((slot) => (
+            <div
+              key={slot}
+              className="ptw-surface-card rounded-[24px] p-3 space-y-3"
+            >
+              <div className="aspect-square w-full rounded-[12px] ptw-shimmer" />
+              <div className="h-4 w-1/2 rounded-full ptw-shimmer" />
+              <div className="h-5 w-3/4 rounded-full ptw-shimmer" />
+              <div className="h-11 w-full rounded-full ptw-shimmer" />
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="ptw-surface-card rounded-[24px] p-10 text-center space-y-3">
+          <Coffee
+            className="w-9 h-9 text-[var(--color-text-accent)] mx-auto"
+            aria-hidden="true"
+          />
+          <h2 className="font-serif text-lg font-bold text-[var(--color-text-primary)]">
+            Tidak Ada Produk yang Cocok
+          </h2>
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            Ubah kata kunci pencarian atau reset filter untuk melihat semua biji
+            kopi Patawi.
           </p>
           <button
             type="button"
             onClick={resetFilter}
-            className="min-h-[44px] ptw-btn-espresso text-xs font-bold px-5 py-2.5 rounded-full cursor-pointer"
+            className="min-h-[44px] px-5 rounded-full ptw-btn-espresso text-xs font-semibold"
           >
-            Reset Semua Filter
+            Reset Filter
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filtered.map((p, idx) => {
-            const isFav = favorites.includes(p.id);
-            return (
-              <article
-                key={p.id}
-                style={{ animationDelay: `${Math.min(idx, 3) * 35}ms` }}
-                className="ptw-surface-card ptw-surface-card-interactive rounded-[24px] p-3 flex gap-3.5 group ptw-card-reveal"
-              >
-                <button
-                  type="button"
-                  onClick={() => setSelectedProductModal(p)}
-                  aria-label={`Lihat detail ${p.name}`}
-                  className="relative w-28 h-28 aspect-square rounded-[12px] overflow-hidden bg-[#FAF7F2] shrink-0 ptw-img-frame cursor-pointer block text-left"
-                >
-                  <img
-                    src={p.image}
-                    alt={p.name}
-                    className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-300 ease-out"
-                  />
-                </button>
-
-                <div className="flex-1 min-w-0 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-mono text-[9.5px] font-bold uppercase bg-[#26160F] text-[#FDB882] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                          {p.roastLevel}
-                        </span>
-                        <span className="text-[10.5px] font-mono font-bold text-[#865225] uppercase tracking-wider truncate">
-                          {p.region} • {p.altitude}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleFavorite(p.id)}
-                        className={`w-10 h-10 min-w-[40px] min-h-[40px] -my-1.5 -mr-1.5 rounded-full hover:bg-[#FAF7F2] flex items-center justify-center text-[#75645C] hover:text-red-500 shrink-0 cursor-pointer transition-colors ${
-                          poppedFavId === p.id ? 'ptw-heart-pop' : ''
-                        }`}
-                        aria-label={
-                          isFav
-                            ? `Hapus ${p.name} dari favorit`
-                            : `Simpan ${p.name} ke favorit`
-                        }
-                      >
-                        <Heart
-                          className={`w-4 h-4 ${
-                            isFav ? 'fill-red-500 text-red-500' : ''
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProductModal(p)}
-                      className="text-left w-full cursor-pointer"
-                    >
-                      <h4 className="font-serif text-[16px] font-bold text-[#26160F] line-clamp-1 mt-0.5 group-hover:text-[#865225] transition-colors">
-                        {p.name}
-                      </h4>
-                    </button>
-
-                    <p className="text-[11px] text-[#75645C] line-clamp-1 mt-0.5">
-                      {p.flavorNotes.join(' · ')}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2.5 mt-2 ptw-roast-divider">
-                    <div className="tabular-nums">
-                      <span className="flex items-center gap-1 font-mono text-[10.5px] font-bold text-[#C86826]">
-                        <Star className="w-3 h-3 fill-[#C86826]" />
-                        {p.rating} · {p.scores.cuppingScore} PTS
-                      </span>
-                      <span className="font-serif text-[15px] font-bold text-[#26160F]">
-                        Rp {p.basePrice.toLocaleString('id-ID')}{' '}
-                        <span className="font-mono text-[10px] font-normal text-[#75645C]">
-                          / {p.baseWeightLabel}
-                        </span>
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProductModal(p)}
-                      className="min-h-[40px] ptw-btn-espresso px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5 text-[#F6D2AF]" />
-                      <span>Pilih</span>
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map((p) => (
+            <ProductGridCard
+              key={p.id}
+              product={p}
+              isFavorite={favorites.includes(p.id)}
+              isPopped={poppedFavId === p.id}
+              isMemberActive={isMemberActive}
+              onSelect={setSelectedProductModal}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          ))}
         </div>
       )}
     </div>

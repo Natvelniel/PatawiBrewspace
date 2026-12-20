@@ -5,7 +5,7 @@ import {
   Bike,
   Clock,
   FileDown,
-  Navigation,
+  MapPin,
   RefreshCw,
   RotateCcw,
   Store,
@@ -23,8 +23,7 @@ export const TrackingView: React.FC = () => {
   const {
     orders,
     refreshOrders,
-    products,
-    addToCart,
+    reorderOrder,
     setActiveTab,
     showToast,
   } = useBrewSpace();
@@ -33,7 +32,6 @@ export const TrackingView: React.FC = () => {
   const [payOrder, setPayOrder] = useState<BrewOrderView | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Live poll every 10s while TrackingView is active and tab is visible.
   useEffect(() => {
     const id = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
@@ -49,62 +47,56 @@ export const TrackingView: React.FC = () => {
     showToast('Status pesanan diperbarui.');
   };
 
-  const handleReorder = (order: BrewOrderView) => {
-    const first = order.items[0];
-    const prod =
-      (first && products.find((p) => p.id === first.productId)) || products[0];
-    if (!prod) {
-      setActiveTab('catalog');
-      return;
-    }
-    addToCart(prod, '200g', 'whole', 1, `Pesan ulang dari #${order.orderNumber}`);
-    setActiveTab('cart');
-  };
-
   const activeOrders = orders.filter(
-    (o) => o.dbStatus !== 'Selesai' && o.dbStatus !== 'Dibatalkan' && o.dbStatus !== 'Kedaluwarsa',
+    (o) =>
+      o.dbStatus !== 'Selesai' &&
+      o.dbStatus !== 'Dibatalkan' &&
+      o.dbStatus !== 'Kedaluwarsa',
   );
 
   return (
-    <div className="pb-24 pt-4 px-4 sm:px-6 bg-[#FAF7F2] min-h-full space-y-5 font-sans">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#865225]" />
-          <h3 className="font-serif text-[18px] font-bold text-[#26160F]">
-            Pesanan &amp; Pelacakan Live
-          </h3>
+    <div className="px-4 sm:px-6 pt-5 pb-8 space-y-5 font-sans">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
+            Pesanan &amp; Pelacakan
+          </h1>
+          <p className="text-sm text-[var(--color-text-secondary)] mt-0.5 tabular-nums">
+            {activeOrders.length} pesanan aktif · diperbarui otomatis setiap 10
+            detik
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            className="min-h-[36px] px-2.5 py-1 rounded-full bg-white border border-[#ECE4DA] text-xs font-semibold text-[#5C4D46] hover:text-[#26160F] flex items-center gap-1 cursor-pointer"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
-            />
-            Segarkan
-          </button>
-          <span className="text-[11px] font-bold bg-[#FDF3EB] text-[#865225] px-3 py-1 rounded-full border border-[#FDB882]/40">
-            {activeOrders.length} AKTIF
-          </span>
-        </div>
+        <button
+          type="button"
+          onClick={handleManualRefresh}
+          disabled={refreshing}
+          className="min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5"
+        >
+          <RefreshCw
+            className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+          />
+          <span>{refreshing ? 'Menyegarkan...' : 'Segarkan Status'}</span>
+        </button>
       </div>
 
       {orders.length === 0 ? (
-        <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-8 text-center space-y-3 depth-card rim-light">
-          <Clock className="w-10 h-10 text-[#C86826] mx-auto opacity-80" />
-          <h4 className="font-serif text-base font-bold text-[#26160F]">
+        <div className="ptw-surface-card rounded-[24px] p-10 text-center space-y-3">
+          <Clock
+            className="w-10 h-10 text-[var(--color-text-accent)] mx-auto"
+            aria-hidden="true"
+          />
+          <h2 className="font-serif text-lg font-bold text-[var(--color-text-primary)]">
             Belum Ada Pesanan Aktif
-          </h4>
-          <p className="text-xs text-[#75645C] max-w-xs mx-auto">
+          </h2>
+          <p className="text-sm text-[var(--color-text-secondary)] max-w-md mx-auto">
             Pesanan kopi yang Anda buat akan tampil di sini lengkap dengan
-            tahapan sangrai, PIN pick-up, dan status pengantaran kurir.
+            tahapan sangrai, PIN pengambilan, dan status pengantaran.
           </p>
           <button
             type="button"
             onClick={() => setActiveTab('catalog')}
-            className="min-h-[44px] bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer"
+            className="min-h-[44px] px-6 rounded-full ptw-btn-espresso text-sm font-semibold"
           >
             Mulai Belanja Kopi
           </button>
@@ -112,188 +104,198 @@ export const TrackingView: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           {orders.map((order) => (
-            <div
+            <article
               key={order.id}
-              className="bg-white rounded-[24px] border border-[#ECE4DA] depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)] overflow-hidden"
+              className="ptw-surface-card rounded-[24px] overflow-hidden"
             >
-              {/* Header */}
-              <div className="p-3 bg-[#FAF7F2] border-b border-[#ECE4DA] flex items-center justify-between gap-2">
+              <div className="p-4 bg-[var(--color-bg-soft)] border-b border-[var(--color-border)] flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-bold text-[#75645C] tracking-wider uppercase block">
+                  <span className="text-xs font-semibold text-[var(--color-text-muted)] block">
                     {order.type === 'pickup'
-                      ? 'PICK UP ROASTERY PURWOKERTO UTARA'
+                      ? 'Pick Up Outlet Purwokerto Utara'
                       : order.courierService === 'jne_yes'
-                        ? 'JNE YES DELIVERY'
+                        ? 'JNE YES (Next Day)'
                         : order.courierService === 'jne_reg'
-                          ? 'JNE REGULAR'
-                          : 'GOSEND INSTANT DELIVERY'}
+                          ? 'JNE Regular / SiCepat'
+                          : 'Kurir In-House Patawi'}
                   </span>
-                  <span className="font-serif text-[17px] font-bold text-[#26160F]">
+                  <span className="text-base font-bold text-[var(--color-text-primary)] tabular-nums">
                     #{order.orderNumber}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-[#865225] text-white px-3 py-1.5 rounded-full text-[11px] font-bold shadow-xs">
+                <span className="inline-flex items-center gap-1.5 bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)] px-3 py-1.5 rounded-full text-xs font-semibold">
                   {order.type === 'pickup' ? (
-                    <Store className="w-3.5 h-3.5 text-[#FDB882]" />
+                    <Store className="w-3.5 h-3.5" aria-hidden="true" />
                   ) : (
-                    <Bike className="w-3.5 h-3.5 text-[#FDB882]" />
+                    <Bike className="w-3.5 h-3.5" aria-hidden="true" />
                   )}
                   <span>{order.dbStatus}</span>
-                </div>
+                </span>
               </div>
 
-              <div className="p-3 space-y-4">
-                {/* Unpaid QRIS banner */}
+              <div className="p-4 space-y-4">
                 {order.dbStatus === 'Menunggu Pembayaran' && (
-                  <div className="bg-[#FDF3EB] border border-[#FDB882]/60 rounded-[12px] p-3 flex items-center justify-between gap-3">
+                  <div className="bg-[#FDF3EB] border border-[#E6B88A] rounded-[12px] p-3.5 flex items-center justify-between gap-3">
                     <div>
-                      <span className="text-xs font-bold text-[#865225] block">
-                        Menunggu Pembayaran QRIS
+                      <span className="text-xs font-bold text-[var(--color-text-accent)] block">
+                        Menunggu Pembayaran
                       </span>
-                      <span className="text-[11px] text-[#5C4D46]">
+                      <span className="text-sm font-semibold text-[var(--color-text-primary)] tabular-nums">
                         Total: Rp {order.total.toLocaleString('id-ID')}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setPayOrder(order)}
-                      className="min-h-[40px] bg-[#26160F] hover:bg-[#C86826] text-white px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="min-h-[44px] px-4 rounded-full ptw-btn-espresso text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
                     >
-                      <QrCode className="w-3.5 h-3.5 text-[#FDB882]" />
-                      Bayar QRIS
+                      <QrCode className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+                      <span>Bayar Sekarang</span>
                     </button>
                   </div>
                 )}
 
-                {/* Pickup PIN card */}
-                {order.type === 'pickup' && order.pickupPin && (
-                  <div className="bg-[#26160F] text-white rounded-[12px] p-3.5 flex items-center justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#FDB882] block">
-                        PIN Pengambilan Barista
-                      </span>
-                      <p className="text-xs text-[#D9CEC5] mt-0.5">
-                        {order.pickupLocation?.name}
-                      </p>
-                    </div>
-                    <span className="font-mono text-xl font-bold tracking-widest bg-white text-[#26160F] px-3.5 py-1.5 rounded-[8px]">
-                      {order.pickupPin}
-                    </span>
-                  </div>
-                )}
-
-                {/* Live Map Preview for Delivery */}
-                {order.type === 'delivery' && order.isPaymentVerified && (
-                  <div className="relative h-36 rounded-[12px] overflow-hidden border border-[#ECE4DA] shadow-inner bg-[#E5E3DF]">
-                    <img
-                      src="/assets/048b7.png"
-                      alt="Peta Pengantaran"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 bg-[#160C07]/90 text-white px-2.5 py-1 rounded-full text-[10px] font-bold border border-white/10">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      <span>{order.readyForDelivery ? 'Dikirim Kurir' : 'Di Roastery'}</span>
-                    </div>
-                    <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-[#160C07]/90 backdrop-blur-md rounded-xl p-2 flex items-center justify-between text-white text-xs">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Navigation className="w-3.5 h-3.5 text-[#FDB882] shrink-0" />
-                        <span className="truncate font-semibold">
-                          {order.address}
+                {/* Gate Pickup PIN strictly behind verified payment */}
+                {order.type === 'pickup' &&
+                  order.isPaymentVerified &&
+                  order.pickupPin && (
+                    <div className="bg-[var(--color-bg-anchor)] text-white rounded-[12px] p-4 flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-xs font-bold uppercase tracking-wide text-[var(--ptw-crema-300)] block">
+                          PIN Pengambilan
                         </span>
+                        <p className="text-xs text-[#EFE4DA] mt-0.5">
+                          {order.pickupLocation?.name || 'Patawi Coffee Roastery'}
+                        </p>
                       </div>
-                      {order.trackingCode && (
-                        <span className="font-mono text-[10px] text-[#FDB882] shrink-0 ml-2">
+                      <span className="font-mono text-xl font-bold tracking-widest bg-white text-[var(--color-text-primary)] px-3.5 py-1.5 rounded-[8px]">
+                        {order.pickupPin}
+                      </span>
+                    </div>
+                  )}
+
+                {/* Honest Delivery Info Card (no fake live map) */}
+                {order.type === 'delivery' && order.isPaymentVerified && (
+                  <div className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-soft)] p-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--color-text-primary)] inline-flex items-center gap-1.5">
+                        <MapPin
+                          className="w-3.5 h-3.5 text-[var(--color-text-accent)]"
+                          aria-hidden="true"
+                        />
+                        Alamat Pengiriman
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--color-success-bg)] text-[var(--color-success)] text-xs font-semibold">
+                        {order.readyForDelivery ? 'Dikirim Kurir' : 'Di Roastery'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+                      {order.address}
+                    </p>
+                    {order.trackingCode && (
+                      <p className="text-xs font-semibold text-[var(--color-text-primary)] tabular-nums pt-1">
+                        Resi:{' '}
+                        <span className="font-mono text-[var(--color-text-accent)]">
                           {order.trackingCode}
                         </span>
-                      )}
-                    </div>
+                      </p>
+                    )}
+                    {order.courier?.name && (
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        Kurir: {order.courier.name}
+                      </p>
+                    )}
                   </div>
                 )}
 
-                {/* 6-Step Progress Timeline */}
-                <div className="pt-2 border-t border-[#F4EFE9]">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-serif text-[15px] font-bold text-[#26160F]">
+                {/* Progress Timeline */}
+                <div className="pt-2 border-t border-[var(--color-border)]">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h2 className="font-serif text-base font-bold text-[var(--color-text-primary)]">
                       Tahapan Pesanan
-                    </h4>
-                    <span className="text-[11px] text-[#75645C] font-semibold">
+                    </h2>
+                    <span className="text-xs text-[var(--color-text-muted)] tabular-nums">
                       {order.date}
                     </span>
                   </div>
 
-                  <div className="space-y-3 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#ECE4DA]">
+                  <ol className="space-y-3 relative before:absolute before:left-[13px] before:top-2 before:bottom-2 before:w-px before:bg-[var(--color-border-strong)]">
                     {order.steps.map((step) => {
                       const isCompleted = step.status === 'completed';
                       const isCurrent = step.status === 'current';
                       return (
-                        <div
+                        <li
                           key={step.id}
-                          className="relative flex items-start gap-3 pl-1"
+                          className="relative flex items-start gap-3"
                         >
                           <div
-                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 z-10 ${
+                            className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 z-10 text-xs font-bold tabular-nums ${
                               isCompleted
-                                ? 'bg-[#865225] text-white shadow-xs'
+                                ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)]'
                                 : isCurrent
-                                  ? 'bg-[#C86826] text-white ring-4 ring-[#FDF3EB] shadow-xs'
-                                  : 'bg-[#EFE8E0] text-[#75645C]'
+                                  ? 'bg-[var(--color-accent)] text-white ring-4 ring-[#FDF3EB]'
+                                  : 'bg-[var(--color-bg-oat)] text-[var(--color-text-muted)]'
                             }`}
                           >
                             {isCompleted ? (
-                              <Check className="w-3 h-3" />
+                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
                             ) : (
-                              <span className="text-[9px] font-bold">
-                                {step.id}
-                              </span>
+                              step.id
                             )}
                           </div>
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0 pt-0.5">
                             <div className="flex items-center justify-between gap-2">
                               <span
                                 className={`text-xs font-bold ${
                                   isCurrent || isCompleted
-                                    ? 'text-[#26160F]'
-                                    : 'text-[#75645C]'
+                                    ? 'text-[var(--color-text-primary)]'
+                                    : 'text-[var(--color-text-muted)]'
                                 }`}
                               >
                                 {step.title}
                               </span>
-                              <span className="text-[10px] text-[#75645C] shrink-0">
+                              <span className="text-xs text-[var(--color-text-muted)] shrink-0 tabular-nums">
                                 {step.time}
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#75645C] leading-snug">
+                            <p className="text-xs text-[var(--color-text-secondary)] leading-snug mt-0.5">
                               {step.subtitle}
                             </p>
                           </div>
-                        </div>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ol>
                 </div>
 
                 {/* Footer Actions */}
-                <div className="pt-3 border-t border-[#F4EFE9] flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[var(--color-border)] flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setInvoiceOrder(order)}
-                    className="min-h-[40px] flex-1 bg-[#FAF7F2] hover:bg-[#EFE8E0] text-[#26160F] border border-[#ECE4DA] rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] flex-1 ptw-btn-surface rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                   >
-                    <FileDown className="w-3.5 h-3.5 text-[#C86826]" />
-                    Lihat Invoice
+                    <FileDown
+                      className="w-4 h-4 text-[var(--color-text-accent)]"
+                      aria-hidden="true"
+                    />
+                    <span>Lihat Invoice</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleReorder(order)}
-                    className="min-h-[40px] flex-1 bg-[#26160F] hover:bg-[#C86826] text-white rounded-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    onClick={() => reorderOrder(order)}
+                    className="min-h-[44px] flex-1 ptw-btn-espresso rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-[#FDB882]" />
-                    Pesan Lagi
+                    <RotateCcw
+                      className="w-4 h-4 text-[var(--ptw-crema-300)]"
+                      aria-hidden="true"
+                    />
+                    <span>Pesan Lagi</span>
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

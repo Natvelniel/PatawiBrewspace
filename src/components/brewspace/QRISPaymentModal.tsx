@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   X,
@@ -14,6 +14,10 @@ import {
   useBrewSpace,
   type BrewOrderView,
 } from '@/context/BrewSpaceProvider';
+import {
+  useDialogFocusRestore,
+  useDialogKeyTrap,
+} from '@/components/admin/dialog-utils';
 
 interface QRISPaymentModalProps {
   order: BrewOrderView;
@@ -42,6 +46,15 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const captureOpener = useDialogFocusRestore(true);
+
+  useDialogKeyTrap({
+    dialogRef,
+    onCaptureOpener: captureOpener,
+    onClose,
+  });
+
   const qrPayload =
     order.qrString ||
     order.paymentUrl ||
@@ -57,7 +70,6 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
       .catch(() => setQrDataUrl(null));
   }, [qrPayload]);
 
-  // Countdown synced to expiresAt if present.
   useEffect(() => {
     const timer = setInterval(() => {
       if (order.raw.expiresAt) {
@@ -75,12 +87,11 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     return () => clearInterval(timer);
   }, [order.raw.expiresAt]);
 
-  // Poll backend for real webhook settlement.
   useEffect(() => {
     const interval = setInterval(async () => {
       const latest = await refreshSingleOrder(order.id, accessToken);
       if (latest && latest.isPaymentVerified) {
-        showToast('Pembayaran QRIS terverifikasi otomatis!');
+        showToast('Pembayaran terverifikasi otomatis.');
         onSuccess(latest);
       }
     }, 4000);
@@ -98,7 +109,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     try {
       const paid = await simulateOrderPayment(order.id, accessToken);
       if (paid) {
-        showToast('Pembayaran QRIS Terverifikasi Otomatis!');
+        showToast('Pembayaran terverifikasi.');
         onSuccess(paid);
       }
     } finally {
@@ -107,70 +118,83 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs animate-in fade-in select-none">
-      <div className="bg-white rounded-3xl max-w-[420px] w-full p-6 shadow-2xl border border-[#ECE4DA] relative animate-in zoom-in-95 depth-card rim-light font-sans">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 ptw-backdrop-in"
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ptw-qris-modal-title"
+        className="bg-white rounded-[28px] max-w-[420px] w-full p-5 sm:p-6 ptw-surface-modal relative font-sans ptw-modal-in"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-[#EFE8E0] text-[#75645C] hover:text-[#26160F] hover:bg-[#E5DCD2] transition-colors cursor-pointer"
-          aria-label="Tutup Pembayaran QRIS"
+          className="absolute top-4 right-4 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full ptw-btn-surface"
+          aria-label="Tutup pembayaran QRIS"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
 
-        <div className="text-center pt-1">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#865225] bg-[#FDF3EB] px-3 py-1 rounded-full uppercase tracking-wider mb-2 border border-[#FDB882]/40">
-            <QrCode className="w-3.5 h-3.5 text-[#C86826]" />
-            QRIS Dinamis • All E-Wallet &amp; Bank
-          </span>
-          <h3 className="font-serif text-[20px] font-bold text-[#26160F]">
+        <div className="text-center pt-1 pr-10 pl-10">
+          <h2
+            id="ptw-qris-modal-title"
+            className="font-serif text-xl font-bold text-[var(--color-text-primary)]"
+          >
             Pindai untuk Membayar
-          </h3>
-          <p className="text-[11px] font-mono text-[#75645C] mt-0.5">
+          </h2>
+          <p className="text-xs font-mono text-[var(--color-text-muted)] mt-1 tabular-nums">
             Order #{order.orderNumber}
           </p>
         </div>
 
-        <div className="my-5 p-4 bg-[#FAF7F2] rounded-2xl border border-[#ECE4DA] flex flex-col items-center">
-          <div className="w-52 h-52 bg-white rounded-xl p-3 shadow-inner border border-[#ECE4DA] flex items-center justify-center">
+        <div className="my-5 p-4 bg-[var(--color-bg-soft)] rounded-[16px] border border-[var(--color-border)] flex flex-col items-center">
+          <div className="w-52 h-52 bg-white rounded-[12px] p-3 border border-[var(--color-border)] flex items-center justify-center">
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
-                alt={`QRIS ${order.orderNumber}`}
+                alt={`Kode QRIS untuk pesanan ${order.orderNumber}`}
+                width={208}
+                height={208}
                 className="w-full h-full object-contain"
               />
             ) : (
-              <QrCode className="w-24 h-24 text-[#26160F]" />
+              <QrCode className="w-20 h-20 text-[var(--color-text-primary)]" aria-hidden="true" />
             )}
           </div>
 
           <div className="mt-3 text-center">
-            <span className="text-[10.5px] font-bold text-[#75645C] uppercase tracking-wider block">
+            <span className="text-xs font-semibold text-[var(--color-text-muted)] block">
               Total Tagihan
             </span>
-            <span className="font-serif text-[22px] font-bold text-[#26160F]">
+            <span className="text-2xl font-bold text-[var(--color-text-primary)] tabular-nums">
               Rp {order.total.toLocaleString('id-ID')}
             </span>
           </div>
 
-          <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#865225] bg-white px-3 py-1 rounded-full border border-[#ECE4DA]">
-            <Timer className="w-3.5 h-3.5 text-[#C86826]" />
+          <div className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-accent)] bg-white px-3 py-1.5 rounded-full border border-[var(--color-border)] tabular-nums">
+            <Timer className="w-4 h-4" aria-hidden="true" />
             <span>Selesaikan dalam {formatTimer(secondsLeft)}</span>
           </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {order.canSimulate && (
             <button
               type="button"
               disabled={isProcessing}
               onClick={handleSimulatePayment}
-              className="w-full min-h-[46px] flex items-center justify-center gap-2 bg-[#26160F] hover:bg-[#C86826] disabled:opacity-60 text-white py-3 rounded-2xl font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
+              className="w-full min-h-[48px] ptw-btn-espresso rounded-full font-semibold text-xs inline-flex items-center justify-center gap-2"
             >
-              <CheckCircle2 className="w-4 h-4 text-[#FDB882]" />
-              {isProcessing
-                ? 'Memverifikasi Pembayaran...'
-                : 'Simulasikan Pembayaran Berhasil (Staging)'}
+              <CheckCircle2 className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+              <span>
+                {isProcessing
+                  ? 'Memverifikasi Pembayaran...'
+                  : 'Simulasikan Pembayaran Berhasil (Staging)'}
+              </span>
             </button>
           )}
 
@@ -178,18 +202,18 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
             <a
               href={order.paymentUrl}
               target="_blank"
-              rel="noreferrer"
-              className="w-full min-h-[46px] flex items-center justify-center gap-2 bg-[#26160F] hover:bg-[#C86826] text-white py-3 rounded-2xl font-bold text-xs shadow-sm transition-all"
+              rel="noopener noreferrer"
+              className="w-full min-h-[48px] ptw-btn-espresso rounded-full font-semibold text-xs inline-flex items-center justify-center gap-2"
             >
-              <ExternalLink className="w-4 h-4 text-[#FDB882]" />
-              Buka Halaman Pembayaran Midtrans
+              <ExternalLink className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+              <span>Buka Halaman Pembayaran Midtrans</span>
             </a>
           )}
 
-          <div className="flex items-center justify-center gap-1.5 text-[10.5px] text-[#75645C] pt-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Terverifikasi otomatis oleh sistem Patawi BrewSpace</span>
-          </div>
+          <p className="flex items-center justify-center gap-1.5 text-xs text-[var(--color-text-muted)] pt-1">
+            <ShieldCheck className="w-4 h-4 text-[var(--color-success)] shrink-0" aria-hidden="true" />
+            <span>Terverifikasi otomatis setelah pembayaran selesai</span>
+          </p>
         </div>
       </div>
     </div>

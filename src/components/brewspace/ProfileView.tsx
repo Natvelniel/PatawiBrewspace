@@ -9,11 +9,10 @@ import {
   CreditCard,
   LogOut,
   ChevronRight,
-  Sparkles,
   User as UserIcon,
   LogIn,
   Flame,
-  Bike,
+  ArrowRight,
 } from 'lucide-react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 
@@ -22,7 +21,7 @@ export const ProfileView: React.FC = () => {
     favorites,
     toggleFavorite,
     setSelectedProductModal,
-    showToast,
+    setActiveTab,
     currentUser,
     isLoggedIn,
     setShowAuthModal,
@@ -43,33 +42,38 @@ export const ProfileView: React.FC = () => {
 
   const isAdmin =
     currentUser?.role === 'admin' || currentUser?.role === 'owner';
-  const isDelivery = currentUser?.role === 'delivery' || isAdmin;
 
   return (
-    <div className="pb-24 pt-4 px-4 sm:px-6 bg-[#FAF7F2] min-h-full space-y-4 font-sans">
+    <div className="px-4 sm:px-6 pt-5 pb-8 space-y-5 font-sans">
+      <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
+        Profil &amp; Favorit
+      </h1>
+
       {isLoggedIn && currentUser ? (
-        <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)]">
-          <div className="flex items-center gap-3.5">
-            <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#C86826] shadow-xs shrink-0 bg-[#FAF7F2]">
+        <section className="ptw-surface-card rounded-[24px] p-5 space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[var(--color-accent)] shrink-0 bg-[var(--color-bg-soft)]">
               <img
                 src={currentUser.avatarUrl || '/assets/9e21e.png'}
                 alt={currentUser.fullName || currentUser.email}
+                width={64}
+                height={64}
+                onError={(e) => {
+                  e.currentTarget.src = '/assets/9e21e.png';
+                }}
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h3 className="font-serif text-[18px] font-bold text-[#26160F] truncate">
-                  {currentUser.fullName || currentUser.email.split('@')[0]}
-                </h3>
-                <Sparkles className="w-4 h-4 text-[#C86826] shrink-0" />
-              </div>
-              <p className="text-xs text-[#75645C] font-mono tracking-tight truncate mt-0.5">
+              <h2 className="font-serif text-xl font-bold text-[var(--color-text-primary)] truncate">
+                {currentUser.fullName || currentUser.email.split('@')[0]}
+              </h2>
+              <p className="text-xs text-[var(--color-text-muted)] truncate mt-0.5">
                 {currentUser.role === 'customer'
                   ? maskEmail(currentUser.email)
                   : currentUser.email}
               </p>
-              <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-bold bg-[#FDF3EB] text-[#865225] px-2.5 py-0.5 rounded-full border border-[#FDB882]/40">
+              <span className="inline-flex items-center mt-1.5 text-xs font-semibold bg-[#FDF3EB] text-[var(--color-text-accent)] px-2.5 py-0.5 rounded-full border border-[#E6B88A]">
                 {currentUser.memberStatus === 'active'
                   ? `Member ${currentUser.memberTier}`
                   : `Akun ${currentUser.role.toUpperCase()}`}
@@ -77,193 +81,219 @@ export const ProfileView: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-[#F4EFE9] text-center">
-            <div className="bg-[#FAF7F2] p-2.5 rounded-[12px] border border-[#ECE4DA] depth-card">
-              <span className="text-[10px] text-[#75645C] font-bold uppercase tracking-wider block">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-4 border-t border-[var(--color-border)] text-left sm:text-center">
+            <div className="bg-[var(--color-bg-soft)] p-3 rounded-[12px] border border-[var(--color-border)] flex sm:block items-center justify-between">
+              <span className="text-xs text-[var(--color-text-muted)] font-semibold block">
                 Poin Sangrai
               </span>
-              <span className="font-serif text-[16px] font-bold text-[#26160F]">
+              <span className="text-lg font-bold text-[var(--color-text-primary)] tabular-nums">
                 {(currentUser.loyaltyPoints ?? 0).toLocaleString('id-ID')}
               </span>
             </div>
-            <div className="bg-[#FAF7F2] p-2.5 rounded-[12px] border border-[#ECE4DA] depth-card">
-              <span className="text-[10px] text-[#75645C] font-bold uppercase tracking-wider block">
+            <div className="bg-[var(--color-bg-soft)] p-3 rounded-[12px] border border-[var(--color-border)] flex sm:block items-center justify-between">
+              <span className="text-xs text-[var(--color-text-muted)] font-semibold block">
                 Status Member
               </span>
-              <span className="font-serif text-[14px] font-bold text-[#C86826] uppercase">
+              <span className="text-sm font-bold text-[var(--color-text-accent)] uppercase">
                 {currentUser.memberStatus}
               </span>
             </div>
-            <div className="bg-[#FAF7F2] p-2.5 rounded-[12px] border border-[#ECE4DA] depth-card">
-              <span className="text-[10px] text-[#75645C] font-bold uppercase tracking-wider block">
+            <div className="bg-[var(--color-bg-soft)] p-3 rounded-[12px] border border-[var(--color-border)] flex sm:block items-center justify-between">
+              <span className="text-xs text-[var(--color-text-muted)] font-semibold block">
                 Total Pesanan
               </span>
-              <span className="font-serif text-[16px] font-bold text-[#26160F]">
+              <span className="text-lg font-bold text-[var(--color-text-primary)] tabular-nums">
                 {orders.length}
               </span>
             </div>
           </div>
 
-          {(isAdmin || isDelivery) && (
-            <div className="mt-4 pt-3 border-t border-[#F4EFE9] flex flex-wrap gap-2">
-              {isAdmin && (
-                <Link
-                  href="/admin"
-                  className="min-h-[44px] flex-1 bg-[#26160F] hover:bg-[#3E2419] text-[#FDB882] rounded-full px-4 py-2 text-xs font-bold flex items-center justify-center gap-2"
-                >
-                  <Flame className="w-4 h-4" /> Buka Konsol Admin Roastery
-                </Link>
-              )}
-              {isDelivery && (
-                <Link
-                  href="/delivery"
-                  className="min-h-[44px] flex-1 bg-[#865225] hover:bg-[#6E421D] text-white rounded-full px-4 py-2 text-xs font-bold flex items-center justify-center gap-2"
-                >
-                  <Bike className="w-4 h-4 text-[#FDB882]" /> Buka Dashboard Kurir DO
-                </Link>
-              )}
+          {isAdmin && (
+            <div className="pt-3 border-t border-[var(--color-border)] flex flex-col sm:flex-row gap-2">
+              <Link
+                href="/admin"
+                className="min-h-[44px] flex-1 ptw-btn-espresso rounded-full px-4 text-xs font-semibold inline-flex items-center justify-center gap-2"
+              >
+                <Flame className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+                <span>Buka Konsol Admin</span>
+              </Link>
             </div>
           )}
-        </div>
+        </section>
       ) : (
-        <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 sm:p-5 depth-card rim-light shadow-[0_4px_16px_rgba(22,12,7,0.06)] text-center space-y-3.5">
-          <div className="w-16 h-16 rounded-full bg-[#EFE8E0] text-[#865225] flex items-center justify-center mx-auto shadow-inner">
-            <UserIcon className="w-8 h-8" />
+        <section className="ptw-surface-card rounded-[24px] p-6 sm:p-8 text-center space-y-4">
+          <div className="w-16 h-16 rounded-full bg-[var(--color-bg-oat)] text-[var(--color-text-accent)] flex items-center justify-center mx-auto">
+            <UserIcon className="w-8 h-8" aria-hidden="true" />
           </div>
-          <div>
-            <h3 className="font-serif text-[18px] font-bold text-[#26160F]">
+          <div className="space-y-1 max-w-md mx-auto">
+            <h2 className="font-serif text-xl font-bold text-[var(--color-text-primary)]">
               Masuk ke Akun Patawi
-            </h3>
-            <p className="text-xs text-[#75645C] mt-1 leading-relaxed">
-              Nikmati harga member, poin reward, dan pelacakan pesanan lintas
-              perangkat secara real-time.
+            </h2>
+            <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+              Akses harga Member B2B, simpan biji kopi favorit, dan lacak
+              riwayat pesanan Anda dari perangkat mana saja.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowAuthModal(true)}
-            className="min-h-[48px] w-full bg-[#26160F] hover:bg-[#3E2419] active:scale-[0.98] text-[#FDB882] py-3.5 px-4 rounded-full text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="min-h-[48px] px-8 ptw-btn-espresso rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2"
           >
-            <LogIn className="w-4 h-4" /> Masuk / Daftar Akun
+            <LogIn className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+            <span>Masuk / Daftar Akun</span>
           </button>
-        </div>
+        </section>
       )}
 
       {/* Favorite Beans */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h4 className="font-serif text-[17px] font-bold text-[#26160F]">
-            Biji Kopi Favorit ({favProducts.length})
-          </h4>
-        </div>
+      <section className="space-y-3">
+        <h2 className="font-serif text-xl font-bold text-[var(--color-text-primary)]">
+          Biji Kopi Favorit ({favProducts.length})
+        </h2>
 
         {favProducts.length === 0 ? (
-          <p className="text-xs text-[#75645C] italic">
-            Belum ada biji kopi yang ditandai sebagai favorit.
-          </p>
+          <div className="ptw-surface-card rounded-[24px] p-6 text-center space-y-3">
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              Belum ada biji kopi yang disimpan. Tekan ikon hati pada produk di
+              katalog untuk menyimpannya di sini.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('catalog')}
+              className="min-h-[44px] px-5 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <span>Jelajahi Katalog</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {favProducts.map((p) => (
-              <div
+              <article
                 key={p.id}
-                onClick={() => setSelectedProductModal(p)}
-                className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 flex items-center justify-between cursor-pointer hover:bg-[#FAF7F2] transition-colors depth-card rim-light"
+                className="ptw-surface-card rounded-[16px] p-3 flex items-center gap-3"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 aspect-square rounded-[12px] overflow-hidden bg-[#FAF7F2] shrink-0 border border-[#ECE4DA]">
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductModal(p)}
+                  className="flex-1 min-w-0 flex items-center gap-3 text-left group"
+                >
+                  <div className="w-14 h-14 aspect-square rounded-[10px] overflow-hidden bg-[var(--color-bg-soft)] shrink-0 ptw-img-frame">
                     <img
                       src={p.image}
-                      alt={p.name}
+                      alt={`Kemasan ${p.name}`}
+                      width={56}
+                      height={56}
+                      onError={(e) => {
+                        e.currentTarget.src = '/img/placeholder-bean.svg';
+                      }}
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <div>
-                    <h5 className="font-serif text-[14px] font-bold text-[#26160F] line-clamp-1">
+                  <div className="min-w-0">
+                    <h3 className="font-serif text-base font-bold text-[var(--color-text-primary)] truncate group-hover:text-[var(--color-text-accent)] transition-colors">
                       {p.name}
-                    </h5>
-                    <span className="text-xs text-[#865225] font-semibold">
-                      Rp {p.basePrice.toLocaleString('id-ID')} / {p.baseWeightLabel.toLowerCase()}
-                    </span>
+                    </h3>
+                    <p className="text-xs font-semibold text-[var(--color-text-accent)] tabular-nums mt-0.5">
+                      Rp {p.basePrice.toLocaleString('id-ID')} /{' '}
+                      {p.baseWeightLabel.toLowerCase()}
+                    </p>
                   </div>
-                </div>
+                </button>
 
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void toggleFavorite(p.id);
-                  }}
-                  className="min-w-[40px] min-h-[40px] p-2 text-red-500 hover:bg-red-50 rounded-full flex items-center justify-center cursor-pointer transition-colors active:scale-90"
-                  aria-label="Hapus Favorit"
+                  onClick={() => void toggleFavorite(p.id)}
+                  aria-label={`Hapus ${p.name} dari favorit`}
+                  className="min-w-[44px] min-h-[44px] rounded-full hover:bg-[var(--color-danger-bg)] text-[var(--color-danger)] flex items-center justify-center shrink-0 transition-colors"
                 >
-                  <Heart className="w-4 h-4 fill-red-500" />
+                  <Heart
+                    className="w-4 h-4 fill-[var(--color-danger)]"
+                    aria-hidden="true"
+                  />
                 </button>
-              </div>
+              </article>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Settings / Info Menu */}
-      <div className="bg-white rounded-[24px] border border-[#ECE4DA] divide-y divide-[#F4EFE9] shadow-[0_4px_16px_rgba(22,12,7,0.06)] overflow-hidden depth-card rim-light">
-        <button
-          type="button"
-          onClick={() =>
-            showToast(
-              'Patawi Coffee Roastery: Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas 53171 (WA +62 813 2755 9999)',
-            )
-          }
-          className="min-h-[52px] w-full p-4 flex items-center justify-between hover:bg-[#FAF7F2] text-left transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3">
-            <MapPin className="w-4 h-4 text-[#865225]" />
-            <span className="text-xs font-semibold text-[#26160F]">
-              Lokasi Roastery (Purwokerto Utara, Banyumas)
-            </span>
+      {/* Honest Roastery Info List (no toast-only stubs) */}
+      <section className="ptw-surface-card rounded-[24px] divide-y divide-[var(--color-border)] overflow-hidden">
+        <div className="p-4 flex items-start gap-3">
+          <MapPin
+            className="w-5 h-5 text-[var(--color-text-accent)] shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 space-y-0.5">
+            <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
+              Lokasi Roastery
+            </h3>
+            <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+              Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas,
+              Jawa Tengah 53171 · Free sampling bisa datang ke toko kami.
+            </p>
+            <a
+              href="https://wa.me/6281327559999"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block text-xs font-semibold text-[var(--color-text-accent)] underline underline-offset-4 mt-1 tabular-nums"
+            >
+              WhatsApp: +62 813 2755 9999
+            </a>
           </div>
-          <ChevronRight className="w-4 h-4 text-[#75645C]" />
-        </button>
+        </div>
 
         <Link
           href="/account"
-          className="min-h-[52px] w-full p-4 flex items-center justify-between hover:bg-[#FAF7F2] text-left transition-colors"
+          className="min-h-[56px] p-4 flex items-center justify-between gap-3 hover:bg-[var(--color-bg-soft)] transition-colors"
         >
           <div className="flex items-center gap-3">
-            <Coffee className="w-4 h-4 text-[#865225]" />
-            <span className="text-xs font-semibold text-[#26160F]">
-              Pengajuan Member B2B / Wholesale &amp; Riwayat Lengkap
-            </span>
+            <Coffee
+              className="w-5 h-5 text-[var(--color-text-accent)] shrink-0"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                Pengajuan Member B2B &amp; Riwayat Lengkap
+              </p>
+              <p className="text-xs text-[var(--color-text-muted)]">
+                Ajukan harga khusus kafe/reseller dan cek arsip pesanan.
+              </p>
+            </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-[#75645C]" />
+          <ChevronRight
+            className="w-4 h-4 text-[var(--color-text-muted)] shrink-0"
+            aria-hidden="true"
+          />
         </Link>
 
-        <button
-          type="button"
-          onClick={() =>
-            showToast('Metode pembayaran aktif: QRIS Dinamis & Midtrans')
-          }
-          className="min-h-[52px] w-full p-4 flex items-center justify-between hover:bg-[#FAF7F2] text-left transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3">
-            <CreditCard className="w-4 h-4 text-[#865225]" />
-            <span className="text-xs font-semibold text-[#26160F]">
-              Metode Pembayaran QRIS &amp; E-Wallet
-            </span>
+        <div className="p-4 flex items-start gap-3">
+          <CreditCard
+            className="w-5 h-5 text-[var(--color-text-accent)] shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 space-y-0.5">
+            <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
+              Metode Pembayaran
+            </h3>
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              Pembayaran online diproses otomatis melalui QRIS Dinamis &amp;
+              Midtrans (mengikuti konfigurasi aktif toko).
+            </p>
           </div>
-          <ChevronRight className="w-4 h-4 text-[#75645C]" />
-        </button>
-      </div>
+        </div>
+      </section>
 
       {isLoggedIn && (
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="min-h-[44px] w-full py-3 text-center text-xs font-bold text-red-600 hover:text-red-700 bg-white border border-[#ECE4DA] rounded-full flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Keluar dari Akun
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="min-h-[48px] w-full ptw-btn-surface text-[var(--color-danger)] rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[var(--color-danger-bg)] hover:border-[var(--color-danger)]/30"
+        >
+          <LogOut className="w-4 h-4" aria-hidden="true" />
+          <span>Keluar dari Akun</span>
+        </button>
       )}
     </div>
   );

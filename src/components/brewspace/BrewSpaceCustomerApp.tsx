@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Sparkles } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 import { BrewSpaceHeader } from './BrewSpaceHeader';
 import { BrewSpaceBottomNav } from './BrewSpaceBottomNav';
+import { BrewSpaceFooter } from './BrewSpaceFooter';
 import { HomeView } from './HomeView';
 import { CatalogView } from './CatalogView';
 import { CartView } from './CartView';
@@ -26,9 +27,11 @@ export const BrewSpaceCustomerApp: React.FC = () => {
   } = useBrewSpace();
   const topRef = useRef<HTMLDivElement>(null);
 
-  const isProductFocused = Boolean(selectedProductModal);
   const isAnyModalOpen =
-    isProductFocused || showAuthModal || showFilterModal || showGrindGuide;
+    Boolean(selectedProductModal) ||
+    showAuthModal ||
+    showFilterModal ||
+    showGrindGuide;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -46,13 +49,11 @@ export const BrewSpaceCustomerApp: React.FC = () => {
   return (
     <div
       ref={topRef}
-      className="min-h-screen w-full ptw-roastery-bg text-[#26160F] flex flex-col selection:bg-[#C86826] selection:text-white"
+      className="min-h-screen w-full ptw-roastery-bg text-[var(--color-text-primary)] flex flex-col"
     >
       <div
-        className={`min-h-screen w-full flex flex-col ptw-stage ${
-          isProductFocused ? 'ptw-stage-blurred' : ''
-        }`}
-        aria-hidden={isProductFocused || undefined}
+        className="min-h-screen w-full flex flex-col ptw-stage"
+        aria-hidden={isAnyModalOpen || undefined}
       >
         <BrewSpaceHeader />
 
@@ -65,6 +66,8 @@ export const BrewSpaceCustomerApp: React.FC = () => {
             {activeTab === 'profile' && <ProfileView />}
           </div>
         </main>
+
+        <BrewSpaceFooter />
       </div>
 
       <BrewSpaceBottomNav />
@@ -78,9 +81,12 @@ export const BrewSpaceCustomerApp: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 left-1/2 z-50 ptw-surface-espresso text-[#FAF7F2] px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2.5 ptw-toast-in max-w-[90%]"
+          className="fixed top-20 left-1/2 z-[60] ptw-surface-espresso text-[var(--color-text-on-anchor)] px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 ptw-toast-in max-w-[92%]"
         >
-          <Sparkles className="w-4 h-4 text-[#FDB882] shrink-0" />
+          <CheckCircle2
+            className="w-4 h-4 text-[var(--ptw-crema-300)] shrink-0"
+            aria-hidden="true"
+          />
           <span className="leading-snug">{toastMessage}</span>
         </div>
       )}

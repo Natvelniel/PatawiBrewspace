@@ -11,6 +11,7 @@ import {
   Receipt,
   Stack,
   Storefront,
+  Tag,
   UsersThree,
   X,
 } from '@phosphor-icons/react';
@@ -66,6 +67,7 @@ function buildNavGroups(showBetaLogs: boolean): NavGroup[] {
       items: [
         { href: '/admin/products', label: 'Produk & Harga', icon: CoffeeBean },
         { href: '/admin/stock-logs', label: 'Buku Besar Stok', icon: Stack },
+        { href: '/admin/vouchers', label: 'Voucher & Promo', icon: Tag },
       ],
     },
     {

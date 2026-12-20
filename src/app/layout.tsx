@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import {
-  Inter,
   Playfair_Display,
   Plus_Jakarta_Sans,
 } from 'next/font/google';
@@ -12,13 +11,6 @@ const playfair = Playfair_Display({
   subsets: ['latin'],
   weight: ['600', '700'],
   variable: '--font-playfair',
-  display: 'swap',
-});
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-inter',
   display: 'swap',
 });
 
@@ -43,9 +35,9 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${playfair.variable} ${inter.variable} ${jakarta.variable}`}
+      className={`${playfair.variable} ${jakarta.variable}`}
     >
-      <body className="min-h-screen bg-[#FAF7F2] text-[#26160F] antialiased">
+      <body className="min-h-screen bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] antialiased">
         <CartProvider>
           <BrewSpaceProvider>{children}</BrewSpaceProvider>
         </CartProvider>

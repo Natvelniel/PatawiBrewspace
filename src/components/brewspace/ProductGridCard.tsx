@@ -1,0 +1,177 @@
+'use client';
+
+import React from 'react';
+import { Heart, Plus } from 'lucide-react';
+import type { BrewCoffeeProduct } from '@/context/BrewSpaceProvider';
+
+interface ProductGridCardProps {
+  product: BrewCoffeeProduct;
+  isFavorite: boolean;
+  isPopped: boolean;
+  isMemberActive: boolean;
+  onSelect: (product: BrewCoffeeProduct) => void;
+  onToggleFavorite: (productId: string) => void;
+}
+
+export const ProductGridCard: React.FC<ProductGridCardProps> = ({
+  product,
+  isFavorite,
+  isPopped,
+  isMemberActive,
+  onSelect,
+  onToggleFavorite,
+}) => {
+  const activeVariants = (product.variants ?? []).filter((v) => v.isActive);
+  const baseVariant =
+    activeVariants.find((v) => v.sizeGrams === 200) ?? activeVariants[0];
+  const totalStock = activeVariants.reduce((sum, v) => sum + v.stock, 0);
+  const hasStock = totalStock > 0;
+
+  const weightLabels = Array.from(
+    new Set(
+      activeVariants
+        .sort((a, b) => a.sizeGrams - b.sizeGrams)
+        .map((v) =>
+          v.sizeGrams >= 1000 ? `${v.sizeGrams / 1000}kg` : `${v.sizeGrams}g`,
+        ),
+    ),
+  ).join(' · ');
+
+  const displayPrice = baseVariant
+    ? isMemberActive
+      ? baseVariant.priceMember
+      : baseVariant.priceRegular
+    : product.basePrice;
+  const regularPrice = baseVariant ? baseVariant.priceRegular : product.basePrice;
+  const showMemberDiscount =
+    isMemberActive && baseVariant && baseVariant.priceMember < baseVariant.priceRegular;
+
+  return (
+    <article className="ptw-surface-card ptw-surface-card-interactive rounded-[24px] p-3 flex flex-col h-full">
+      <button
+        type="button"
+        onClick={() => onSelect(product)}
+        className="text-left flex flex-col flex-1 group"
+        aria-label={`Lihat detail ${product.name}`}
+      >
+        {/* 1:1 studio photo frame — top logo stays 100% clear */}
+        <div className="relative aspect-square w-full rounded-[12px] overflow-hidden bg-[var(--color-bg-soft)] ptw-img-frame shrink-0">
+          <img
+            src={product.image}
+            alt={`Kemasan ${product.name}`}
+            width={400}
+            height={400}
+            loading="lazy"
+            onError={(e) => {
+              e.currentTarget.src = '/img/placeholder-bean.svg';
+            }}
+            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+          />
+        </div>
+
+        {/* Metadata row below photo */}
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+            <span className="inline-flex items-center rounded-md bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)] px-2 py-0.5 text-xs font-semibold whitespace-nowrap">
+              {product.roastLevel}
+            </span>
+            {!hasStock ? (
+              <span className="inline-flex items-center rounded-md bg-[var(--color-danger-bg)] text-[var(--color-danger)] px-2 py-0.5 text-xs font-semibold whitespace-nowrap">
+                Habis
+              </span>
+            ) : totalStock <= 5 ? (
+              <span className="inline-flex items-center rounded-md bg-[var(--color-warning-bg)] text-[var(--color-warning)] px-2 py-0.5 text-xs font-semibold tabular-nums whitespace-nowrap">
+                Sisa {totalStock}
+              </span>
+            ) : null}
+          </div>
+          <span className="text-xs font-medium text-[var(--color-text-muted)] truncate">
+            {weightLabels || product.baseWeightLabel}
+          </span>
+        </div>
+
+        <h4 className="font-serif text-[17px] font-bold text-[var(--color-text-primary)] leading-snug mt-2 group-hover:text-[var(--color-text-accent)] transition-colors">
+          {product.name}
+        </h4>
+
+        <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed line-clamp-2">
+          {product.flavorNotes.length > 0
+            ? product.flavorNotes.join(' · ')
+            : product.subtitle}
+        </p>
+
+        <p className="text-xs text-[var(--color-text-muted)] mt-1.5">
+          {product.process} · {product.region}
+        </p>
+      </button>
+
+      {/* Footer row: Price + Favorite + Action */}
+      <div className="mt-3 pt-3 border-t border-[var(--color-border)] flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          {showMemberDiscount ? (
+            <>
+              <span className="block text-xs text-[var(--color-text-muted)] line-through tabular-nums leading-tight">
+                Rp {regularPrice.toLocaleString('id-ID')}
+              </span>
+              <span className="block text-base font-bold text-[var(--color-text-accent)] tabular-nums leading-tight">
+                Rp {displayPrice.toLocaleString('id-ID')}
+              </span>
+              <span className="inline-block text-xs font-semibold text-[var(--color-success)] mt-0.5">
+                Harga Member
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="block text-xs text-[var(--color-text-muted)] uppercase leading-tight">
+                Mulai {product.baseWeightLabel}
+              </span>
+              <span className="block text-base font-bold text-[var(--color-text-primary)] tabular-nums leading-tight mt-0.5">
+                Rp {displayPrice.toLocaleString('id-ID')}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(product.id)}
+            aria-label={
+              isFavorite
+                ? `Hapus ${product.name} dari favorit`
+                : `Simpan ${product.name} ke favorit`
+            }
+            aria-pressed={isFavorite}
+            className={`min-w-[44px] min-h-[44px] rounded-full ptw-btn-surface flex items-center justify-center ${
+              isPopped ? 'ptw-heart-pop' : ''
+            }`}
+          >
+            <Heart
+              className={`w-4 h-4 ${
+                isFavorite
+                  ? 'fill-[var(--color-danger)] text-[var(--color-danger)]'
+                  : 'text-[var(--color-text-secondary)]'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelect(product)}
+            disabled={!hasStock}
+            className="min-h-[44px] px-4 rounded-full ptw-btn-espresso text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+          >
+            {hasStock ? (
+              <>
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Pilih</span>
+              </>
+            ) : (
+              <span>Habis</span>
+            )}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+};

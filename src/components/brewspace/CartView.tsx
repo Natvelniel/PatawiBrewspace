@@ -2,11 +2,9 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Flame,
   Trash2,
   Minus,
   Plus,
-  Sliders,
   Tag,
   ArrowRight,
   ArrowLeft,
@@ -16,13 +14,21 @@ import {
   ShoppingBag,
   Package,
   Zap,
+  AlertCircle,
+  Check,
+  X,
+  Pencil,
 } from 'lucide-react';
 import {
   useBrewSpace,
   type BrewCustomerInfo,
   type BrewOrderView,
 } from '@/context/BrewSpaceProvider';
-import type { CourierService } from '@/lib/types/domain';
+import type {
+  CourierService,
+  ShippingMethod,
+  ShippingQuoteResult,
+} from '@/lib/types/domain';
 import { QRISPaymentModal } from './QRISPaymentModal';
 import { OrderConfirmationModal } from './OrderConfirmationModal';
 
@@ -52,6 +58,44 @@ function makeIdempotencyKey(): string {
     : `ptw-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function courierToShippingMethod(c: CourierService): ShippingMethod {
+  if (c === 'pickup') return 'self_pickup';
+  if (c === 'gosend') return 'in_house';
+  return 'expedition';
+}
+
+const COURIER_OPTIONS: {
+  id: CourierService;
+  label: string;
+  desc: string;
+  icon: React.FC<{ className?: string; 'aria-hidden'?: boolean }>;
+}[] = [
+  {
+    id: 'gosend',
+    label: 'Kurir In-House (Area Purwokerto)',
+    desc: 'Pengantaran cepat area Purwokerto & Sokaraja',
+    icon: Zap,
+  },
+  {
+    id: 'jne_reg',
+    label: 'JNE Regular / SiCepat',
+    desc: 'Estimasi 2–3 hari kerja ke seluruh Indonesia',
+    icon: Truck,
+  },
+  {
+    id: 'jne_yes',
+    label: 'JNE YES (Next Day)',
+    desc: 'Layanan ekspres tiba keesokan hari (kota besar)',
+    icon: Package,
+  },
+  {
+    id: 'pickup',
+    label: 'Pick Up di Outlet Purwokerto Utara',
+    desc: 'Gratis ongkir · Perum Puri Intan No 91 Pabuaran',
+    icon: Store,
+  },
+];
+
 export const CartView: React.FC = () => {
   const {
     cart,
@@ -70,22 +114,26 @@ export const CartView: React.FC = () => {
     isLoggedIn,
     placeOrder,
     setShowAuthModal,
+    checkoutDraft,
+    setCheckoutDraft,
+    resetCheckoutDraft,
   } = useBrewSpace();
 
-  const [checkoutStep, setCheckoutStep] = useState<1 | 2>(1);
-  const [deliveryType, setDeliveryType] = useState<'delivery' | 'pickup'>(
-    'delivery',
-  );
-  const [courierService, setCourierService] =
-    useState<CourierService>('gosend');
-  const [isGuestCheckout, setIsGuestCheckout] = useState(!isLoggedIn);
-  const [guestName, setGuestName] = useState('');
-  const [guestEmail, setGuestEmail] = useState('');
-  const [guestPhone, setGuestPhone] = useState('');
-  const [destCity, setDestCity] = useState('');
-  const [postalCode, setPostalCode] = useState('');
-  const [address, setAddress] = useState('');
+  const checkoutStep: 1 | 2 = checkoutDraft.step === 'checkout' ? 2 : 1;
+  const courierService = checkoutDraft.courierService;
+  const deliveryType: 'delivery' | 'pickup' =
+    courierService === 'pickup' ? 'pickup' : 'delivery';
+  const isGuestCheckout = !isLoggedIn ? true : checkoutDraft.isGuest;
+
   const [voucherInput, setVoucherInput] = useState('');
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<ShippingQuoteResult | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
+
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileError, setTurnstileError] = useState<string | null>(null);
   const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
@@ -104,14 +152,72 @@ export const CartView: React.FC = () => {
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [tempNote, setTempNote] = useState('');
 
-  const shippingFee =
-    deliveryType === 'pickup'
-      ? 0
-      : courierService === 'jne_yes'
-        ? 35000
-        : courierService === 'jne_reg'
-          ? 22000
-          : 15000;
+  // Ensure logged-in user defaults to non-guest seamlessly.
+  useEffect(() => {
+    if (isLoggedIn && checkoutDraft.isGuest && !checkoutDraft.customerName) {
+      setCheckoutDraft((prev) => ({ ...prev, isGuest: false }));
+    }
+  }, [isLoggedIn, checkoutDraft.isGuest, checkoutDraft.customerName, setCheckoutDraft]);
+
+  // Live server-side shipping quote via POST /api/shipping/quote
+  const quotePayloadKey = useMemo(
+    () =>
+      JSON.stringify({
+        items: cart.map((i) => ({ variantId: i.variantId, qty: i.quantity })),
+        shippingMethod: courierToShippingMethod(courierService),
+        shippingAreaCode: checkoutDraft.destCity.trim().toLowerCase(),
+        courierService,
+      }),
+    [cart, courierService, checkoutDraft.destCity],
+  );
+
+  useEffect(() => {
+    if (cart.length === 0) {
+      setQuote(null);
+      setQuoteError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setQuoteLoading(true);
+      setQuoteError(null);
+      try {
+        const res = await fetch('/api/shipping/quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: quotePayloadKey,
+          signal: controller.signal,
+        });
+        const data = (await res.json().catch(() => ({}))) as
+          | ShippingQuoteResult
+          | { error?: string };
+        if (!res.ok) {
+          setQuote(null);
+          setQuoteError(
+            'error' in data && data.error
+              ? data.error
+              : 'Ongkos kirim belum dapat dihitung.',
+          );
+          return;
+        }
+        setQuote(data as ShippingQuoteResult);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setQuoteError('Gagal memuat estimasi ongkir. Periksa koneksi Anda.');
+        }
+      } finally {
+        setQuoteLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [cart.length, quotePayloadKey]);
+
+  const shippingFee = deliveryType === 'pickup' ? 0 : (quote?.shippingCost ?? 0);
   const grandTotal = total + shippingFee;
 
   const cartFingerprint = useMemo(
@@ -124,10 +230,17 @@ export const CartView: React.FC = () => {
         })),
         deliveryType,
         courierService,
-        address: deliveryType === 'pickup' ? 'pickup' : address.trim(),
+        address:
+          deliveryType === 'pickup' ? 'pickup' : checkoutDraft.address.trim(),
         voucher: appliedVoucher?.code || '',
       }),
-    [cart, deliveryType, courierService, address, appliedVoucher?.code],
+    [
+      cart,
+      deliveryType,
+      courierService,
+      checkoutDraft.address,
+      appliedVoucher?.code,
+    ],
   );
 
   useEffect(() => {
@@ -148,8 +261,7 @@ export const CartView: React.FC = () => {
     const renderWidget = () => {
       if (cancelled) return;
       const win = window as TurnstileWindow;
-      if (!win.turnstile) return;
-      if (turnstileWidgetIdRef.current) return;
+      if (!win.turnstile || turnstileWidgetIdRef.current) return;
       widgetId = win.turnstile.render(container, {
         sitekey: TURNSTILE_SITE_KEY,
         callback: (token: string) => {
@@ -203,49 +315,64 @@ export const CartView: React.FC = () => {
   const resolvedCustomerInfo: BrewCustomerInfo =
     isGuestCheckout || !currentUser
       ? {
-          name: guestName.trim(),
-          email: guestEmail.trim(),
-          phone: guestPhone.trim(),
+          name: checkoutDraft.customerName.trim(),
+          email: checkoutDraft.email.trim(),
+          phone: checkoutDraft.phone.trim(),
           isGuest: true,
-          destinationCity: destCity,
-          postalCode,
+          destinationCity: checkoutDraft.destCity.trim(),
+          postalCode: checkoutDraft.postalCode.trim(),
         }
       : {
           name: currentUser.fullName || currentUser.email.split('@')[0],
           email: currentUser.email,
-          phone: currentUser.phoneWa || guestPhone.trim(),
+          phone: currentUser.phoneWa || checkoutDraft.phone.trim(),
           isGuest: false,
-          destinationCity: destCity,
-          postalCode,
+          destinationCity: checkoutDraft.destCity.trim(),
+          postalCode: checkoutDraft.postalCode.trim(),
         };
 
   const handleApplyVoucher = async (e: React.FormEvent) => {
     e.preventDefault();
+    setVoucherError(null);
     const res = await applyVoucher(voucherInput);
+    if (!res.success) {
+      setVoucherError(res.message);
+      return;
+    }
+    setVoucherInput('');
     showToast(res.message);
   };
 
   const handleProceedToQris = async () => {
+    const errors: Record<string, string> = {};
     if (!resolvedCustomerInfo.name || resolvedCustomerInfo.name.length < 2) {
-      showToast('Nama lengkap pemesan minimal 2 karakter.');
-      return;
+      errors.name = 'Nama lengkap pemesan minimal 2 karakter.';
     }
     if (!resolvedCustomerInfo.phone || resolvedCustomerInfo.phone.length < 9) {
-      showToast('Nomor WhatsApp aktif wajib diisi (contoh: 0812...).');
-      return;
+      errors.phone = 'Nomor WhatsApp aktif wajib diisi (contoh: 0812...).';
     }
-    if (deliveryType === 'delivery' && address.trim().length < 5) {
-      showToast('Alamat lengkap pengantaran wajib diisi minimal 5 karakter.');
-      return;
+    if (
+      resolvedCustomerInfo.email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resolvedCustomerInfo.email)
+    ) {
+      errors.email = 'Format email tidak valid.';
+    }
+    if (deliveryType === 'delivery' && checkoutDraft.address.trim().length < 5) {
+      errors.address = 'Alamat lengkap pengantaran minimal 5 karakter.';
     }
     if (TURNSTILE_SITE_KEY && !turnstileToken.trim()) {
-      setTurnstileError(
-        'Selesaikan verifikasi keamanan Turnstile terlebih dahulu.',
-      );
-      showToast('Selesaikan verifikasi keamanan Turnstile terlebih dahulu.');
+      errors.turnstile =
+        'Selesaikan verifikasi keamanan Turnstile terlebih dahulu.';
+      setTurnstileError(errors.turnstile);
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setTimeout(() => errorSummaryRef.current?.focus(), 0);
       return;
     }
 
+    setFieldErrors({});
     if (
       !idempotencyRef.current ||
       idempotencyRef.current.fingerprint !== cartFingerprint
@@ -260,7 +387,7 @@ export const CartView: React.FC = () => {
     try {
       const created = await placeOrder({
         type: deliveryType,
-        address: address.trim(),
+        address: checkoutDraft.address.trim(),
         customerInfo: resolvedCustomerInfo,
         courierService,
         ...(TURNSTILE_SITE_KEY
@@ -279,9 +406,10 @@ export const CartView: React.FC = () => {
           win.turnstile.reset(turnstileWidgetIdRef.current);
         }
       }
-      showToast(
-        err instanceof Error ? err.message : 'Gagal memproses pesanan.',
-      );
+      const message =
+        err instanceof Error ? err.message : 'Gagal memproses pesanan.';
+      setFieldErrors({ submit: message });
+      setTimeout(() => errorSummaryRef.current?.focus(), 0);
     } finally {
       setIsSubmittingOrder(false);
     }
@@ -295,32 +423,33 @@ export const CartView: React.FC = () => {
             order={confirmedOrder}
             onTrack={() => {
               setConfirmedOrder(null);
-              setCheckoutStep(1);
+              resetCheckoutDraft();
               setActiveTab('tracking');
             }}
             onHome={() => {
               setConfirmedOrder(null);
-              setCheckoutStep(1);
+              resetCheckoutDraft();
               setActiveTab('home');
             }}
           />
         )}
-        <div className="pb-12 pt-12 px-5 bg-[#FAF7F2] min-h-full flex flex-col items-center justify-center text-center font-sans">
-          <div className="w-20 h-20 rounded-full bg-[#EFE8E0] flex items-center justify-center text-[#865225] mb-4 shadow-inner border border-[#ECE4DA]">
-            <ShoppingBag className="w-10 h-10" />
+        <div className="px-4 sm:px-6 py-16 flex flex-col items-center justify-center text-center font-sans">
+          <div className="w-20 h-20 rounded-full bg-[var(--color-bg-oat)] flex items-center justify-center text-[var(--color-text-accent)] mb-5">
+            <ShoppingBag className="w-9 h-9" aria-hidden="true" />
           </div>
-          <h3 className="font-serif text-[22px] font-bold text-[#26160F]">
+          <h1 className="font-serif text-2xl font-bold text-[var(--color-text-primary)]">
             Keranjang Masih Kosong
-          </h3>
-          <p className="text-xs text-[#75645C] mt-1 max-w-[280px] leading-relaxed">
-            Belum ada biji kopi sangrai segar pilihan Anda di keranjang.
+          </h1>
+          <p className="text-sm text-[var(--color-text-secondary)] mt-2 max-w-sm leading-relaxed">
+            Belum ada biji kopi pilihan di keranjang Anda. Jelajahi katalog
+            Patawi untuk memilih berat dan profil gilingan.
           </p>
           <button
             type="button"
             onClick={() => setActiveTab('catalog')}
-            className="min-h-[44px] mt-6 bg-[#26160F] hover:bg-[#C86826] text-white px-6 py-2.5 rounded-full font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+            className="mt-6 min-h-[48px] px-7 rounded-full ptw-btn-espresso text-sm font-semibold"
           >
-            Eksplorasi Katalog Kopi
+            Lihat Katalog Kopi
           </button>
         </div>
       </>
@@ -328,627 +457,692 @@ export const CartView: React.FC = () => {
   }
 
   return (
-    <div className="pb-24 pt-4 px-4 sm:px-6 bg-[#FAF7F2] min-h-full space-y-4 font-sans">
-      {/* 1. Stepper Header */}
-      <div className="bg-white border border-[#ECE4DA] p-2 rounded-[16px] flex items-center justify-between text-xs font-bold shadow-2xs depth-card rim-light">
-        <div
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
-            checkoutStep === 1 ? 'bg-[#26160F] text-white shadow-xs' : 'text-[#75645C]'
-          }`}
-        >
-          <span
-            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
-              checkoutStep === 1
-                ? 'bg-[#C86826] text-white'
-                : 'bg-[#D9CEC5] text-[#26160F]'
-            }`}
-          >
-            1
-          </span>
-          Keranjang
-        </div>
-
-        <div
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
-            checkoutStep === 2 ? 'bg-[#26160F] text-white shadow-xs' : 'text-[#75645C]'
-          }`}
-        >
-          <span
-            className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
-              checkoutStep === 2
-                ? 'bg-[#C86826] text-white'
-                : 'bg-[#D9CEC5] text-[#26160F]'
-            }`}
-          >
-            2
-          </span>
-          Pengiriman
-        </div>
-
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[#75645C]">
-          <span className="w-4 h-4 rounded-full flex items-center justify-center text-[10px] bg-[#D9CEC5] text-[#26160F]">
-            3
-          </span>
-          Bayar
-        </div>
-      </div>
-
-      {/* Fresh Roast Batch Card */}
-      <div className="bg-white border border-[#ECE4DA] rounded-[24px] p-3 flex items-start gap-3 shadow-2xs depth-card rim-light">
-        <div className="p-2.5 bg-[#FAF7F2] rounded-[12px] text-[#865225] shrink-0 border border-[#ECE4DA]">
-          <Flame className="w-4 h-4 text-[#C86826]" />
-        </div>
+    <div className="px-4 sm:px-6 pt-5 pb-8 space-y-5 font-sans">
+      {/* Header + Step Indicator */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-bold text-[#865225] uppercase tracking-wider block">
-            FRESH ROAST BATCH • PATAWI ROASTERY
-          </span>
-          <p className="text-xs text-[#5C4D46] mt-0.5 leading-relaxed">
-            Biji kopi Anda disangrai segar di Patawi Coffee Roastery Purwokerto
-            Utara untuk menjaga puncak aroma profil seduhan.
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
+            {checkoutStep === 1 ? 'Keranjang Belanja' : 'Checkout & Pengiriman'}
+          </h1>
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5 tabular-nums">
+            Langkah {checkoutStep} dari 2 · {cart.reduce((s, i) => s + i.quantity, 0)}{' '}
+            kemasan
           </p>
         </div>
+        {checkoutStep === 2 && (
+          <button
+            type="button"
+            onClick={() =>
+              setCheckoutDraft((prev) => ({ ...prev, step: 'cart' }))
+            }
+            className="min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Kembali ke Keranjang</span>
+          </button>
+        )}
       </div>
 
-      {/* STEP 1 */}
-      {checkoutStep === 1 && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-          <div className="lg:col-span-2 space-y-3">
+      {checkoutStep === 1 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Cart Item List */}
+          <div className="lg:col-span-7 space-y-3">
             {cart.map((item) => (
-              <div
+              <article
                 key={item.id}
-                className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 shadow-2xs space-y-3 depth-card rim-light"
+                className="ptw-surface-card rounded-[20px] p-4 space-y-3"
               >
-                <div className="flex items-start gap-3">
-                  <div className="w-16 h-16 aspect-square rounded-[12px] overflow-hidden bg-[#F4EFE9] shrink-0 border border-[#ECE4DA]">
+                <div className="flex gap-3.5">
+                  <div className="w-20 h-20 aspect-square rounded-[12px] overflow-hidden bg-[var(--color-bg-soft)] shrink-0 ptw-img-frame">
                     <img
                       src={item.product.image}
-                      alt={item.product.name}
+                      alt={`Kemasan ${item.product.name}`}
+                      width={80}
+                      height={80}
+                      onError={(e) => {
+                        e.currentTarget.src = '/img/placeholder-bean.svg';
+                      }}
                       className="w-full h-full object-cover"
                     />
                   </div>
-
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-[#865225] uppercase tracking-wider">
-                        {item.product.region}
-                      </span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h2 className="font-serif text-base font-bold text-[var(--color-text-primary)] leading-snug">
+                          {item.product.name}
+                        </h2>
+                        <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
+                          {item.weight} · {item.grindLabel}
+                        </p>
+                      </div>
                       <button
                         type="button"
                         onClick={() => removeFromCart(item.id)}
-                        className="w-8 h-8 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg text-[#75645C] hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
-                        aria-label="Hapus Item"
+                        aria-label={`Hapus ${item.product.name} dari keranjang`}
+                        className="min-w-[44px] min-h-[44px] rounded-full hover:bg-[var(--color-danger-bg)] text-[var(--color-text-muted)] hover:text-[var(--color-danger)] flex items-center justify-center shrink-0 transition-colors"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
 
-                    <h4 className="font-serif text-[15px] font-bold text-[#26160F] line-clamp-2 mt-0.5 leading-snug">
-                      {item.product.name}
-                    </h4>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex items-center bg-[var(--color-bg-oat)] rounded-full p-0.5 border border-[var(--color-border)]">
+                        <button
+                          type="button"
+                          onClick={() => updateCartItemQty(item.id, -1)}
+                          aria-label={`Kurangi jumlah ${item.product.name}`}
+                          className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--color-text-primary)] hover:bg-white transition-colors"
+                        >
+                          <Minus className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <span className="min-w-[28px] text-center text-sm font-bold text-[var(--color-text-primary)] tabular-nums">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateCartItemQty(item.id, 1)}
+                          aria-label={`Tambah jumlah ${item.product.name}`}
+                          className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--color-text-primary)] hover:bg-white transition-colors"
+                        >
+                          <Plus className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
 
-                    <div className="flex flex-wrap items-center gap-1 mt-1.5">
-                      <span className="text-[10px] font-semibold bg-[#F4EFE9] text-[#865225] px-2 py-0.5 rounded-md">
-                        {item.weight}
-                      </span>
-                      <span className="text-[10px] font-semibold bg-[#F4EFE9] text-[#5C4D46] px-2 py-0.5 rounded-md">
-                        {item.product.roastLevel}
-                      </span>
-                      <span className="text-[10px] font-semibold bg-[#F4EFE9] text-[#5C4D46] px-2 py-0.5 rounded-md">
-                        {item.grindLabel}
+                      <span className="text-base font-bold text-[var(--color-text-primary)] tabular-nums">
+                        Rp {(item.price * item.quantity).toLocaleString('id-ID')}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-[#F4EFE9]">
-                  <span className="font-serif text-[16px] font-bold text-[#26160F]">
-                    Rp {(item.price * item.quantity).toLocaleString('id-ID')}
-                  </span>
-
-                  <div className="flex items-center bg-[#EFE8E0] rounded-xl px-1.5 py-1 border border-[#ECE4DA]">
-                    <button
-                      type="button"
-                      onClick={() => updateCartItemQty(item.id, -1)}
-                      className="w-8 h-8 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg hover:bg-white text-[#26160F] transition-colors cursor-pointer"
-                      aria-label="Kurangi Jumlah Item"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="w-7 text-center text-xs font-bold text-[#26160F] font-mono">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => updateCartItemQty(item.id, 1)}
-                      className="w-8 h-8 min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg hover:bg-white text-[#26160F] transition-colors cursor-pointer"
-                      aria-label="Tambah Jumlah Item"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-[#FAF7F2] p-2.5 rounded-[12px] flex items-center justify-between text-xs border border-[#ECE4DA]">
+                {/* Note inline editor */}
+                <div className="pt-2.5 border-t border-[var(--color-border)]">
                   {editingNoteId === item.id ? (
-                    <div className="flex-1 flex items-center gap-2">
+                    <div className="flex items-center gap-2">
+                      <label htmlFor={`note-${item.id}`} className="sr-only">
+                        Catatan untuk {item.product.name}
+                      </label>
                       <input
+                        id={`note-${item.id}`}
                         type="text"
                         value={tempNote}
                         onChange={(e) => setTempNote(e.target.value)}
-                        className="flex-1 min-h-[36px] bg-white px-2.5 py-1 rounded-[12px] border border-[#D9CEC5] text-xs text-[#26160F] font-sans"
-                        autoFocus
+                        placeholder="Catatan khusus item ini..."
+                        className="flex-1 min-h-[44px] bg-white border border-[var(--color-border)] rounded-[10px] px-3 text-xs text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
                       />
                       <button
                         type="button"
                         onClick={() => {
-                          updateCartItemNotes(item.id, tempNote);
+                          updateCartItemNotes(item.id, tempNote.trim());
                           setEditingNoteId(null);
                         }}
-                        className="min-h-[36px] bg-[#26160F] text-white px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer hover:bg-[#382015]"
+                        aria-label="Simpan catatan"
+                        className="min-w-[44px] min-h-[44px] rounded-full bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)] flex items-center justify-center"
                       >
-                        Simpan
+                        <Check className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingNoteId(null)}
+                        aria-label="Batal ubah catatan"
+                        className="min-w-[44px] min-h-[44px] rounded-full ptw-btn-surface flex items-center justify-center"
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   ) : (
-                    <>
-                      <div className="flex items-start gap-1.5 text-[#5C4D46] mr-2 flex-1 min-w-0">
-                        <Sliders className="w-3.5 h-3.5 text-[#865225] shrink-0 mt-0.5" />
-                        <span className="text-[11px] leading-snug">
-                          {item.notes || 'Belum ada catatan seduhan'}
-                        </span>
-                      </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-[var(--color-text-secondary)] truncate">
+                        {item.notes || 'Tanpa catatan tambahan'}
+                      </p>
                       <button
                         type="button"
                         onClick={() => {
                           setEditingNoteId(item.id);
                           setTempNote(item.notes || '');
                         }}
-                        className="min-h-[32px] text-[11px] font-bold text-[#865225] hover:underline shrink-0 cursor-pointer flex items-center"
+                        className="min-h-[36px] px-2.5 text-xs font-semibold text-[var(--color-text-accent)] hover:underline inline-flex items-center gap-1 shrink-0"
                       >
-                        Ubah
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Ubah Catatan</span>
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
-              </div>
+              </article>
             ))}
           </div>
 
-          <div className="space-y-3">
-            {/* Coupon Code */}
-            <form
-              onSubmit={handleApplyVoucher}
-              className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 shadow-2xs depth-card rim-light flex items-center justify-between gap-2 min-h-[50px]"
-            >
-              <div className="flex items-center gap-2.5 flex-1">
-                <div className="p-2 bg-[#FAF7F2] rounded-[12px] text-[#865225] border border-[#ECE4DA] shrink-0">
-                  <Tag className="w-4 h-4 text-[#C86826]" />
-                </div>
+          {/* Step 1 Summary Card */}
+          <aside className="lg:col-span-5 ptw-surface-card rounded-[24px] p-5 space-y-4">
+            <h2 className="font-serif text-lg font-bold text-[var(--color-text-primary)]">
+              Ringkasan Belanja
+            </h2>
+
+            {/* Voucher Form */}
+            <form onSubmit={handleApplyVoucher} className="space-y-2">
+              <label
+                htmlFor="cart-voucher-input"
+                className="text-xs font-semibold text-[var(--color-text-primary)] flex items-center gap-1.5"
+              >
+                <Tag className="w-3.5 h-3.5 text-[var(--color-text-accent)]" aria-hidden="true" />
+                <span>Kode Voucher</span>
+              </label>
+              <div className="flex items-center gap-2">
                 <input
+                  id="cart-voucher-input"
                   type="text"
                   value={voucherInput}
-                  onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
-                  placeholder="Masukkan kode promo"
-                  className="w-full bg-transparent text-xs font-bold text-[#26160F] uppercase tracking-wider focus:outline-hidden font-sans"
+                  onChange={(e) => {
+                    setVoucherInput(e.target.value.toUpperCase());
+                    setVoucherError(null);
+                  }}
+                  placeholder="Masukkan kode voucher"
+                  className="flex-1 min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-xs font-semibold uppercase text-[var(--color-text-primary)] placeholder:normal-case placeholder:font-normal placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                 />
-              </div>
-              {appliedVoucher && appliedVoucher.code === voucherInput ? (
-                <button
-                  type="button"
-                  onClick={removeVoucher}
-                  className="min-h-[40px] bg-[#EFE8E0] text-[#865225] text-xs font-bold px-3.5 py-1.5 rounded-full hover:bg-[#E5DCD2] transition-colors cursor-pointer flex items-center justify-center shrink-0"
-                >
-                  TERPASANG ✓
-                </button>
-              ) : (
                 <button
                   type="submit"
-                  className="min-h-[40px] bg-[#26160F] hover:bg-[#C86826] text-white text-xs font-bold px-4 py-2 rounded-full transition-all cursor-pointer active:scale-95 flex items-center justify-center shrink-0 shadow-xs"
+                  className="min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold shrink-0"
                 >
-                  Gunakan
+                  Pakai
                 </button>
+              </div>
+              {voucherError && (
+                <p role="alert" className="text-xs text-[var(--color-danger)] font-medium">
+                  {voucherError}
+                </p>
+              )}
+              {appliedVoucher && (
+                <div className="flex items-center justify-between gap-2 bg-[var(--color-success-bg)] text-[var(--color-success)] px-3 py-2 rounded-[10px] text-xs font-semibold">
+                  <span>Voucher {appliedVoucher.code} aktif</span>
+                  <button
+                    type="button"
+                    onClick={removeVoucher}
+                    className="underline underline-offset-2 min-h-[32px] px-1"
+                  >
+                    Hapus
+                  </button>
+                </div>
               )}
             </form>
 
-            {/* Summary */}
-            <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 sm:p-4 shadow-2xs depth-card rim-light space-y-3">
-              <h4 className="font-serif text-[18px] font-bold text-[#26160F] pb-2 border-b border-[#F4EFE9]">
-                Ringkasan Pesanan
-              </h4>
-
-              <div className="flex justify-between text-xs text-[#5C4D46]">
-                <span>Subtotal Produk ({cart.length} item)</span>
-                <span className="font-semibold text-[#26160F]">
+            <dl className="space-y-2 pt-3 border-t border-[var(--color-border)] text-sm">
+              <div className="flex items-center justify-between">
+                <dt className="text-[var(--color-text-secondary)]">Subtotal</dt>
+                <dd className="font-semibold text-[var(--color-text-primary)] tabular-nums">
                   Rp {subtotal.toLocaleString('id-ID')}
-                </span>
+                </dd>
+              </div>
+              {discount > 0 && (
+                <div className="flex items-center justify-between text-[var(--color-success)]">
+                  <dt>Diskon Voucher</dt>
+                  <dd className="font-semibold tabular-nums">
+                    - Rp {discount.toLocaleString('id-ID')}
+                  </dd>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <dt className="text-[var(--color-text-secondary)]">
+                  Estimasi Ongkir
+                </dt>
+                <dd className="text-xs font-semibold text-[var(--color-text-muted)] tabular-nums">
+                  {quoteLoading
+                    ? 'Menghitung...'
+                    : deliveryType === 'pickup'
+                      ? 'Gratis (Pick Up)'
+                      : quote
+                        ? `Rp ${quote.shippingCost.toLocaleString('id-ID')}`
+                        : 'Dihitung di Checkout'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between pt-3 border-t border-[var(--color-border)] text-base">
+                <dt className="font-bold text-[var(--color-text-primary)]">
+                  Total Sementara
+                </dt>
+                <dd className="font-bold text-[var(--color-text-primary)] tabular-nums">
+                  Rp {grandTotal.toLocaleString('id-ID')}
+                </dd>
+              </div>
+            </dl>
+
+            <button
+              type="button"
+              onClick={() =>
+                setCheckoutDraft((prev) => ({ ...prev, step: 'checkout' }))
+              }
+              className="w-full min-h-[48px] rounded-full ptw-btn-espresso text-sm font-semibold inline-flex items-center justify-center gap-2"
+            >
+              <span>Lanjut ke Checkout</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </aside>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Step 2 Form Column */}
+          <div className="lg:col-span-7 space-y-5">
+            {Object.keys(fieldErrors).length > 0 && (
+              <div
+                ref={errorSummaryRef}
+                role="alert"
+                tabIndex={-1}
+                className="rounded-[16px] bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/40 p-4 space-y-1.5 text-sm text-[var(--color-danger)] focus:outline-2 focus:outline-[var(--color-danger)]"
+              >
+                <p className="font-bold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  Mohon lengkapi data berikut sebelum melanjutkan:
+                </p>
+                <ul className="list-disc pl-6 text-xs space-y-0.5">
+                  {Object.values(fieldErrors).map((msg, idx) => (
+                    <li key={idx}>{msg}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Identity Section */}
+            <section className="ptw-surface-card rounded-[24px] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-serif text-lg font-bold text-[var(--color-text-primary)]">
+                  Data Pemesan
+                </h2>
+                {!isLoggedIn && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAuthModal(true)}
+                    className="min-h-[36px] text-xs font-semibold text-[var(--color-text-accent)] hover:underline underline-offset-4"
+                  >
+                    Punya akun? Masuk dulu
+                  </button>
+                )}
               </div>
 
-              {discount > 0 && (
-                <div className="flex justify-between text-xs text-[#C86826] font-semibold">
-                  <span>Diskon {appliedVoucher?.code}</span>
-                  <span>- Rp {discount.toLocaleString('id-ID')}</span>
+              {isLoggedIn && currentUser && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={!isGuestCheckout}
+                    onClick={() =>
+                      setCheckoutDraft((prev) => ({ ...prev, isGuest: false }))
+                    }
+                    className={`min-h-[44px] flex-1 rounded-full text-xs font-semibold transition-colors ${
+                      !isGuestCheckout
+                        ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)]'
+                        : 'ptw-btn-surface'
+                    }`}
+                  >
+                    Akun ({currentUser.fullName || currentUser.email.split('@')[0]})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={isGuestCheckout}
+                    onClick={() =>
+                      setCheckoutDraft((prev) => ({ ...prev, isGuest: true }))
+                    }
+                    className={`min-h-[44px] flex-1 rounded-full text-xs font-semibold transition-colors ${
+                      isGuestCheckout
+                        ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)]'
+                        : 'ptw-btn-surface'
+                    }`}
+                  >
+                    Penerima Berbeda
+                  </button>
                 </div>
               )}
 
-              <div className="pt-2 border-t border-[#F4EFE9] flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-[10px] font-bold text-[#75645C] tracking-wider uppercase block">
-                    PERKIRAAN BIAYA
-                  </span>
-                  <span className="font-serif text-[20px] font-bold text-[#26160F]">
-                    Rp {total.toLocaleString('id-ID')}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setCheckoutStep(2)}
-                  className="min-h-[44px] flex items-center gap-2 bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-3 rounded-full font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
-                >
-                  Lanjut Pengiriman <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* STEP 2 */}
-      {checkoutStep === 2 && (
-        <div className="space-y-4 animate-in fade-in">
-          <button
-            type="button"
-            onClick={() => setCheckoutStep(1)}
-            className="min-h-[44px] flex items-center gap-1.5 text-xs font-bold text-[#865225] hover:underline cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Keranjang
-          </button>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-            <div className="lg:col-span-2 space-y-4">
-              {/* Identity Mode */}
-              <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 sm:p-4 shadow-2xs depth-card rim-light space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-serif text-[17px] font-bold text-[#26160F]">
-                    Identitas Pemesan
-                  </span>
-                  <span className="text-[10px] text-[#75645C] bg-[#FAF7F2] px-2.5 py-1 rounded-full border border-[#ECE4DA] font-semibold">
-                    {isGuestCheckout ? 'Tamu Tanpa Akun' : 'Member Terdaftar'}
-                  </span>
-                </div>
-
-                <div className="bg-[#FAF7F2] p-2 rounded-[16px] border border-[#ECE4DA] grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isLoggedIn) {
-                        setShowAuthModal(true);
-                        return;
-                      }
-                      setIsGuestCheckout(false);
-                    }}
-                    className={`min-h-[44px] py-2.5 px-2 rounded-[8px] text-xs text-center transition-all cursor-pointer flex items-center justify-center ${
-                      !isGuestCheckout && isLoggedIn
-                        ? 'bg-[#26160F] text-white shadow-xs font-bold'
-                        : 'text-[#5C4D46] hover:bg-white/60 font-medium'
-                    }`}
-                  >
-                    {isLoggedIn ? 'Gunakan Akun Member' : 'Masuk ke Akun'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsGuestCheckout(true)}
-                    className={`min-h-[44px] py-2.5 px-2 rounded-[8px] text-xs text-center transition-all cursor-pointer flex items-center justify-center ${
-                      isGuestCheckout || !isLoggedIn
-                        ? 'bg-[#26160F] text-white shadow-xs font-bold'
-                        : 'text-[#5C4D46] hover:bg-white/60 font-medium'
-                    }`}
-                  >
-                    Checkout sebagai Tamu
-                  </button>
-                </div>
-
-                {!isGuestCheckout && currentUser ? (
-                  <div className="space-y-2.5">
-                    <div className="flex items-center gap-3 p-3 bg-[#FAF7F2] rounded-[12px] border border-[#ECE4DA]">
-                      <img
-                        src={currentUser.avatarUrl || '/assets/9e21e.png'}
-                        alt={currentUser.fullName || currentUser.email}
-                        className="w-10 h-10 rounded-full object-cover border border-[#C86826] shrink-0"
-                      />
-                      <div className="min-w-0 flex-1 text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <strong className="text-[#26160F] truncate">
-                            {currentUser.fullName || currentUser.email}
-                          </strong>
-                          <span className="text-[9.5px] font-bold text-[#865225] bg-[#FDF3EB] px-1.5 py-0.2 rounded">
-                            {currentUser.memberStatus === 'active'
-                              ? 'Member Aktif'
-                              : 'Pelanggan'}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-[#75645C] font-mono block truncate">
-                          {currentUser.email}
-                        </span>
-                      </div>
-                    </div>
-                    {!currentUser.phoneWa && (
-                      <div>
-                        <label className="text-[11px] font-bold text-[#75645C] block mb-1">
-                          Nomor WhatsApp Penerima *
-                        </label>
-                        <input
-                          type="tel"
-                          value={guestPhone}
-                          onChange={(e) => setGuestPhone(e.target.value)}
-                          placeholder="0812xxxxxxxx"
-                          className="w-full min-h-[44px] bg-[#FAF7F2] border border-[#ECE4DA] rounded-xl px-3.5 py-2.5 text-xs text-[#26160F] focus:outline-hidden focus:border-[#C86826]"
-                        />
-                      </div>
+              {(isGuestCheckout || !currentUser) && (
+                <div className="space-y-3.5">
+                  <div>
+                    <label
+                      htmlFor="checkout-name"
+                      className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
+                    >
+                      Nama Lengkap Penerima *
+                    </label>
+                    <input
+                      id="checkout-name"
+                      type="text"
+                      value={checkoutDraft.customerName}
+                      onChange={(e) => {
+                        setCheckoutDraft((prev) => ({
+                          ...prev,
+                          customerName: e.target.value,
+                        }));
+                        setFieldErrors((prev) => ({ ...prev, name: '' }));
+                      }}
+                      placeholder="Nama sesuai penerima"
+                      className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
+                    />
+                    {fieldErrors.name && (
+                      <p className="text-xs text-[var(--color-danger)] mt-1">
+                        {fieldErrors.name}
+                      </p>
                     )}
                   </div>
-                ) : (
-                  <div className="space-y-2.5 pt-1 text-xs">
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="text-[11px] font-bold text-[#75645C] block mb-1">
-                        Nama Lengkap Pemesan *
+                      <label
+                        htmlFor="checkout-phone"
+                        className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
+                      >
+                        Nomor WhatsApp Aktif *
                       </label>
                       <input
-                        type="text"
-                        value={guestName}
-                        onChange={(e) => setGuestName(e.target.value)}
-                        placeholder="Nama penerima paket"
-                        className="w-full min-h-[44px] bg-[#FAF7F2] border border-[#ECE4DA] rounded-xl px-3.5 py-2.5 text-xs text-[#26160F] focus:outline-hidden focus:border-[#C86826]"
+                        id="checkout-phone"
+                        type="tel"
+                        value={checkoutDraft.phone}
+                        onChange={(e) => {
+                          setCheckoutDraft((prev) => ({
+                            ...prev,
+                            phone: e.target.value,
+                          }));
+                          setFieldErrors((prev) => ({ ...prev, phone: '' }));
+                        }}
+                        placeholder="Contoh: 081234567890"
+                        className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                       />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[11px] font-bold text-[#75645C] block mb-1">
-                          Email (Untuk Kirim Invoice)
-                        </label>
-                        <input
-                          type="email"
-                          value={guestEmail}
-                          onChange={(e) => setGuestEmail(e.target.value)}
-                          placeholder="contoh@gmail.com"
-                          className="w-full min-h-[44px] bg-[#FAF7F2] border border-[#ECE4DA] rounded-xl px-3.5 py-2.5 text-xs text-[#26160F] focus:outline-hidden focus:border-[#C86826]"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-[#75645C] block mb-1">
-                          Nomor WhatsApp *
-                        </label>
-                        <input
-                          type="tel"
-                          value={guestPhone}
-                          onChange={(e) => setGuestPhone(e.target.value)}
-                          placeholder="0812xxxxxxxx"
-                          className="w-full min-h-[44px] bg-[#FAF7F2] border border-[#ECE4DA] rounded-xl px-3.5 py-2.5 text-xs text-[#26160F] focus:outline-hidden focus:border-[#C86826]"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Delivery & Courier Options */}
-              <div className="space-y-2.5">
-                <h4 className="font-serif text-[17px] font-bold text-[#26160F]">
-                  Pilih Metode Pengiriman &amp; Ekspedisi
-                </h4>
-
-                {[
-                  {
-                    id: 'gosend' as CourierService,
-                    type: 'delivery' as const,
-                    title: 'GoSend Instant Delivery (Purwokerto)',
-                    desc: 'Estimasi 25 - 40 Menit (Kurir DO Patawi)',
-                    priceLabel: 'Rp 15.000',
-                    icon: Truck,
-                  },
-                  {
-                    id: 'jne_reg' as CourierService,
-                    type: 'delivery' as const,
-                    title: 'JNE Regular / SiCepat Standard',
-                    desc: 'Estimasi 2 - 3 Hari (Seluruh Indonesia)',
-                    priceLabel: 'Rp 22.000',
-                    icon: Package,
-                  },
-                  {
-                    id: 'jne_yes' as CourierService,
-                    type: 'delivery' as const,
-                    title: 'JNE YES (Next Day Delivery)',
-                    desc: 'Garansi 1 Hari Tiba (Kilat Roastery)',
-                    priceLabel: 'Rp 35.000',
-                    icon: Zap,
-                  },
-                  {
-                    id: 'pickup' as CourierService,
-                    type: 'pickup' as const,
-                    title: 'Pick Up Sendiri di Roastery Purwokerto Utara',
-                    desc: 'Dapatkan 4-Digit PIN untuk Barista',
-                    priceLabel: 'GRATIS',
-                    icon: Store,
-                  },
-                ].map((opt) => {
-                  const Icon = opt.icon;
-                  const selected =
-                    opt.type === 'pickup'
-                      ? deliveryType === 'pickup'
-                      : deliveryType === 'delivery' && courierService === opt.id;
-                  return (
-                    <div
-                      key={opt.id}
-                      onClick={() => {
-                        setDeliveryType(opt.type);
-                        setCourierService(opt.id);
-                      }}
-                      className={`p-3 rounded-[16px] border transition-all cursor-pointer depth-card ${
-                        selected
-                          ? 'bg-white border-[#26160F] shadow-sm ring-1 ring-[#26160F] rim-light'
-                          : 'bg-[#FAF7F2] border-[#ECE4DA] hover:bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`p-2 rounded-[8px] ${
-                              selected
-                                ? 'bg-[#26160F] text-[#FDB882]'
-                                : 'bg-[#EFE8E0] text-[#75645C]'
-                            }`}
-                          >
-                            <Icon className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <h5 className="text-xs font-bold text-[#26160F]">
-                              {opt.title}
-                            </h5>
-                            <span className="text-[10.5px] text-[#75645C]">
-                              {opt.desc}
-                            </span>
-                          </div>
-                        </div>
-                        {opt.priceLabel === 'GRATIS' ? (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                            GRATIS
-                          </span>
-                        ) : (
-                          <span className="text-xs font-bold text-[#26160F] font-mono">
-                            {opt.priceLabel}
-                          </span>
-                        )}
-                      </div>
-
-                      {opt.type === 'pickup' && deliveryType === 'pickup' && (
-                        <div className="mt-3 pt-3 border-t border-[#F4EFE9] text-xs text-[#5C4D46]">
-                          <strong>Lokasi Pengambilan:</strong>
-                          <p className="mt-0.5 text-[#75645C]">
-                            Patawi Coffee Roastery, Perum Puri Intan No 91
-                            Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa
-                            Tengah 53171 (WA +62 813 2755 9999)
-                          </p>
-                        </div>
+                      {fieldErrors.phone && (
+                        <p className="text-xs text-[var(--color-danger)] mt-1">
+                          {fieldErrors.phone}
+                        </p>
                       )}
                     </div>
-                  );
-                })}
 
-                {deliveryType === 'delivery' && (
-                  <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 shadow-2xs depth-card rim-light space-y-2.5">
-                    <label className="text-[11px] font-bold text-[#75645C] block">
-                      Alamat Lengkap Pengantaran *
-                    </label>
-                    <div className="flex items-center gap-2 bg-[#FAF7F2] p-2.5 rounded-[12px] border border-[#ECE4DA]">
-                      <MapPin className="w-4 h-4 text-[#C86826] shrink-0" />
+                    <div>
+                      <label
+                        htmlFor="checkout-email"
+                        className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
+                      >
+                        Email (Opsional untuk Invoice)
+                      </label>
                       <input
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Nama jalan, nomor rumah, RT/RW, instruksi satpam"
-                        className="w-full min-h-[36px] bg-transparent text-xs text-[#26160F] focus:outline-hidden font-sans"
+                        id="checkout-email"
+                        type="email"
+                        value={checkoutDraft.email}
+                        onChange={(e) => {
+                          setCheckoutDraft((prev) => ({
+                            ...prev,
+                            email: e.target.value,
+                          }));
+                          setFieldErrors((prev) => ({ ...prev, email: '' }));
+                        }}
+                        placeholder="nama@domain.com"
+                        className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                       />
+                      {fieldErrors.email && (
+                        <p className="text-xs text-[var(--color-danger)] mt-1">
+                          {fieldErrors.email}
+                        </p>
+                      )}
                     </div>
-
-                    {courierService.startsWith('jne') && (
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <div>
-                          <label className="text-[10px] font-bold text-[#75645C] block mb-1">
-                            Kota / Kabupaten
-                          </label>
-                          <input
-                            type="text"
-                            value={destCity}
-                            onChange={(e) => setDestCity(e.target.value)}
-                            placeholder="Contoh: Bandung"
-                            className="w-full min-h-[44px] bg-[#FAF7F2] border border-[#ECE4DA] rounded-xl px-3 py-2 text-xs text-[#26160F]"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-bold text-[#75645C] block mb-1">
-                            Kode Pos
-                          </label>
-                          <input
-                            type="text"
-                            value={postalCode}
-                            onChange={(e) => setPostalCode(e.target.value)}
-                            placeholder="Contoh: 40115"
-                            className="w-full min-h-[44px] bg-[#FAF7F2] border border-[#ECE4DA] rounded-xl px-3 py-2 text-xs text-[#26160F]"
-                          />
-                        </div>
-                      </div>
-                    )}
                   </div>
-                )}
-              </div>
-            </div>
-
-            {/* Final Payment Summary */}
-            <div className="bg-white rounded-[24px] border border-[#ECE4DA] p-3 sm:p-4 shadow-2xs depth-card rim-light space-y-3">
-              <h4 className="font-serif text-[17px] font-bold text-[#26160F] pb-2 border-b border-[#F4EFE9]">
-                Rincian Pembayaran
-              </h4>
-
-              <div className="flex justify-between text-xs text-[#5C4D46]">
-                <span>Subtotal Produk</span>
-                <span className="font-semibold text-[#26160F]">
-                  Rp {subtotal.toLocaleString('id-ID')}
-                </span>
-              </div>
-
-              {discount > 0 && (
-                <div className="flex justify-between text-xs text-[#C86826] font-semibold">
-                  <span>Diskon Kupon</span>
-                  <span>- Rp {discount.toLocaleString('id-ID')}</span>
                 </div>
               )}
 
-              <div className="flex justify-between text-xs text-[#5C4D46]">
-                <span>Ongkos Kirim</span>
-                <span className="font-semibold text-[#26160F]">
-                  {shippingFee > 0
-                    ? `Rp ${shippingFee.toLocaleString('id-ID')}`
-                    : 'Gratis'}
-                </span>
-              </div>
-
-              {TURNSTILE_SITE_KEY && (
-                <div className="pt-2 border-t border-[#F4EFE9] space-y-1.5">
-                  <div
-                    ref={turnstileContainerRef}
-                    data-testid="brewspace-turnstile-container"
+              {!isGuestCheckout && currentUser && !currentUser.phoneWa && (
+                <div>
+                  <label
+                    htmlFor="checkout-member-phone"
+                    className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
+                  >
+                    Nomor WhatsApp Aktif *
+                  </label>
+                  <input
+                    id="checkout-member-phone"
+                    type="tel"
+                    value={checkoutDraft.phone}
+                    onChange={(e) =>
+                      setCheckoutDraft((prev) => ({
+                        ...prev,
+                        phone: e.target.value,
+                      }))
+                    }
+                    placeholder="Contoh: 081234567890"
+                    className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                   />
-                  {turnstileError && (
-                    <p className="text-[11px] font-semibold text-red-600">
-                      {turnstileError}
+                </div>
+              )}
+            </section>
+
+            {/* Courier / Fulfillment Radio Fieldset */}
+            <fieldset className="ptw-surface-card rounded-[24px] p-5 space-y-3">
+              <legend className="font-serif text-lg font-bold text-[var(--color-text-primary)] px-0">
+                Metode Pengiriman
+              </legend>
+              <div className="space-y-2.5">
+                {COURIER_OPTIONS.map((opt) => {
+                  const Icon = opt.icon;
+                  const checked = courierService === opt.id;
+                  return (
+                    <label
+                      key={opt.id}
+                      className={`flex items-start gap-3 p-3.5 rounded-[14px] border cursor-pointer transition-colors ${
+                        checked
+                          ? 'bg-[#FDF6F0] border-2 border-[var(--color-accent)]'
+                          : 'bg-white border-[var(--color-border)] hover:border-[#C7B7A6]'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="courierService"
+                        value={opt.id}
+                        checked={checked}
+                        onChange={() =>
+                          setCheckoutDraft((prev) => ({
+                            ...prev,
+                            courierService: opt.id,
+                          }))
+                        }
+                        className="mt-1 w-4 h-4 accent-[var(--color-accent)] shrink-0"
+                      />
+                      <div className="w-9 h-9 rounded-[8px] bg-[var(--color-bg-oat)] text-[var(--color-text-accent)] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" aria-hidden={true} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                          {opt.label}
+                        </span>
+                        <span className="block text-xs text-[var(--color-text-secondary)] mt-0.5">
+                          {opt.desc}
+                        </span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            {/* Address Section */}
+            {deliveryType === 'delivery' && (
+              <section className="ptw-surface-card rounded-[24px] p-5 space-y-3.5">
+                <h2 className="font-serif text-lg font-bold text-[var(--color-text-primary)] flex items-center gap-2">
+                  <MapPin
+                    className="w-4 h-4 text-[var(--color-text-accent)]"
+                    aria-hidden="true"
+                  />
+                  <span>Alamat Pengantaran</span>
+                </h2>
+                <div>
+                  <label
+                    htmlFor="checkout-address"
+                    className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
+                  >
+                    Alamat Lengkap *
+                  </label>
+                  <textarea
+                    id="checkout-address"
+                    rows={3}
+                    value={checkoutDraft.address}
+                    onChange={(e) => {
+                      setCheckoutDraft((prev) => ({
+                        ...prev,
+                        address: e.target.value,
+                      }));
+                      setFieldErrors((prev) => ({ ...prev, address: '' }));
+                    }}
+                    placeholder="Jalan, nomor rumah/kedai, RT/RW, patokan..."
+                    className="w-full bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
+                  />
+                  {fieldErrors.address && (
+                    <p className="text-xs text-[var(--color-danger)] mt-1">
+                      {fieldErrors.address}
                     </p>
                   )}
                 </div>
-              )}
 
-              <div className="pt-2 border-t border-[#F4EFE9] flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-[10px] font-bold text-[#75645C] tracking-wider uppercase block">
-                    TOTAL PEMBAYARAN
-                  </span>
-                  <span className="font-serif text-[20px] font-bold text-[#26160F]">
-                    Rp {grandTotal.toLocaleString('id-ID')}
-                  </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label
+                      htmlFor="checkout-city"
+                      className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
+                    >
+                      Kota / Kecamatan
+                    </label>
+                    <input
+                      id="checkout-city"
+                      type="text"
+                      value={checkoutDraft.destCity}
+                      onChange={(e) =>
+                        setCheckoutDraft((prev) => ({
+                          ...prev,
+                          destCity: e.target.value,
+                        }))
+                      }
+                      placeholder="Contoh: Purwokerto Utara / Jateng"
+                      className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="checkout-postal"
+                      className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
+                    >
+                      Kode Pos (Opsional)
+                    </label>
+                    <input
+                      id="checkout-postal"
+                      type="text"
+                      value={checkoutDraft.postalCode}
+                      onChange={(e) =>
+                        setCheckoutDraft((prev) => ({
+                          ...prev,
+                          postalCode: e.target.value,
+                        }))
+                      }
+                      placeholder="Contoh: 53171"
+                      className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
+                    />
+                  </div>
                 </div>
-
-                <button
-                  type="button"
-                  disabled={isSubmittingOrder}
-                  onClick={handleProceedToQris}
-                  className="min-h-[44px] flex items-center gap-2 bg-[#26160F] hover:bg-[#C86826] text-white px-5 py-3 rounded-full font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95 disabled:opacity-60"
-                >
-                  {isSubmittingOrder ? 'Membuat QRIS...' : 'Bayar dengan QRIS'}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+              </section>
+            )}
           </div>
+
+          {/* Step 2 Sticky Summary with Step 1 items visible */}
+          <aside className="lg:col-span-5 ptw-surface-card rounded-[24px] p-5 space-y-4">
+            <h2 className="font-serif text-lg font-bold text-[var(--color-text-primary)]">
+              Ringkasan Pesanan ({cart.reduce((s, i) => s + i.quantity, 0)} item)
+            </h2>
+
+            <ul className="divide-y divide-[var(--color-border)] max-h-56 overflow-y-auto pr-1">
+              {cart.map((item) => (
+                <li
+                  key={item.id}
+                  className="py-2.5 flex items-start justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[var(--color-text-primary)] truncate">
+                      {item.quantity}× {item.product.name}
+                    </p>
+                    <p className="text-[var(--color-text-muted)]">
+                      {item.weight} · {item.grindLabel}
+                    </p>
+                  </div>
+                  <span className="font-semibold text-[var(--color-text-primary)] tabular-nums shrink-0">
+                    Rp {(item.price * item.quantity).toLocaleString('id-ID')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <dl className="space-y-2 pt-3 border-t border-[var(--color-border)] text-sm">
+              <div className="flex items-center justify-between">
+                <dt className="text-[var(--color-text-secondary)]">Subtotal</dt>
+                <dd className="font-semibold text-[var(--color-text-primary)] tabular-nums">
+                  Rp {subtotal.toLocaleString('id-ID')}
+                </dd>
+              </div>
+              {discount > 0 && (
+                <div className="flex items-center justify-between text-[var(--color-success)]">
+                  <dt>Diskon Voucher</dt>
+                  <dd className="font-semibold tabular-nums">
+                    - Rp {discount.toLocaleString('id-ID')}
+                  </dd>
+                </div>
+              )}
+              <div className="flex items-start justify-between gap-2">
+                <dt className="text-[var(--color-text-secondary)]">
+                  Ongkos Kirim
+                  {quote?.estimatedNote && deliveryType === 'delivery' && (
+                    <span className="block text-xs text-[var(--color-text-muted)]">
+                      {quote.estimatedNote}
+                    </span>
+                  )}
+                </dt>
+                <dd className="font-semibold text-[var(--color-text-primary)] tabular-nums shrink-0">
+                  {deliveryType === 'pickup'
+                    ? 'Rp 0'
+                    : quoteLoading
+                      ? 'Menghitung...'
+                      : `Rp ${shippingFee.toLocaleString('id-ID')}`}
+                </dd>
+              </div>
+            </dl>
+
+            {quoteError && deliveryType === 'delivery' && (
+              <p role="alert" className="text-xs text-[var(--color-danger)] font-medium">
+                {quoteError}
+              </p>
+            )}
+
+            {TURNSTILE_SITE_KEY && (
+              <div className="space-y-1.5 pt-1">
+                <div
+                  ref={turnstileContainerRef}
+                  data-testid="brewspace-turnstile-container"
+                />
+                {turnstileError && (
+                  <p className="text-xs font-semibold text-[var(--color-danger)]">
+                    {turnstileError}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="pt-3 border-t border-[var(--color-border)] space-y-3">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
+                  Total Pembayaran
+                </span>
+                <span className="text-xl font-bold text-[var(--color-text-primary)] tabular-nums">
+                  Rp {grandTotal.toLocaleString('id-ID')}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                disabled={isSubmittingOrder || (deliveryType === 'delivery' && quoteLoading)}
+                onClick={handleProceedToQris}
+                className="w-full min-h-[48px] px-5 rounded-full ptw-btn-espresso text-sm font-semibold inline-flex items-center justify-center gap-2"
+              >
+                <span>
+                  {isSubmittingOrder ? 'Membuat Pembayaran...' : 'Buat Pesanan & Bayar'}
+                </span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </aside>
         </div>
       )}
 
@@ -958,6 +1152,7 @@ export const CartView: React.FC = () => {
           accessToken={pendingOrder.token}
           onSuccess={(paidOrder) => {
             setPendingOrder(null);
+            resetCheckoutDraft();
             setConfirmedOrder(paidOrder);
           }}
           onClose={() => {
@@ -975,12 +1170,12 @@ export const CartView: React.FC = () => {
           order={confirmedOrder}
           onTrack={() => {
             setConfirmedOrder(null);
-            setCheckoutStep(1);
+            resetCheckoutDraft();
             setActiveTab('tracking');
           }}
           onHome={() => {
             setConfirmedOrder(null);
-            setCheckoutStep(1);
+            resetCheckoutDraft();
             setActiveTab('home');
           }}
         />
