@@ -713,7 +713,13 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
           const rawDraft = sessionStorage.getItem(CHECKOUT_DRAFT_STORAGE_KEY);
           if (rawDraft) {
             const parsed = JSON.parse(rawDraft) as Partial<BrewCheckoutDraft>;
-            setCheckoutDraft((prev) => ({ ...prev, ...parsed }));
+            const nextCourier: CourierService =
+              parsed.courierService === 'pickup' ? 'pickup' : 'gosend';
+            setCheckoutDraft((prev) => ({
+              ...prev,
+              ...parsed,
+              courierService: nextCourier,
+            }));
           }
         } catch {
           // Ignore invalid cart or draft cache.

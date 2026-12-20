@@ -279,7 +279,7 @@ function OrderTransitionDialog({
                     setErrorMessage(null);
                     setInvalidField(null);
                   }}
-                  placeholder="Contoh: JNE Reguler / Kurir Patawi"
+                  placeholder="Contoh: Kurir Patawi / GoSend"
                   className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm text-[var(--color-text-primary)]"
                 />
               </div>
@@ -302,7 +302,7 @@ function OrderTransitionDialog({
                     setErrorMessage(null);
                     setInvalidField(null);
                   }}
-                  placeholder="Contoh: JNE123456789"
+                  placeholder="Contoh: PTW123456789"
                   className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm tabular-nums text-[var(--color-text-primary)]"
                 />
               </div>

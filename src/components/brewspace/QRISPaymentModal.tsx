@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Timer,
   ArrowSquareOut,
+  DownloadSimple,
 } from '@phosphor-icons/react';
 import {
   useBrewSpace,
@@ -59,6 +60,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     return 300;
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -76,13 +78,21 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     `PATAWI-QRIS:${order.orderNumber}:${order.total}`;
 
   useEffect(() => {
+    let cancelled = false;
     QRCode.toDataURL(qrPayload, {
       width: 240,
-      margin: 1,
+      margin: 2,
       color: { dark: '#26160F', light: '#FFFFFF' },
     })
-      .then((url) => setQrDataUrl(url))
-      .catch(() => setQrDataUrl(null));
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [qrPayload]);
 
   useEffect(() => {
@@ -119,6 +129,74 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
+  const handleDownloadQr = async () => {
+    if (!qrDataUrl || isDownloading) return;
+    setIsDownloading(true);
+    try {
+      const safeOrder = order.orderNumber.replace(/[^a-zA-Z0-9_-]/g, '');
+      const filename = `qris-patawi-${safeOrder || 'order'}.png`;
+
+      const hiResQrUrl = await QRCode.toDataURL(qrPayload, {
+        width: 720,
+        margin: 4,
+        color: { dark: '#26160F', light: '#FFFFFF' },
+      });
+
+      let downloadUrl = hiResQrUrl;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        const width = 840;
+        const height = 1040;
+        canvas.width = width;
+        canvas.height = height;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = '#26160F';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 34px Georgia, serif';
+        ctx.fillText('Patawi Coffee Roastery', width / 2, 74);
+
+        ctx.fillStyle = '#6B5A4C';
+        ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`QRIS · Order #${order.orderNumber}`, width / 2, 114);
+
+        const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('QR image load failed'));
+          img.src = hiResQrUrl;
+        });
+
+        ctx.drawImage(qrImg, (width - 720) / 2, 150, 720, 720);
+
+        ctx.fillStyle = '#6B5A4C';
+        ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+        ctx.fillText('TOTAL TAGIHAN', width / 2, 928);
+
+        ctx.fillStyle = '#26160F';
+        ctx.font = 'bold 42px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`Rp ${order.total.toLocaleString('id-ID')}`, width / 2, 982);
+
+        downloadUrl = canvas.toDataURL('image/png');
+      }
+
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast('QRIS berhasil diunduh.');
+    } catch {
+      showToast('Gagal mengunduh gambar QRIS.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   const handleSimulatePayment = async () => {
     setIsProcessing(true);
     try {
@@ -142,7 +220,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="ptw-qris-modal-title"
-        className="bg-white rounded-[28px] max-w-[420px] w-full p-5 sm:p-6 ptw-surface-modal relative font-sans ptw-modal-in"
+        className="bg-white rounded-[28px] max-w-[420px] w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 ptw-surface-modal relative font-sans ptw-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -180,6 +258,16 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
               <QrCode className="w-20 h-20 text-[var(--color-text-primary)]" aria-hidden="true" />
             )}
           </div>
+
+          <button
+            type="button"
+            disabled={!qrDataUrl || isDownloading}
+            onClick={handleDownloadQr}
+            className="mt-3 min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <DownloadSimple className="w-4 h-4" aria-hidden="true" />
+            <span>{isDownloading ? 'Menyiapkan PNG...' : 'Unduh QRIS'}</span>
+          </button>
 
           <div className="mt-3 text-center">
             <span className="text-xs font-semibold text-[var(--color-text-muted)] block">

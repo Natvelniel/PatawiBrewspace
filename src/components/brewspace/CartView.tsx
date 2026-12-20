@@ -12,7 +12,6 @@ import {
   Storefront,
   MapPin,
   ShoppingBag,
-  Package,
   Lightning,
   WarningCircle,
   Check,
@@ -77,18 +76,6 @@ const COURIER_OPTIONS: {
     icon: Lightning,
   },
   {
-    id: 'jne_reg',
-    label: 'JNE Regular / SiCepat',
-    desc: 'Estimasi 2–3 hari kerja ke seluruh Indonesia',
-    icon: Truck,
-  },
-  {
-    id: 'jne_yes',
-    label: 'JNE YES (Next Day)',
-    desc: 'Layanan ekspres tiba keesokan hari (kota besar)',
-    icon: Package,
-  },
-  {
     id: 'pickup',
     label: 'Pick Up di Outlet Purwokerto Utara',
     desc: 'Gratis ongkir · Perum Puri Intan No 91 Pabuaran',
@@ -120,7 +107,8 @@ export const CartView: React.FC = () => {
   } = useBrewSpace();
 
   const checkoutStep: 1 | 2 = checkoutDraft.step === 'checkout' ? 2 : 1;
-  const courierService = checkoutDraft.courierService;
+  const courierService: CourierService =
+    checkoutDraft.courierService === 'pickup' ? 'pickup' : 'gosend';
   const deliveryType: 'delivery' | 'pickup' =
     courierService === 'pickup' ? 'pickup' : 'delivery';
   const isGuestCheckout = !isLoggedIn ? true : checkoutDraft.isGuest;
@@ -906,10 +894,18 @@ export const CartView: React.FC = () => {
             </section>
 
             {/* Courier / Fulfillment Radio Fieldset */}
-            <fieldset className="ptw-surface-card rounded-[24px] p-5 space-y-3">
-              <legend className="font-serif text-lg font-bold text-[var(--color-text-primary)] px-0">
-                Metode Pengiriman
-              </legend>
+            <fieldset className="ptw-surface-card rounded-[24px] p-5 min-w-0">
+              <legend className="sr-only">Metode Pengiriman</legend>
+              <h2
+                aria-hidden="true"
+                className="font-serif text-lg font-bold text-[var(--color-text-primary)] flex items-center gap-2 mb-3.5"
+              >
+                <Truck
+                  className="w-4 h-4 text-[var(--color-text-accent)]"
+                  aria-hidden={true}
+                />
+                <span>Metode Pengiriman</span>
+              </h2>
               <div className="space-y-2.5">
                 {COURIER_OPTIONS.map((opt) => {
                   const Icon = opt.icon;
