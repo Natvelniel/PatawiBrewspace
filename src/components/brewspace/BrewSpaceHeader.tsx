@@ -173,13 +173,13 @@ export const BrewSpaceHeader: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className="flex items-center gap-2 p-1.5 pl-3.5 pr-1.5 rounded-full ptw-btn-surface min-h-[44px]"
+              className="flex items-center justify-center gap-2 p-1.5 sm:pl-3.5 sm:pr-1.5 rounded-full ptw-btn-surface min-h-[44px] min-w-[44px]"
               aria-label="Buka Profil Akun"
             >
               <span className="text-xs font-semibold text-[var(--color-text-primary)] max-w-[96px] truncate hidden sm:inline">
                 {(currentUser.fullName || currentUser.email).split(' ')[0]}
               </span>
-              <div className="w-7 h-7 rounded-full overflow-hidden border border-[var(--color-accent)]/60 shrink-0 bg-[var(--color-bg-canvas)]">
+              <div className="w-8 h-8 sm:w-7 sm:h-7 rounded-full overflow-hidden border border-[var(--color-accent)]/60 shrink-0 bg-[var(--color-bg-canvas)]">
                 <img
                   src={currentUser.avatarUrl || '/assets/9e21e.png'}
                   alt={currentUser.fullName || 'Pelanggan'}
