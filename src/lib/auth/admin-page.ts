@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { mapUserProfileRow, type UserProfileRow } from '@/lib/auth/guards';
-import { getVerifiedAuthActor } from '@/lib/auth/supabase-server';
+import { getVerifiedAuthClaimsUserId } from '@/lib/auth/supabase-server';
 import { getServerEnv } from '@/lib/config/env';
 import { getSql } from '@/lib/db/client';
 import type { UserProfileDto } from '@/lib/types/domain';
@@ -43,33 +43,37 @@ async function resolveRolePageAccess(
 ): Promise<AdminPageAccessResult> {
   const showBetaLogs = isBetaLogsEnabled();
 
-  let verifiedActor: { userId: string; emailConfirmed: boolean } | null = null;
+  let userId: string | null = null;
   try {
-    verifiedActor = await getVerifiedAuthActor();
+    userId = await getVerifiedAuthClaimsUserId();
   } catch {
-    verifiedActor = null;
+    userId = null;
   }
 
-  if (!verifiedActor) {
+  if (!userId) {
     return { status: 'unauthenticated', showBetaLogs };
-  }
-
-  if (!verifiedActor.emailConfirmed) {
-    return { status: 'unconfirmed', showBetaLogs };
   }
 
   try {
     const sql = getSql();
-    const rows = await sql<UserProfileRow[]>`
+    const rows = await sql<(UserProfileRow & { email_confirmed: boolean })[]>`
       SELECT
-        id, email, full_name, phone_wa, role, member_status, member_tier, business_name,
-        loyalty_points, avatar_url, courier_vehicle, courier_plate, courier_status
-      FROM public.user_profiles
-      WHERE id = ${verifiedActor.userId}::uuid
+        up.id, up.email, up.full_name, up.phone_wa, up.role, up.member_status, up.member_tier, up.business_name,
+        up.loyalty_points, up.avatar_url, up.courier_vehicle, up.courier_plate, up.courier_status,
+        (au.email_confirmed_at IS NOT NULL) AS email_confirmed
+      FROM public.user_profiles up
+      LEFT JOIN auth.users au ON au.id = up.id
+      WHERE up.id = ${userId}::uuid
       LIMIT 1
     `;
     const row = rows[0];
-    if (!row || !allowedRoles.includes(row.role)) {
+    if (!row) {
+      return { status: 'forbidden', showBetaLogs };
+    }
+    if (!row.email_confirmed) {
+      return { status: 'unconfirmed', showBetaLogs };
+    }
+    if (!allowedRoles.includes(row.role)) {
       return { status: 'forbidden', showBetaLogs };
     }
     return {

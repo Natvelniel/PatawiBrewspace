@@ -149,3 +149,47 @@ export async function getVerifiedAuthActor(
     return null;
   }
 }
+
+/**
+ * Fast SSR helper: cryptographically verify the Supabase JWT via cached JWKS (ES256/RS256)
+ * using getClaims() without an extra HTTP round-trip to Supabase Auth on every navigation.
+ * Callers must still verify email confirmation and role against Postgres.
+ */
+export async function getVerifiedAuthClaimsUserId(
+  request?: Request,
+): Promise<string | null> {
+  const bearerToken = extractBearerToken(request);
+  const { pairs, store } = await resolveCookieContext(request);
+  const hasSupabaseCookie = pairs.some((c) => c.name.startsWith('sb-'));
+
+  if (!bearerToken && !hasSupabaseCookie) {
+    return null;
+  }
+
+  try {
+    const supabase = createServerClientFromContext(pairs, store);
+    if (typeof supabase.auth.getClaims !== 'function') {
+      const actor = await getVerifiedAuthActor(request);
+      return actor?.userId ?? null;
+    }
+
+    const { data, error } = bearerToken
+      ? await supabase.auth.getClaims(bearerToken)
+      : await supabase.auth.getClaims();
+
+    if (error || !data?.claims) {
+      return null;
+    }
+
+    const claims = data.claims as Record<string, unknown>;
+    const userId = typeof claims.sub === 'string' ? claims.sub : '';
+    const role = typeof claims.role === 'string' ? claims.role : '';
+    if (!userId || role !== 'authenticated') {
+      return null;
+    }
+
+    return userId;
+  } catch {
+    return null;
+  }
+}

@@ -52,6 +52,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: vi.fn(),
     refresh: routerRefreshMock,
+    prefetch: vi.fn(),
   }),
   notFound: () => notFoundMock(),
 }));

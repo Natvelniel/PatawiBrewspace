@@ -17,7 +17,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import Link, { useLinkStatus } from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   type ReactNode,
   useCallback,
@@ -158,6 +158,20 @@ function NavListContent({
   adminEmail?: string;
   onNavigate?: () => void;
 }) {
+  const router = useRouter();
+  const prefetchedAtRef = useRef<Map<string, number>>(new Map());
+
+  const prefetchOnIntent = useCallback(
+    (href: string) => {
+      const now = Date.now();
+      const last = prefetchedAtRef.current.get(href) ?? 0;
+      if (now - last < 20_000) return;
+      prefetchedAtRef.current.set(href, now);
+      router.prefetch(href);
+    },
+    [router],
+  );
+
   return (
     <div className="flex flex-1 flex-col justify-between gap-6 overflow-y-auto overscroll-contain px-3 py-4">
       <div className="space-y-5">
@@ -182,6 +196,8 @@ function NavListContent({
                       href={item.href}
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? 'page' : undefined}
+                      onMouseEnter={() => prefetchOnIntent(item.href)}
+                      onFocus={() => prefetchOnIntent(item.href)}
                       onClick={onNavigate}
                       className={`relative flex min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] px-3 py-2 text-sm transition-colors duration-150 ${
                         active
