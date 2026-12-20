@@ -310,11 +310,8 @@ export function AdminProductsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
-            Katalog &amp; Gudang
-          </p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Produk, Harga &amp; Stok
           </h1>
@@ -482,28 +479,24 @@ export function AdminProductsClient({
             return (
               <article
                 key={product.id}
-                className={`ptw-admin-card ptw-admin-card-interactive space-y-4 rounded-[var(--ptw-radius-lg)] border-l-[4px] p-4 sm:p-5 ${
-                  isArchived
-                    ? 'border-l-[var(--color-warning)] opacity-90'
-                    : product.isActive
-                      ? 'border-l-[var(--color-success)]'
-                      : 'border-l-[var(--color-danger)]'
+                className={`ptw-admin-card ptw-admin-card-interactive overflow-hidden rounded-[var(--ptw-radius-lg)] ${
+                  isArchived ? 'opacity-85' : ''
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+                <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
                   <div className="flex min-w-0 items-start gap-3.5">
                     <img
                       src={imgSrc}
                       alt={product.name}
-                      width={60}
-                      height={60}
+                      width={56}
+                      height={56}
                       onError={() =>
                         setFailedImages((prev) => ({
                           ...prev,
                           [imageFailKey]: true,
                         }))
                       }
-                      className="ptw-img-frame h-[60px] w-[60px] shrink-0 rounded-[12px] bg-[var(--color-bg-canvas)] object-cover"
+                      className="ptw-admin-img h-14 w-14 shrink-0 rounded-[10px] bg-[var(--color-bg-canvas)] object-cover"
                     />
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -576,74 +569,69 @@ export function AdminProductsClient({
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--color-text-secondary)]">
-                    Varian &amp; Inventaris ({product.variants.length})
-                  </p>
-                  <ul className="ptw-admin-well divide-y divide-[var(--color-border)]/80 overflow-hidden rounded-[var(--ptw-radius-md)]">
-                    {product.variants.map((variant) => (
-                      <li
-                        key={variant.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-white/45"
-                      >
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold tabular-nums text-[var(--color-text-primary)]">
-                              {formatGrams(variant.sizeGrams)}
-                            </span>
-                            <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-surface)] px-2 py-0.5 font-mono text-xs tabular-nums text-[var(--color-text-secondary)] ring-1 ring-inset ring-[var(--color-border)]">
-                              {variant.sku}
-                            </span>
-                            {!variant.isActive && (
-                              <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-danger-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-danger)] ring-1 ring-inset ring-[var(--color-danger)]/25">
-                                Nonaktif
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs tabular-nums text-[var(--color-text-secondary)]">
-                            Regular: <strong className="text-[var(--color-text-primary)]">{formatRupiah(variant.priceRegular)}</strong>{' '}
-                            · Member: <strong className="text-[var(--color-text-accent)]">{formatRupiah(variant.priceMember)}</strong>{' '}
-                            · Berat kirim: {formatGrams(variant.weightGrams)}
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span
-                            className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-1 text-xs font-bold tabular-nums ring-1 ring-inset ${
-                              variant.stock <= 0
-                                ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] ring-[var(--color-danger)]/25'
-                                : variant.stock <= 5
-                                  ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] ring-[var(--color-warning)]/25'
-                                  : 'bg-[var(--color-success-bg)] text-[var(--color-success)] ring-[var(--color-success)]/25'
-                            }`}
-                          >
-                            Stok: {variant.stock}
+                <ul className="divide-y divide-[var(--color-border)] border-t border-[var(--color-border)] bg-[var(--color-bg-soft)]/50">
+                  {product.variants.map((variant) => (
+                    <li
+                      key={variant.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm transition-colors hover:bg-[var(--color-bg-oat)]/40"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold tabular-nums text-[var(--color-text-primary)]">
+                            {formatGrams(variant.sizeGrams)}
                           </span>
-
-                          <button
-                            type="button"
-                            aria-label={`Adjust Stok ${product.name} ${formatGrams(variant.sizeGrams)}`}
-                            onClick={(event) =>
-                              setStockTarget({
-                                target: {
-                                  variantId: variant.id,
-                                  productName: product.name,
-                                  sku: variant.sku,
-                                  sizeGrams: variant.sizeGrams,
-                                  currentStock: variant.stock,
-                                },
-                                triggerElement: event.currentTarget,
-                              })
-                            }
-                            className="ptw-btn-espresso inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold"
-                          >
-                            Adjust Stok (+/-)
-                          </button>
+                          <span className="font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
+                            {variant.sku}
+                          </span>
+                          {!variant.isActive && (
+                            <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-danger-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-danger)]">
+                              Nonaktif
+                            </span>
+                          )}
                         </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                        <p className="text-xs tabular-nums text-[var(--color-text-secondary)]">
+                          Regular: <strong className="text-[var(--color-text-primary)]">{formatRupiah(variant.priceRegular)}</strong>{' '}
+                          · Member: <strong className="text-[var(--color-text-accent)]">{formatRupiah(variant.priceMember)}</strong>{' '}
+                          · Berat kirim: {formatGrams(variant.weightGrams)}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span
+                          className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+                            variant.stock <= 0
+                              ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                              : variant.stock <= 5
+                                ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]'
+                                : 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                          }`}
+                        >
+                          Stok: {variant.stock}
+                        </span>
+
+                        <button
+                          type="button"
+                          aria-label={`Adjust Stok ${product.name} ${formatGrams(variant.sizeGrams)}`}
+                          onClick={(event) =>
+                            setStockTarget({
+                              target: {
+                                variantId: variant.id,
+                                productName: product.name,
+                                sku: variant.sku,
+                                sizeGrams: variant.sizeGrams,
+                                currentStock: variant.stock,
+                              },
+                              triggerElement: event.currentTarget,
+                            })
+                          }
+                          className="ptw-btn-surface ptw-btn-press inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text-primary)]"
+                        >
+                          Adjust Stok (+/-)
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </article>
             );
           })}

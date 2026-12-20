@@ -69,10 +69,7 @@ export default async function AdminOrdersPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1 border-b border-[var(--color-border-strong)] pb-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
-          Operasional Pesanan
-        </p>
+      <div className="space-y-1 border-b border-[var(--color-border)] pb-4">
         <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
           Kelola Pesanan
         </h1>

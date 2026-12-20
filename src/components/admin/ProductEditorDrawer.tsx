@@ -1,7 +1,13 @@
 'use client';
 
-import { Plus, Trash, X } from '@phosphor-icons/react';
-import { useId, useRef, useState } from 'react';
+import {
+  CircleNotch,
+  Plus,
+  Trash,
+  UploadSimple,
+  X,
+} from '@phosphor-icons/react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { extractApiErrorMessage } from '@/components/admin/admin-labels';
 import {
   useDialogFocusRestore,
@@ -39,10 +45,10 @@ interface VariantFormDraft {
 }
 
 const PRESET_IMAGES = [
-  { label: 'Fijne', url: '/img/fijne.svg' },
-  { label: 'Mazzel', url: '/img/mazzel.svg' },
-  { label: 'Robusta', url: '/img/robusta.svg' },
-  { label: 'Default Bean', url: '/img/placeholder-bean.svg' },
+  { label: 'Fijne Dag', url: '/assets/patawi-fijne-dag.jpg' },
+  { label: 'Mazzel Dragger', url: '/assets/patawi-mazzel-dragger.jpg' },
+  { label: 'Robusta', url: '/assets/patawi-robusta.jpg' },
+  { label: 'Default', url: '/img/placeholder-bean.svg' },
 ] as const;
 
 function buildInitialVariants(product: ProductDto | null): VariantFormDraft[] {
@@ -74,6 +80,7 @@ function buildInitialVariants(product: ProductDto | null): VariantFormDraft[] {
 }
 
 function ProductEditorDialog({
+  open,
   product,
   categories,
   roastLevels,
@@ -82,13 +89,22 @@ function ProductEditorDialog({
   onClose,
   onSaved,
   onReloadRequested,
-}: Omit<ProductEditorDrawerProps, 'open'> & {
+}: ProductEditorDrawerProps & {
   onCaptureOpener: (opener: HTMLElement | null) => void;
 }) {
   const isEdit = product !== null;
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setEntered(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  const dataState = open && entered ? 'open' : 'closed';
 
   useDialogKeyTrap({
     dialogRef,
@@ -118,8 +134,59 @@ function ProductEditorDialog({
   const [nextVariantSeq, setNextVariantSeq] = useState(1);
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isVersionConflict, setIsVersionConflict] = useState(false);
+
+  const handleImageFileUpload = async (file: File | undefined) => {
+    if (!file || isUploading) return;
+    setErrorMessage(null);
+    setUploadNotice(null);
+
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      setErrorMessage('Format foto tidak didukung. Pilih file JPG, PNG, atau WebP.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setErrorMessage('Ukuran foto maksimal 2 MB.');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/admin/products/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        url?: string;
+        error?: string;
+      };
+      if (!res.ok || !payload.url) {
+        throw new Error(
+          extractApiErrorMessage(payload, 'Gagal mengunggah foto produk.'),
+        );
+      }
+      setImageUrl(payload.url);
+      setPreviewFailed(false);
+      setUploadNotice('Foto berhasil diunggah. Klik Simpan untuk menerapkan ke produk.');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Gagal mengunggah foto produk.',
+      );
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   const updateVariant = (
     localKey: string,
@@ -329,23 +396,29 @@ function ProductEditorDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end overscroll-contain">
+    <div
+      className={`fixed inset-0 z-50 flex justify-end overscroll-contain ${
+        open ? '' : 'pointer-events-none'
+      }`}
+    >
       <button
         type="button"
         tabIndex={-1}
         aria-label="Tutup editor produk"
         onClick={onClose}
-        className="fixed inset-0 bg-[var(--color-bg-anchor-deep)]/65"
+        data-state={dataState}
+        className="ptw-drawer-backdrop fixed inset-0 bg-[var(--color-bg-anchor-deep)]/60"
       />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative z-10 flex h-full w-full max-w-2xl flex-col bg-[var(--color-bg-surface)] shadow-[var(--ptw-shadow-float)]"
+        data-state={dataState}
+        className="ptw-drawer-right relative z-10 flex h-full w-full max-w-2xl flex-col bg-[var(--color-bg-surface)] shadow-[-12px_0_40px_rgba(22,12,7,0.24)]"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4 sm:px-6">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <h2
               id={titleId}
               className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]"
@@ -354,7 +427,7 @@ function ProductEditorDialog({
             </h2>
             <p className="text-xs text-[var(--color-text-secondary)]">
               {isEdit
-                ? `ID: ${product.id} | Versi lock: v${product.version}. Perubahan stok dilakukan lewat tombol Adjust Stok.`
+                ? `ID: ${product.id} · v${product.version}. Perubahan stok dilakukan lewat tombol Adjust Stok.`
                 : 'Varian baru dibuat dengan stok awal 0. Atur stok setelah produk tersimpan melalui Adjust Stok (+/-).'}
             </p>
           </div>
@@ -364,7 +437,7 @@ function ProductEditorDialog({
             type="button"
             aria-label="Tutup editor produk"
             onClick={onClose}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/40 bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-border)]"
+            className="ptw-btn-press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--ptw-radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-bg-soft)] text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-oat)]"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -373,7 +446,7 @@ function ProductEditorDialog({
         <form
           noValidate
           onSubmit={handleSubmit}
-          className="flex flex-1 flex-col justify-between overflow-y-auto px-5 py-5 sm:px-6"
+          className="flex flex-1 flex-col justify-between overflow-y-auto overscroll-contain px-5 py-5 sm:px-6"
         >
           <div className="space-y-5">
             {errorMessage && (
@@ -481,35 +554,146 @@ function ProductEditorDialog({
                 </select>
               </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <label
-                  htmlFor="prod-image"
-                  className="block text-sm font-semibold text-[var(--color-text-primary)]"
-                >
-                  URL Gambar
-                </label>
-                <input
-                  id="prod-image"
-                  type="text"
-                  value={imageUrl}
-                  onChange={(e) => {
-                    setImageUrl(e.target.value);
-                    setErrorMessage(null);
+              <div className="space-y-3 sm:col-span-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                    Foto Produk
+                  </span>
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    Rasio ideal 1:1 · JPG/PNG/WebP maks. 2 MB
+                  </span>
+                </div>
+
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingFile(true);
                   }}
-                  placeholder="/img/fijne.svg"
-                  className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm text-[var(--color-text-primary)]"
-                />
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {PRESET_IMAGES.map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() => setImageUrl(preset.url)}
-                      className="inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-border)]"
-                    >
-                      Pakai {preset.label}
-                    </button>
-                  ))}
+                  onDragLeave={() => setIsDraggingFile(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDraggingFile(false);
+                    void handleImageFileUpload(e.dataTransfer.files?.[0]);
+                  }}
+                  className={`flex flex-col gap-4 rounded-[var(--ptw-radius-md)] border border-dashed p-3.5 transition-colors duration-150 sm:flex-row sm:items-center ${
+                    isDraggingFile
+                      ? 'border-[var(--color-accent)] bg-[#FDF3EB]'
+                      : 'border-[var(--color-border-strong)] bg-[var(--color-bg-soft)]'
+                  }`}
+                >
+                  <div className="ptw-admin-img h-24 w-24 shrink-0 overflow-hidden rounded-[var(--ptw-radius-md)] bg-white">
+                    <img
+                      src={
+                        !previewFailed && isSafeImageUrl(imageUrl)
+                          ? imageUrl
+                          : '/img/placeholder-bean.svg'
+                      }
+                      alt="Pratinjau foto produk"
+                      width={96}
+                      height={96}
+                      onError={() => setPreviewFailed(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        id="prod-image-file"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) =>
+                          void handleImageFileUpload(e.target.files?.[0])
+                        }
+                        className="sr-only"
+                      />
+                      <button
+                        type="button"
+                        disabled={isUploading}
+                        aria-busy={isUploading}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="ptw-btn-espresso ptw-btn-press inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 text-xs font-semibold"
+                      >
+                        {isUploading ? (
+                          <CircleNotch
+                            size={15}
+                            weight="bold"
+                            aria-hidden="true"
+                            className="motion-safe:animate-spin"
+                          />
+                        ) : (
+                          <UploadSimple size={15} weight="bold" aria-hidden="true" />
+                        )}
+                        <span>
+                          {isUploading ? 'Mengunggah...' : 'Upload Foto'}
+                        </span>
+                      </button>
+                      <span className="text-xs text-[var(--color-text-secondary)]">
+                        atau seret file ke area ini
+                      </span>
+                    </div>
+
+                    {uploadNotice && (
+                      <p
+                        role="status"
+                        className="text-xs font-medium text-[var(--color-success)]"
+                      >
+                        {uploadNotice}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 text-xs text-[var(--color-text-muted)]">
+                        Cepat:
+                      </span>
+                      {PRESET_IMAGES.map((preset) => {
+                        const selected = imageUrl === preset.url;
+                        return (
+                          <button
+                            key={preset.url}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setImageUrl(preset.url);
+                              setPreviewFailed(false);
+                              setUploadNotice(null);
+                              setErrorMessage(null);
+                            }}
+                            className={`inline-flex min-h-[36px] items-center rounded-[var(--ptw-radius-sm)] px-2.5 text-xs font-medium transition-colors duration-150 ${
+                              selected
+                                ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-ivory-50)]'
+                                : 'border border-[var(--color-border-strong)] bg-white text-[var(--color-text-primary)] hover:bg-[var(--color-bg-oat)]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="prod-image"
+                    className="block text-xs font-medium text-[var(--color-text-secondary)]"
+                  >
+                    URL Gambar
+                  </label>
+                  <input
+                    id="prod-image"
+                    type="text"
+                    value={imageUrl}
+                    onChange={(e) => {
+                      setImageUrl(e.target.value);
+                      setPreviewFailed(false);
+                      setUploadNotice(null);
+                      setErrorMessage(null);
+                    }}
+                    placeholder="/assets/patawi-fijne-dag.jpg atau URL Supabase Storage"
+                    className="ptw-admin-input min-h-[44px] w-full rounded-[var(--ptw-radius-md)] px-3.5 py-2 font-mono text-xs text-[var(--color-text-primary)]"
+                  />
                 </div>
               </div>
 
@@ -540,12 +724,12 @@ function ProductEditorDialog({
                 </label>
                 <textarea
                   id="prod-desc"
-                  rows={2}
+                  rows={4}
                   maxLength={2000}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Asal biji, proses pascapanen, dan karakter seduhan."
-                  className="w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm text-[var(--color-text-primary)]"
+                  className="ptw-admin-input w-full resize-y rounded-[var(--ptw-radius-md)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--color-text-primary)]"
                 />
               </div>
 
@@ -783,15 +967,40 @@ export function ProductEditorDrawer({
   onReloadRequested,
 }: ProductEditorDrawerProps) {
   const captureOpener = useDialogFocusRestore(open, triggerElement);
+  const [mounted, setMounted] = useState(open);
+  const [snapshot, setSnapshot] = useState<ProductDto | null>(product);
+  const closeTimerRef = useRef<number | null>(null);
 
-  if (!open) {
+  useEffect(() => {
+    if (open) {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      setSnapshot(product);
+      setMounted(true);
+    } else if (mounted) {
+      closeTimerRef.current = window.setTimeout(() => {
+        setMounted(false);
+        closeTimerRef.current = null;
+      }, 200);
+    }
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, [open, product, mounted]);
+
+  if (!mounted) {
     return null;
   }
 
   return (
     <ProductEditorDialog
-      key={product ? `${product.id}-v${product.version}` : 'create-product'}
-      product={product}
+      key={snapshot ? `${snapshot.id}-v${snapshot.version}` : 'create-product'}
+      open={open}
+      product={snapshot}
       categories={categories}
       roastLevels={roastLevels}
       triggerElement={triggerElement}

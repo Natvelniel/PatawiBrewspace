@@ -25,17 +25,6 @@ export const ORDER_STATUS_TONES: Record<OrderStatus, string> = {
     'bg-[var(--color-warning-bg)] text-[var(--color-warning)] ring-1 ring-inset ring-[var(--color-warning)]/25',
 };
 
-export const ORDER_STATUS_ACCENT_BAR: Record<OrderStatus, string> = {
-  'Menunggu Pembayaran': 'border-l-[4px] border-l-[var(--color-warning)]',
-  Baru: 'border-l-[4px] border-l-[var(--color-accent)]',
-  Diproses: 'border-l-[4px] border-l-[var(--ptw-copper-700)]',
-  'Siap Diambil': 'border-l-[4px] border-l-[var(--color-success)]',
-  Dikirim: 'border-l-[4px] border-l-[var(--color-bg-anchor)]',
-  Selesai: 'border-l-[4px] border-l-[var(--color-success)]',
-  Dibatalkan: 'border-l-[4px] border-l-[var(--color-danger)]',
-  Kedaluwarsa: 'border-l-[4px] border-l-[var(--ptw-bark-600)]',
-};
-
 export const PAYMENT_STATUS_BADGES: Record<
   PaymentStatus,
   { label: string; className: string }

@@ -2,7 +2,6 @@
 
 import {
   CaretLeft,
-  CaretRight,
   ChatCircleText,
   CircleNotch,
   CoffeeBean,
@@ -21,6 +20,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   type ReactNode,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from 'react';
@@ -199,29 +199,33 @@ function NavListContent({
                       onMouseEnter={() => prefetchOnIntent(item.href)}
                       onFocus={() => prefetchOnIntent(item.href)}
                       onClick={onNavigate}
-                      className={`relative flex min-h-[44px] items-center gap-2.5 overflow-hidden rounded-[var(--ptw-radius-md)] px-3 py-2 text-sm transition-all duration-150 ${
+                      className={`ptw-btn-press relative flex min-h-[44px] items-center gap-2.5 overflow-hidden rounded-[var(--ptw-radius-md)] px-3 py-2 text-sm transition-[background-color,color,box-shadow] duration-150 ease-out ${
                         active
-                          ? 'bg-gradient-to-r from-[var(--ptw-crema-300)]/20 to-[var(--ptw-crema-300)]/8 font-semibold text-[var(--ptw-ivory-50)] shadow-[inset_0_1px_0_rgba(253,184,130,0.22),0_2px_8px_rgba(0,0,0,0.24)] ring-1 ring-inset ring-[var(--ptw-crema-300)]/30'
-                          : 'font-medium text-[var(--ptw-cream-100)]/85 hover:bg-[var(--ptw-espresso-950)]/60 hover:text-[var(--ptw-ivory-50)]'
+                          ? 'bg-[var(--ptw-crema-300)]/14 font-semibold text-[var(--ptw-ivory-50)] ring-1 ring-inset ring-[var(--ptw-crema-300)]/25'
+                          : 'font-medium text-[var(--ptw-cream-100)]/82 hover:bg-white/[0.06] hover:text-[var(--ptw-ivory-50)]'
                       } ${collapsed ? 'justify-center px-2' : ''}`}
                     >
-                      {active && !collapsed && (
+                      {active && (
                         <span
                           aria-hidden="true"
-                          className="absolute bottom-2 left-0 top-2 w-[3px] rounded-r-full bg-[var(--ptw-crema-300)]"
+                          className="absolute bottom-2.5 left-0 top-2.5 w-[2.5px] rounded-r-full bg-[var(--ptw-crema-300)]"
                         />
                       )}
                       <Icon
-                        size={19}
+                        size={18}
                         weight={active ? 'fill' : 'regular'}
                         aria-hidden="true"
                         className={
                           active
                             ? 'shrink-0 text-[var(--ptw-crema-300)]'
-                            : 'shrink-0 text-[var(--ptw-sand-200)]/85'
+                            : 'shrink-0 text-[var(--ptw-sand-200)]/80'
                         }
                       />
-                      <span className={collapsed ? 'sr-only' : 'truncate'}>
+                      <span
+                        className={`truncate whitespace-nowrap transition-[opacity,max-width] duration-150 ease-out ${
+                          collapsed ? 'sr-only max-w-0 opacity-0' : 'max-w-[180px] opacity-100'
+                        }`}
+                      >
                         {item.label}
                       </span>
                       <NavLinkPendingIndicator collapsed={collapsed} />
@@ -280,6 +284,7 @@ function MobileAdminDrawer({
   adminName,
   adminEmail,
   triggerElement,
+  open,
   onCaptureOpener,
   onClose,
 }: {
@@ -288,11 +293,20 @@ function MobileAdminDrawer({
   adminName?: string;
   adminEmail?: string;
   triggerElement: HTMLElement | null;
+  open: boolean;
   onCaptureOpener: (opener: HTMLElement | null) => void;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setEntered(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  const dataState = open && entered ? 'open' : 'closed';
 
   useDialogKeyTrap({
     dialogRef,
@@ -303,13 +317,18 @@ function MobileAdminDrawer({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex md:hidden">
+    <div
+      className={`fixed inset-0 z-50 flex md:hidden ${
+        open ? '' : 'pointer-events-none'
+      }`}
+    >
       <button
         type="button"
         tabIndex={-1}
         aria-label="Tutup menu navigasi admin"
         onClick={onClose}
-        className="fixed inset-0 bg-[var(--color-bg-anchor-deep)]/65"
+        data-state={dataState}
+        className="ptw-drawer-backdrop fixed inset-0 bg-[var(--color-bg-anchor-deep)]/65"
       />
       <div
         id="admin-mobile-drawer"
@@ -317,7 +336,8 @@ function MobileAdminDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Navigasi Admin"
-        className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-[var(--ptw-espresso-900)] text-[var(--ptw-cream-100)] shadow-[var(--ptw-shadow-float)]"
+        data-state={dataState}
+        className="ptw-drawer-left ptw-admin-sidebar relative z-10 flex h-full w-72 max-w-[85vw] flex-col text-[var(--ptw-cream-100)] shadow-[0_8px_32px_rgba(22,12,7,0.45)]"
       >
         <div className="flex h-14 items-center justify-between border-b border-[var(--ptw-cream-100)]/12 px-4">
           <div className="flex items-center gap-2.5">
@@ -369,18 +389,40 @@ export function AdminShell({
   const pathname = usePathname() ?? '/admin';
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isMobileMounted, setIsMobileMounted] = useState(false);
   const [drawerTrigger, setDrawerTrigger] = useState<HTMLElement | null>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   const captureOpener = useDialogFocusRestore(isMobileOpen, drawerTrigger);
   const groups = buildNavGroups(showBetaLogs);
 
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
   const closeMobile = useCallback(() => {
     setIsMobileOpen(false);
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsMobileMounted(false);
+      closeTimerRef.current = null;
+    }, 200);
   }, []);
 
   const openMobile = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     setDrawerTrigger(mobileTriggerRef.current);
+    setIsMobileMounted(true);
     setIsMobileOpen(true);
   };
 
@@ -429,13 +471,16 @@ export function AdminShell({
               isCollapsed ? 'Perluas bilah samping' : 'Ciutkan bilah samping'
             }
             onClick={() => setIsCollapsed((prev) => !prev)}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--ptw-radius-md)] text-[var(--ptw-cream-100)] transition-colors duration-150 hover:bg-[var(--ptw-espresso-950)]/60"
+            className="ptw-btn-press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[var(--ptw-radius-md)] text-[var(--ptw-cream-100)] transition-colors duration-150 hover:bg-white/[0.08]"
           >
-            {isCollapsed ? (
-              <CaretRight size={18} weight="bold" aria-hidden="true" />
-            ) : (
-              <CaretLeft size={18} weight="bold" aria-hidden="true" />
-            )}
+            <CaretLeft
+              size={18}
+              weight="bold"
+              aria-hidden="true"
+              className={`transition-transform duration-200 ease-out ${
+                isCollapsed ? 'rotate-180' : 'rotate-0'
+              }`}
+            />
           </button>
         </div>
 
@@ -479,13 +524,14 @@ export function AdminShell({
         </button>
       </header>
 
-      {isMobileOpen && (
+      {isMobileMounted && (
         <MobileAdminDrawer
           groups={groups}
           pathname={pathname}
           adminName={adminName}
           adminEmail={adminEmail}
           triggerElement={drawerTrigger}
+          open={isMobileOpen}
           onCaptureOpener={captureOpener}
           onClose={closeMobile}
         />

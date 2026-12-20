@@ -99,11 +99,8 @@ export function AdminBetaLogsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
-            Lingkungan Staging
-          </p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Log Notifikasi Beta
           </h1>
@@ -191,7 +188,7 @@ export function AdminBetaLogsClient({
             return (
               <article
                 key={log.id}
-                className="ptw-admin-card space-y-3 rounded-[var(--ptw-radius-lg)] border-l-[4px] border-l-[var(--ptw-copper-700)] p-4 sm:p-5"
+                className="ptw-admin-card space-y-3 rounded-[var(--ptw-radius-lg)] p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] pb-3">
                   <div className="space-y-1">

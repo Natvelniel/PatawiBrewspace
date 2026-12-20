@@ -144,11 +144,8 @@ export function AdminMembersClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
-            Kemitraan B2B
-          </p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Member B2B &amp; Persetujuan
           </h1>
@@ -180,7 +177,7 @@ export function AdminMembersClient({
               type="button"
               aria-pressed={statusFilter === tab.value}
               onClick={() => void fetchMembers(tab.value, searchDraft)}
-              className={`inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold transition-all duration-150 ${
+              className={`ptw-btn-press inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold transition-[background-color,color,border-color] duration-150 ${
                 statusFilter === tab.value
                   ? 'ptw-btn-espresso'
                   : 'ptw-btn-surface text-[var(--color-text-primary)]'
@@ -319,15 +316,7 @@ export function AdminMembersClient({
             return (
               <li
                 key={member.id}
-                className={`ptw-admin-card ptw-admin-card-interactive flex flex-col gap-4 rounded-[var(--ptw-radius-lg)] border-l-[4px] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
-                  member.memberStatus === 'pending'
-                    ? 'border-l-[var(--color-warning)]'
-                    : member.memberStatus === 'active'
-                      ? 'border-l-[var(--color-success)]'
-                      : member.memberStatus === 'suspended'
-                        ? 'border-l-[var(--color-danger)]'
-                        : 'border-l-[var(--color-border-strong)]'
-                }`}
+                className="ptw-admin-card ptw-admin-card-interactive flex flex-col gap-4 rounded-[var(--ptw-radius-lg)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
               >
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">

@@ -112,11 +112,8 @@ export function AdminStockLogsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
-            Audit Inventaris
-          </p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Buku Besar Stok
           </h1>
@@ -229,11 +226,7 @@ export function AdminStockLogsClient({
             {items.map((item) => (
               <article
                 key={item.id}
-                className={`ptw-admin-card space-y-2 rounded-[var(--ptw-radius-lg)] border-l-[4px] p-4 text-sm ${
-                  item.delta > 0
-                    ? 'border-l-[var(--color-success)]'
-                    : 'border-l-[var(--color-danger)]'
-                }`}
+                className="ptw-admin-card space-y-2 rounded-[var(--ptw-radius-lg)] p-4 text-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold text-[var(--color-text-primary)]">

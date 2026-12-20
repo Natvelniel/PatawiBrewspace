@@ -127,40 +127,40 @@ export function StoreTogglePanel({
     }
   };
 
+  const isDirty =
+    isOpen !== initialStatus.is_open ||
+    closedMessage !== initialStatus.closed_message;
+
   return (
     <section
       aria-labelledby="store-toggle-heading"
-      className={`ptw-admin-card rounded-[var(--ptw-radius-lg)] border-l-[4px] px-4 py-4 sm:px-5 ${
-        isOpen
-          ? 'border-l-[var(--color-success)]'
-          : 'border-l-[var(--color-danger)]'
-      }`}
+      className="ptw-admin-card rounded-[var(--ptw-radius-lg)] px-5 py-4"
     >
       <h2 id="store-toggle-heading" className="sr-only">
         Kontrol Operasional Toko
       </h2>
 
       <form noValidate onSubmit={handleSubmit} className="space-y-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
-          <div className="flex shrink-0 items-center gap-3">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:gap-5">
+          <div className="flex shrink-0 items-center pb-0.5">
             <button
               type="button"
               role="switch"
               aria-checked={isOpen}
               aria-label="Status Toko: Buka atau Tutup"
               onClick={() => updateDraft(!isOpen, closedMessage)}
-              className="group inline-flex min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] pr-2 text-left transition-colors duration-150"
+              className="group inline-flex min-h-[44px] items-center gap-3 rounded-[var(--ptw-radius-md)] pr-2 text-left transition-colors duration-150"
             >
               <span
                 aria-hidden="true"
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full shadow-[inset_0_1px_3px_rgba(0,0,0,0.22)] transition-colors duration-150 ${
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] transition-colors duration-150 ${
                   isOpen
                     ? 'bg-[var(--color-success)]'
                     : 'bg-[var(--color-danger)]'
                 }`}
               >
                 <span
-                  className={`inline-block h-5 w-5 rounded-full bg-[var(--ptw-ivory-50)] shadow-[0_1px_3px_rgba(0,0,0,0.28)] transition-transform duration-150 ${
+                  className={`inline-block h-4 w-4 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-transform duration-150 ease-out ${
                     isOpen ? 'translate-x-6' : 'translate-x-1'
                   }`}
                 />
@@ -184,19 +184,22 @@ export function StoreTogglePanel({
                   )}
                   <span>{isOpen ? 'Toko Buka' : 'Toko Tutup'}</span>
                 </span>
-                <span className="text-xs text-[var(--color-text-secondary)]">
+                <span className="text-xs text-[var(--color-text-muted)]">
                   Storefront &amp; QR Menu
                 </span>
               </span>
             </button>
           </div>
 
-          <div className="hidden h-8 w-px shrink-0 bg-[var(--color-border)] lg:block" aria-hidden="true" />
+          <div
+            className="hidden h-10 w-px shrink-0 bg-[var(--color-border)] lg:block"
+            aria-hidden="true"
+          />
 
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1 space-y-1">
             <label
               htmlFor="store-closed-message"
-              className="shrink-0 text-xs font-semibold text-[var(--color-text-secondary)]"
+              className="block text-xs font-medium text-[var(--color-text-secondary)]"
             >
               Pesan Saat Toko Tutup
             </label>
@@ -207,7 +210,7 @@ export function StoreTogglePanel({
               value={closedMessage}
               onChange={(e) => updateDraft(isOpen, e.target.value)}
               placeholder="Contoh: Sedang full roasting, buka kembali pukul 14.00"
-              className="ptw-admin-input min-h-[44px] min-w-0 flex-1 rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
+              className="ptw-admin-input min-h-[44px] w-full rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
             />
           </div>
 
@@ -215,7 +218,11 @@ export function StoreTogglePanel({
             type="submit"
             disabled={isSaving}
             aria-busy={isSaving}
-            className="ptw-btn-terracotta inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[var(--ptw-radius-md)] px-5 py-2 text-sm font-semibold"
+            className={`ptw-btn-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[var(--ptw-radius-md)] px-5 py-2 text-sm font-semibold transition-[background-color,color,border-color] duration-150 ${
+              isDirty || isSaving
+                ? 'ptw-btn-terracotta'
+                : 'border border-[var(--color-border-strong)] bg-[var(--color-bg-soft)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-oat)]'
+            }`}
           >
             {isSaving ? 'Menyimpan...' : 'Simpan Status'}
           </button>

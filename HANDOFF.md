@@ -58,6 +58,7 @@ node ./node_modules/typescript/bin/tsc --noEmit
 4. `004_beta_customer_fields.sql`
 5. `005_update_patawi_pricelist_2026.sql` (updated in this handoff)
 6. `006_handoff_security_rls.sql` (new; review RLS/policies before applying)
+7. `007_product_images_storage.sql` (creates public `product-images` Supabase Storage bucket with admin-only upload/update/delete policies for JPG/PNG/WebP up to 2 MB)
 
 ## Known caveats / follow-ups
 - `006` RLS assumes Supabase PostgREST access patterns; server-side `postgres`/service-role flows are unaffected (service role bypasses RLS). Review policies against any direct client Supabase queries before production.

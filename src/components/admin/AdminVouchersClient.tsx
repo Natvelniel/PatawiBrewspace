@@ -598,11 +598,8 @@ export function AdminVouchersClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
-            Promosi &amp; Diskon
-          </p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Voucher &amp; Promo
           </h1>
@@ -676,10 +673,8 @@ export function AdminVouchersClient({
             return (
               <article
                 key={voucher.code}
-                className={`ptw-admin-card ptw-admin-card-interactive flex flex-col gap-4 rounded-[var(--ptw-radius-lg)] border-l-[4px] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
-                  voucher.isActive
-                    ? 'border-l-[var(--color-success)]'
-                    : 'border-l-[var(--color-border-strong)] opacity-85'
+                className={`ptw-admin-card ptw-admin-card-interactive flex flex-col gap-4 rounded-[var(--ptw-radius-lg)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
+                  voucher.isActive ? '' : 'opacity-80'
                 }`}
               >
                 <div className="min-w-0 space-y-1.5">

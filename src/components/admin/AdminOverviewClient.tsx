@@ -2,7 +2,6 @@
 
 import {
   ArrowClockwise,
-  ArrowRight,
   CoffeeBean,
   CurrencyCircleDollar,
   Package,
@@ -134,11 +133,8 @@ export function AdminOverviewClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border-strong)] pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-accent)]">
-            Patawi Roastery Ops
-          </p>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-[28px]">
             Ringkasan Operasional
           </h1>
@@ -153,7 +149,7 @@ export function AdminOverviewClient({
           disabled={isRefreshing}
           aria-busy={isRefreshing}
           onClick={() => void refreshOverview()}
-          className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
+          className="ptw-btn-surface ptw-btn-press inline-flex min-h-[44px] items-center gap-2 rounded-[var(--ptw-radius-md)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)]"
         >
           <ArrowClockwise
             size={16}
@@ -195,21 +191,27 @@ export function AdminOverviewClient({
           />
 
           <section aria-label="Metrik operasional hari ini">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div
-                className={`ptw-admin-card ptw-admin-card-interactive flex flex-col justify-between gap-4 rounded-[var(--ptw-radius-lg)] p-5 ${
-                  overview.pendingOrdersCount > 0
-                    ? 'border-l-[4px] border-l-[var(--color-accent)]'
-                    : ''
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--color-text-secondary)]">
-                      Perlu Diproses
-                    </p>
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
+              <div className="ptw-admin-card grid grid-cols-1 divide-y divide-[var(--color-border)] overflow-hidden rounded-[var(--ptw-radius-lg)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="flex flex-col justify-between gap-4 p-5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[var(--color-text-secondary)]">
+                      <span className="text-xs font-semibold">
+                        Perlu Diproses
+                      </span>
+                      <Receipt
+                        size={17}
+                        weight="regular"
+                        aria-hidden="true"
+                        className={
+                          overview.pendingOrdersCount > 0
+                            ? 'text-[var(--color-text-accent)]'
+                            : 'text-[var(--color-text-muted)]'
+                        }
+                      />
+                    </div>
                     <p
-                      className={`font-sans text-3xl font-bold tabular-nums leading-none tracking-tight ${
+                      className={`font-sans text-[30px] font-bold tabular-nums leading-none tracking-tight ${
                         overview.pendingOrdersCount > 0
                           ? 'text-[var(--color-text-accent)]'
                           : 'text-[var(--color-text-primary)]'
@@ -217,77 +219,69 @@ export function AdminOverviewClient({
                     >
                       {overview.pendingOrdersCount}
                     </p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Baru &amp; menunggu bayar
+                    </p>
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="ptw-icon-well flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[var(--color-text-accent)]"
-                  >
-                    <Receipt size={20} weight="duotone" />
-                  </span>
-                </div>
-                <div className="space-y-3 border-t border-[var(--color-border)] pt-3">
-                  <p className="text-xs text-[var(--color-text-secondary)]">
-                    Baru &amp; menunggu bayar
-                  </p>
                   <Link
                     href="/admin/orders?status=Baru"
-                    className={`inline-flex min-h-[40px] w-full items-center justify-between rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold ${
+                    className={`inline-flex min-h-[36px] w-fit items-center text-xs font-semibold ${
                       overview.pendingOrdersCount > 0
-                        ? 'ptw-btn-terracotta'
-                        : 'ptw-btn-surface text-[var(--color-text-primary)]'
+                        ? 'ptw-btn-terracotta rounded-[var(--ptw-radius-md)] px-3'
+                        : 'text-[var(--color-text-accent)] underline decoration-[var(--color-text-accent)]/40 underline-offset-4 hover:decoration-[var(--color-text-accent)]'
                     }`}
                   >
-                    <span>Cek Antrean Baru</span>
-                    <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                    Cek Antrean Baru
                   </Link>
                 </div>
-              </div>
 
-              <div className="ptw-admin-card ptw-admin-card-interactive flex flex-col justify-between gap-4 rounded-[var(--ptw-radius-lg)] p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--color-text-secondary)]">
-                      Pesanan Berjalan
-                    </p>
-                    <p className="font-sans text-3xl font-bold tabular-nums leading-none tracking-tight text-[var(--color-text-primary)]">
+                <div className="flex flex-col justify-between gap-4 p-5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[var(--color-text-secondary)]">
+                      <span className="text-xs font-semibold">
+                        Pesanan Berjalan
+                      </span>
+                      <Package
+                        size={17}
+                        weight="regular"
+                        aria-hidden="true"
+                        className="text-[var(--color-text-muted)]"
+                      />
+                    </div>
+                    <p className="font-sans text-[30px] font-bold tabular-nums leading-none tracking-tight text-[var(--color-text-primary)]">
                       {overview.processingOrdersCount}
                     </p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Diproses, siap, atau dikirim
+                    </p>
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="ptw-icon-well flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[var(--color-text-primary)]"
-                  >
-                    <Package size={20} weight="duotone" />
-                  </span>
-                </div>
-                <div className="space-y-3 border-t border-[var(--color-border)] pt-3">
-                  <p className="text-xs text-[var(--color-text-secondary)]">
-                    Diproses, siap, atau dikirim
-                  </p>
                   <Link
                     href="/admin/orders?status=Diproses"
-                    className="ptw-btn-surface inline-flex min-h-[40px] w-full items-center justify-between rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text-primary)]"
+                    className="inline-flex min-h-[36px] w-fit items-center text-xs font-semibold text-[var(--color-text-secondary)] underline decoration-[var(--color-border-strong)] underline-offset-4 hover:text-[var(--color-text-primary)] hover:decoration-[var(--color-text-primary)]"
                   >
-                    <span>Lihat Pesanan Berjalan</span>
-                    <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                    Lihat Pesanan Berjalan
                   </Link>
                 </div>
-              </div>
 
-              <div
-                className={`ptw-admin-card ptw-admin-card-interactive flex flex-col justify-between gap-4 rounded-[var(--ptw-radius-lg)] p-5 ${
-                  overview.pendingMembersCount > 0
-                    ? 'border-l-[4px] border-l-[var(--color-warning)]'
-                    : ''
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--color-text-secondary)]">
-                      Pengajuan Member
-                    </p>
+                <div className="flex flex-col justify-between gap-4 p-5">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[var(--color-text-secondary)]">
+                      <span className="text-xs font-semibold">
+                        Pengajuan Member
+                      </span>
+                      <UsersThree
+                        size={17}
+                        weight="regular"
+                        aria-hidden="true"
+                        className={
+                          overview.pendingMembersCount > 0
+                            ? 'text-[var(--color-warning)]'
+                            : 'text-[var(--color-text-muted)]'
+                        }
+                      />
+                    </div>
                     <p
-                      className={`font-sans text-3xl font-bold tabular-nums leading-none tracking-tight ${
+                      className={`font-sans text-[30px] font-bold tabular-nums leading-none tracking-tight ${
                         overview.pendingMembersCount > 0
                           ? 'text-[var(--color-warning)]'
                           : 'text-[var(--color-text-primary)]'
@@ -295,65 +289,53 @@ export function AdminOverviewClient({
                     >
                       {overview.pendingMembersCount}
                     </p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Menunggu persetujuan B2B
+                    </p>
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="ptw-icon-well flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[var(--color-warning)]"
-                  >
-                    <UsersThree size={20} weight="duotone" />
-                  </span>
-                </div>
-                <div className="space-y-3 border-t border-[var(--color-border)] pt-3">
-                  <p className="text-xs text-[var(--color-text-secondary)]">
-                    Menunggu persetujuan B2B
-                  </p>
                   <Link
                     href="/admin/members?memberStatus=pending"
-                    className="ptw-btn-surface inline-flex min-h-[40px] w-full items-center justify-between rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold text-[var(--color-text-primary)]"
+                    className="inline-flex min-h-[36px] w-fit items-center text-xs font-semibold text-[var(--color-text-secondary)] underline decoration-[var(--color-border-strong)] underline-offset-4 hover:text-[var(--color-text-primary)] hover:decoration-[var(--color-text-primary)]"
                   >
-                    <span>Tinjau Member</span>
-                    <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                    Tinjau Member
                   </Link>
                 </div>
               </div>
 
               <div className="ptw-admin-kpi-hero flex flex-col justify-between gap-4 rounded-[var(--ptw-radius-lg)] p-5 text-[var(--ptw-ivory-50)]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--ptw-gold-200)]">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--ptw-gold-200)]">
                       Omzet Lunas Hari Ini
-                    </p>
-                    <p className="truncate font-sans text-2xl font-bold tabular-nums leading-tight tracking-tight text-[var(--ptw-ivory-50)]">
-                      {formatRupiah(overview.todayPaidRevenue)}
-                    </p>
+                    </span>
+                    <CurrencyCircleDollar
+                      size={19}
+                      weight="regular"
+                      aria-hidden="true"
+                      className="text-[var(--ptw-crema-300)]"
+                    />
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="ptw-icon-well-dark flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[var(--ptw-crema-300)]"
-                  >
-                    <CurrencyCircleDollar size={21} weight="duotone" />
-                  </span>
-                </div>
-                <div className="space-y-3 border-t border-[var(--ptw-crema-300)]/18 pt-3">
+                  <p className="truncate font-sans text-[28px] font-bold tabular-nums leading-none tracking-tight text-[var(--ptw-ivory-50)]">
+                    {formatRupiah(overview.todayPaidRevenue)}
+                  </p>
                   <p className="text-xs tabular-nums text-[var(--ptw-sand-200)]">
                     <span>{overview.todayOrderCount} pesanan</span> hari ini
                     (WIB)
                   </p>
-                  <Link
-                    href="/admin/orders"
-                    className="ptw-btn-crema inline-flex min-h-[40px] w-full items-center justify-between rounded-[var(--ptw-radius-md)] px-3.5 py-2 text-xs font-semibold"
-                  >
-                    <span>Buka Semua Pesanan</span>
-                    <ArrowRight size={14} weight="bold" aria-hidden="true" />
-                  </Link>
                 </div>
+                <Link
+                  href="/admin/orders"
+                  className="inline-flex min-h-[36px] w-fit items-center text-xs font-semibold text-[var(--ptw-crema-300)] underline decoration-[var(--ptw-crema-300)]/45 underline-offset-4 hover:text-[var(--ptw-ivory-50)]"
+                >
+                  Buka Semua Pesanan
+                </Link>
               </div>
             </div>
           </section>
 
           <div
             className={`grid grid-cols-1 gap-5 lg:items-start ${
-              reports ? 'lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]' : ''
+              reports ? 'lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]' : ''
             }`}
           >
             {reports && (() => {
@@ -361,6 +343,8 @@ export function AdminOverviewClient({
                 0,
                 ...reports.weeklyRevenue.map((d) => d.revenue),
               );
+              const midDayRevenue =
+                maxDayRevenue > 0 ? Math.round(maxDayRevenue / 2) : 0;
               return (
                 <section
                   aria-labelledby="weekly-report-heading"
@@ -380,31 +364,31 @@ export function AdminOverviewClient({
                     </div>
                     <Link
                       href="/admin/vouchers"
-                      className="ptw-btn-surface inline-flex min-h-[40px] items-center rounded-[var(--ptw-radius-md)] px-3 text-xs font-semibold text-[var(--color-text-accent)]"
+                      className="inline-flex min-h-[36px] items-center text-xs font-semibold text-[var(--color-text-accent)] underline decoration-[var(--color-text-accent)]/40 underline-offset-4 hover:text-[var(--color-text-primary)]"
                     >
                       Kelola Voucher
                     </Link>
                   </div>
 
-                  <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="ptw-admin-well rounded-[var(--ptw-radius-md)] px-3.5 py-3">
-                      <dt className="text-xs font-medium text-[var(--color-text-secondary)]">
+                  <dl className="grid grid-cols-1 gap-4 border-y border-[var(--color-border)] py-3.5 sm:grid-cols-3 sm:divide-x sm:divide-[var(--color-border)]">
+                    <div>
+                      <dt className="text-xs text-[var(--color-text-muted)]">
                         Total Omzet Lunas
                       </dt>
                       <dd className="mt-1 font-sans text-lg font-bold tabular-nums text-[var(--color-text-primary)]">
                         {formatRupiah(reports.totalRevenue)}
                       </dd>
                     </div>
-                    <div className="ptw-admin-well rounded-[var(--ptw-radius-md)] px-3.5 py-3">
-                      <dt className="text-xs font-medium text-[var(--color-text-secondary)]">
+                    <div className="sm:pl-4">
+                      <dt className="text-xs text-[var(--color-text-muted)]">
                         Rata-rata (AOV)
                       </dt>
                       <dd className="mt-1 font-sans text-lg font-bold tabular-nums text-[var(--color-text-primary)]">
                         {formatRupiah(reports.aov)}
                       </dd>
                     </div>
-                    <div className="ptw-admin-well rounded-[var(--ptw-radius-md)] px-3.5 py-3">
-                      <dt className="text-xs font-medium text-[var(--color-text-secondary)]">
+                    <div className="sm:pl-4">
+                      <dt className="text-xs text-[var(--color-text-muted)]">
                         Selesai / Total
                       </dt>
                       <dd className="mt-1 font-sans text-lg font-bold tabular-nums text-[var(--color-text-primary)]">
@@ -414,59 +398,68 @@ export function AdminOverviewClient({
                     </div>
                   </dl>
 
-                  <div className="ptw-admin-well relative rounded-[var(--ptw-radius-md)] p-4">
+                  <div className="grid grid-cols-[auto_1fr] items-stretch gap-3 pt-1">
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-4 bottom-10 top-10 flex flex-col justify-between"
+                      className="flex flex-col justify-between pb-7 text-right font-sans text-xs tabular-nums text-[var(--color-text-muted)]"
                     >
-                      <span className="border-t border-dashed border-[var(--color-border-strong)]" />
-                      <span className="border-t border-dashed border-[var(--color-border-strong)]" />
-                      <span className="border-t border-[var(--color-border-strong)]" />
+                      <span>{formatCompactRupiah(maxDayRevenue)}</span>
+                      <span>{formatCompactRupiah(midDayRevenue)}</span>
+                      <span>0</span>
                     </div>
-                    <div className="relative z-10 grid grid-cols-7 gap-2">
-                      {reports.weeklyRevenue.map((day, idx) => {
-                        const isToday = idx === reports.weeklyRevenue.length - 1;
-                        const heightPct =
-                          maxDayRevenue > 0 && day.revenue > 0
-                            ? Math.max(8, Math.round((day.revenue / maxDayRevenue) * 100))
-                            : 0;
-                        return (
-                          <div
-                            key={day.dateKey}
-                            className="group flex flex-col items-center gap-1.5 text-center"
-                            title={`${day.dayLabel}: ${formatRupiah(day.revenue)} (${day.ordersCount} pesanan)`}
-                          >
-                            <span className="text-xs font-semibold tabular-nums text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)]">
-                              {day.revenue > 0
-                                ? formatCompactRupiah(day.revenue)
-                                : '0'}
-                            </span>
-                            <div className="flex h-32 w-full items-end justify-center px-1">
-                              {heightPct > 0 ? (
-                                <div
-                                  className={`w-full max-w-[38px] rounded-t-[8px] transition-[height,opacity] duration-150 group-hover:opacity-90 ${
-                                    isToday
-                                      ? 'ptw-admin-bar'
-                                      : 'ptw-admin-bar-muted group-hover:brightness-95'
-                                  }`}
-                                  style={{ height: `${heightPct}%` }}
-                                />
-                              ) : (
-                                <div className="h-[3px] w-full max-w-[38px] rounded-full bg-[var(--color-border-strong)]" />
-                              )}
-                            </div>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-xs ${
-                                isToday
-                                  ? 'bg-[var(--color-bg-anchor)] font-bold text-[var(--ptw-gold-200)]'
-                                  : 'font-medium text-[var(--color-text-secondary)]'
-                              }`}
+
+                    <div className="relative">
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-7 top-2 flex flex-col justify-between"
+                      >
+                        <span className="border-t border-dashed border-[var(--color-border)]" />
+                        <span className="border-t border-dashed border-[var(--color-border)]" />
+                        <span className="border-t border-[var(--color-border-strong)]" />
+                      </div>
+                      <div className="relative z-10 grid grid-cols-7 gap-2">
+                        {reports.weeklyRevenue.map((day, idx) => {
+                          const isToday = idx === reports.weeklyRevenue.length - 1;
+                          const heightPct =
+                            maxDayRevenue > 0 && day.revenue > 0
+                              ? Math.max(
+                                  6,
+                                  Math.round((day.revenue / maxDayRevenue) * 100),
+                                )
+                              : 0;
+                          return (
+                            <div
+                              key={day.dateKey}
+                              className="group flex flex-col items-center gap-2 text-center"
+                              title={`${day.dayLabel}: ${formatRupiah(day.revenue)} (${day.ordersCount} pesanan)`}
                             >
-                              {day.dayLabel}
-                            </span>
-                          </div>
-                        );
-                      })}
+                              <div className="flex h-36 w-full items-end justify-center pt-2">
+                                {heightPct > 0 ? (
+                                  <div
+                                    className={`w-full max-w-[32px] rounded-t-[6px] ${
+                                      isToday
+                                        ? 'ptw-admin-bar'
+                                        : 'ptw-admin-bar-muted group-hover:bg-[var(--color-accent)]/75'
+                                    }`}
+                                    style={{ height: `${heightPct}%` }}
+                                  />
+                                ) : (
+                                  <div className="h-[2px] w-full max-w-[32px] rounded-full bg-transparent" />
+                                )}
+                              </div>
+                              <span
+                                className={`text-xs ${
+                                  isToday
+                                    ? 'font-bold text-[var(--color-text-primary)]'
+                                    : 'font-medium text-[var(--color-text-muted)]'
+                                }`}
+                              >
+                                {day.dayLabel}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 </section>
@@ -478,17 +471,17 @@ export function AdminOverviewClient({
               className="ptw-admin-card min-w-0 space-y-4 rounded-[var(--ptw-radius-lg)] p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <span
+                <div className="flex items-center gap-2">
+                  <Warning
+                    size={17}
+                    weight="bold"
                     aria-hidden="true"
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ring-1 ring-inset ${
+                    className={
                       overview.lowStockVariants.length > 0
-                        ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] ring-[var(--color-warning)]/25'
-                        : 'bg-[var(--color-success-bg)] text-[var(--color-success)] ring-[var(--color-success)]/25'
-                    }`}
-                  >
-                    <Warning size={18} weight="bold" />
-                  </span>
+                        ? 'text-[var(--color-warning)]'
+                        : 'text-[var(--color-success)]'
+                    }
+                  />
                   <div>
                     <h2
                       id="low-stock-heading"
@@ -496,57 +489,57 @@ export function AdminOverviewClient({
                     >
                       Varian Stok Menipis
                     </h2>
-                    <p className="text-xs text-[var(--color-text-secondary)]">
+                    <p className="text-xs text-[var(--color-text-muted)]">
                       5 bungkus atau kurang
                     </p>
                   </div>
                 </div>
                 <Link
                   href="/admin/products"
-                  className="ptw-btn-surface inline-flex min-h-[40px] items-center rounded-[var(--ptw-radius-md)] px-3 text-xs font-semibold text-[var(--color-text-accent)]"
+                  className="inline-flex min-h-[36px] items-center text-xs font-semibold text-[var(--color-text-accent)] underline decoration-[var(--color-text-accent)]/40 underline-offset-4 hover:text-[var(--color-text-primary)]"
                 >
                   Kelola Semua Produk
                 </Link>
               </div>
 
               {overview.lowStockVariants.length === 0 ? (
-                <div className="ptw-admin-well flex items-center gap-3 rounded-[var(--ptw-radius-md)] p-4">
+                <div className="flex items-start gap-3 py-2">
                   <CoffeeBean
-                    size={22}
-                    weight="duotone"
+                    size={20}
+                    weight="regular"
                     aria-hidden="true"
-                    className="shrink-0 text-[var(--color-success)]"
+                    className="mt-0.5 shrink-0 text-[var(--color-success)]"
                   />
-                  <p className="text-sm text-[var(--color-text-secondary)]">
+                  <p className="text-sm leading-relaxed text-[var(--color-text-secondary)]">
                     Semua varian aktif memiliki stok di atas 5 bungkus. Tidak
                     ada restock mendesak saat ini.
                   </p>
                 </div>
               ) : (
-                <ul className="divide-y divide-[var(--color-border)] rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-soft)]/50">
+                <ul className="divide-y divide-[var(--color-border)]">
                   {overview.lowStockVariants.map((variant) => (
                     <li
                       key={variant.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 transition-colors duration-150 hover:bg-[var(--color-bg-soft)]"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                     >
-                      <div className="min-w-0 space-y-1">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
                           {variant.productName}{' '}
                           <span className="tabular-nums text-[var(--color-text-secondary)]">
                             ({formatGrams(variant.sizeGrams)})
                           </span>
                         </p>
-                        <p className="inline-flex items-center rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-oat)] px-2 py-0.5 font-mono text-xs tabular-nums text-[var(--color-text-secondary)]">
-                          SKU: {variant.sku}
+                        <p className="font-mono text-xs tabular-nums text-[var(--color-text-muted)]">
+                          {variant.sku}
                         </p>
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2">
                         <span
-                          className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2.5 py-1 text-xs font-bold tabular-nums ring-1 ring-inset ${
+                          className={`inline-flex items-center rounded-[var(--ptw-radius-sm)] px-2 py-0.5 text-xs font-semibold tabular-nums ${
                             variant.stock <= 0
-                              ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] ring-[var(--color-danger)]/25'
-                              : 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] ring-[var(--color-warning)]/25'
+                              ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                              : 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]'
                           }`}
                         >
                           {variant.stock <= 0
@@ -569,7 +562,7 @@ export function AdminOverviewClient({
                               triggerElement: event.currentTarget,
                             })
                           }
-                          className="ptw-btn-surface inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-primary)]"
+                          className="ptw-btn-surface ptw-btn-press inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-primary)]"
                         >
                           + Stok
                         </button>

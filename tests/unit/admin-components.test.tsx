@@ -239,7 +239,7 @@ describe('AdminShell navigation, collapse, beta logs gate, and mobile Escape dra
     expect(collapsedActiveLink.className).not.toContain('border-l');
   });
 
-  it('opens mobile drawer dialog, closes on Escape, and restores focus to trigger', () => {
+  it('opens mobile drawer dialog, closes on Escape, and restores focus to trigger', async () => {
     render(
       <AdminShell showBetaLogs={false}>
         <div>Konten</div>
@@ -257,9 +257,11 @@ describe('AdminShell navigation, collapse, beta logs gate, and mobile Escape dra
 
     fireEvent.keyDown(document, { key: 'Escape' });
 
-    expect(
-      screen.queryByRole('dialog', { name: /Navigasi Admin/i }),
-    ).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: /Navigasi Admin/i }),
+      ).not.toBeInTheDocument();
+    });
     expect(document.activeElement).toBe(mobileTrigger);
   });
 });
