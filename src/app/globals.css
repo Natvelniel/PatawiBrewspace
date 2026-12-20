@@ -212,88 +212,76 @@
   }
 }
 
-/* Intro splash keyframes (multi-beat choreographed sequence) */
-@keyframes ptw-intro-draw {
-  from { stroke-dashoffset: 100; }
-  to { stroke-dashoffset: 0; }
+@keyframes ptw-cine-aperture {
+  0% {
+    opacity: 0;
+    clip-path: inset(28% 36% 28% 36% round 28px);
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0% 0% 0% 0% round 28px);
+    transform: scale(1);
+  }
 }
 
-@keyframes ptw-intro-wave {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50px); }
+@keyframes ptw-cine-photo {
+  from { transform: scale(1.18); }
+  to { transform: scale(1.03); }
 }
 
-@keyframes ptw-intro-spout {
+@keyframes ptw-cine-frame {
   from {
     opacity: 0;
-    transform: translateY(-16px);
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ptw-cine-letter {
+  from {
+    opacity: 0;
+    transform: translateY(112%);
+    filter: blur(5px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0px);
   }
 }
 
-@keyframes ptw-intro-stream {
-  0%, 100% { transform: scaleX(1); }
-  50% { transform: scaleX(0.76); }
-}
-
-@keyframes ptw-intro-dial {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes ptw-intro-bean-1 {
-  0% { opacity: 0; transform: translate(-28px, 16px) rotate(-40deg) scale(0.5); }
-  35% { opacity: 1; transform: translate(0, 0) rotate(-18deg) scale(1); }
-  100% { opacity: 0.92; transform: translate(6px, -10px) rotate(-6deg) scale(1); }
-}
-
-@keyframes ptw-intro-bean-2 {
-  0% { opacity: 0; transform: translate(26px, 18px) rotate(50deg) scale(0.5); }
-  35% { opacity: 1; transform: translate(0, 0) rotate(24deg) scale(1); }
-  100% { opacity: 0.88; transform: translate(-8px, -12px) rotate(10deg) scale(1); }
-}
-
-@keyframes ptw-intro-bean-3 {
-  0% { opacity: 0; transform: translate(24px, -14px) rotate(-25deg) scale(0.5); }
-  35% { opacity: 1; transform: translate(0, 0) rotate(32deg) scale(1); }
-  100% { opacity: 0.85; transform: translate(-6px, 8px) rotate(44deg) scale(1); }
-}
-
-@keyframes ptw-intro-ghost-left {
-  from { transform: translateX(0); }
-  to { transform: translateX(-14%); }
-}
-
-@keyframes ptw-intro-ghost-right {
-  from { transform: translateX(-14%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes ptw-intro-letter {
+@keyframes ptw-cine-sub {
   from {
     opacity: 0;
-    transform: translateY(112%) rotate(6deg);
+    transform: translateY(110%);
     filter: blur(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) rotate(0deg);
+    transform: translateY(0);
     filter: blur(0px);
   }
 }
 
-@keyframes ptw-intro-rule {
-  from { transform: scaleX(0); opacity: 0; }
-  to { transform: scaleX(1); opacity: 1; }
+@keyframes ptw-cine-rule {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
 }
 
-@keyframes ptw-intro-mask-up {
+@keyframes ptw-cine-tagline {
   from {
     opacity: 0;
-    transform: translateY(112%);
+    transform: translateY(10px);
     filter: blur(3px);
   }
   to {
@@ -303,17 +291,14 @@
   }
 }
 
-@keyframes ptw-intro-fade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-    filter: blur(3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    filter: blur(0px);
-  }
+@keyframes ptw-cine-meta {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ptw-cine-spotlight {
+  0% { transform: scale(0.9) translate(-3%, -2%); opacity: 0.72; }
+  100% { transform: scale(1.12) translate(3%, 2%); opacity: 1; }
 }
 
 /* Hero & card choreographed entrances */
@@ -698,146 +683,95 @@
     animation: ptw-tab-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* Creative Multi-Beat Espresso Extraction Intro + 5-Blade Shutter Reveal */
-  .ptw-intro-root {
+  /* Cinematic Widescreen Brand Intro (seamless dark espresso film frame) */
+  .ptw-cine-root {
     position: fixed;
     inset: 0;
     z-index: 80;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     overflow: hidden;
     pointer-events: auto;
   }
-  .ptw-intro-root[data-phase='shutter-exit'] {
+  .ptw-cine-root.is-exit {
     pointer-events: none;
   }
-  .ptw-intro-blade {
-    position: relative;
-    height: 100%;
-    background: linear-gradient(180deg, #27140C 0%, #1A0E08 60%, #120905 100%);
+  .ptw-cine-wipe-crema {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #9E4B14 0%, #D9793B 55%, #FDB882 100%);
     transform: translateY(0);
-    transition: transform 640ms cubic-bezier(0.76, 0, 0.24, 1);
-    box-shadow: inset -1px 0 0 rgba(253, 184, 130, 0.05);
+    transition: transform 740ms cubic-bezier(0.77, 0, 0.175, 1) 90ms;
   }
-  .ptw-intro-blade.is-exit {
-    transform: translateY(-102%);
+  .ptw-cine-wipe-crema.is-exit {
+    transform: translateY(-100%);
   }
-  .ptw-intro-ghost-top,
-  .ptw-intro-ghost-bottom {
+  .ptw-cine-backdrop {
     position: absolute;
-    left: 0;
-    color: transparent;
-    -webkit-text-stroke: 1px rgba(253, 184, 130, 0.075);
-    user-select: none;
+    inset: 0;
+    background: linear-gradient(160deg, #1E100A 0%, #140B07 52%, #0E0704 100%);
+    transform: translateY(0);
+    transition: transform 680ms cubic-bezier(0.77, 0, 0.175, 1);
   }
-  .ptw-intro-ghost-top {
-    top: 8%;
-    animation: ptw-intro-ghost-left 6s linear infinite alternate;
+  .ptw-cine-backdrop.is-exit {
+    transform: translateY(-100%);
   }
-  .ptw-intro-ghost-bottom {
-    bottom: 8%;
-    animation: ptw-intro-ghost-right 6s linear infinite alternate;
-  }
-  .ptw-intro-dial {
-    animation: ptw-intro-dial 18s linear infinite;
-  }
-  .ptw-intro-spout {
-    animation: ptw-intro-spout 520ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
-  }
-  .ptw-intro-stream {
-    transform-origin: center;
-    animation: ptw-intro-stream 240ms ease-in-out infinite;
-  }
-  .ptw-intro-wave {
-    animation: ptw-intro-wave 1.1s linear infinite;
-  }
-  .ptw-intro-bean {
+  .ptw-cine-spotlight {
     position: absolute;
+    inset: -12%;
+    background: radial-gradient(
+      ellipse 56% 50% at 50% 48%,
+      rgba(181, 88, 26, 0.34) 0%,
+      rgba(110, 51, 18, 0.16) 38%,
+      rgba(14, 7, 4, 0) 72%
+    );
+    animation: ptw-cine-spotlight 3.4s ease-in-out alternate infinite;
+  }
+  .ptw-cine-grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.04;
     pointer-events: none;
-    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  .ptw-intro-bean-1 {
-    left: 6%;
-    top: 22%;
-    animation: ptw-intro-bean-1 3.2s cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
-  }
-  .ptw-intro-bean-2 {
-    right: 6%;
-    bottom: 22%;
-    animation: ptw-intro-bean-2 3.2s cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
-  }
-  .ptw-intro-bean-3 {
-    right: 12%;
-    top: 14%;
-    animation: ptw-intro-bean-3 3.2s cubic-bezier(0.22, 1, 0.36, 1) 580ms both;
-  }
-  .ptw-intro-stage {
+  .ptw-cine-content {
     position: relative;
     z-index: 10;
+    width: 100%;
+    height: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding: 0 1.5rem;
-    text-align: center;
-    user-select: none;
     transition:
-      opacity 280ms ease-out,
-      transform 300ms ease-out,
-      filter 260ms ease-out;
+      opacity 300ms ease-out,
+      transform 460ms cubic-bezier(0.77, 0, 0.175, 1),
+      filter 300ms ease-out;
   }
-  .ptw-intro-stage.is-exit {
+  .ptw-cine-content.is-exit {
     opacity: 0;
-    transform: translateY(-20px) scale(0.98);
+    transform: translateY(-32px) scale(0.985);
     filter: blur(4px);
   }
-  .ptw-intro-skip {
-    position: absolute;
-    right: 1.5rem;
-    bottom: 1.75rem;
-    z-index: 20;
-    min-height: 40px;
-    padding: 0 1rem;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #EFE6D9;
-    font-size: 0.75rem;
-    font-weight: 600;
-    transition:
-      background-color 150ms ease-out,
-      opacity 220ms ease-out;
+  .ptw-cine-meta {
+    animation: ptw-cine-meta 520ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
   }
-  .ptw-intro-skip:hover {
-    background-color: rgba(255, 255, 255, 0.16);
+  .ptw-cine-frame {
+    animation: ptw-cine-frame 760ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
   }
-  .ptw-intro-skip.is-exit {
-    opacity: 0;
-    pointer-events: none;
+  .ptw-cine-aperture {
+    animation: ptw-cine-aperture 980ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
   }
-  .ptw-intro-draw {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
-    animation: ptw-intro-draw 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  .ptw-cine-photo {
+    animation: ptw-cine-photo 3.2s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .ptw-intro-steam {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
-    animation: ptw-intro-draw 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  .ptw-cine-letter {
+    animation: ptw-cine-letter 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .ptw-intro-letter {
-    transform-origin: left bottom;
-    animation: ptw-intro-letter 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  .ptw-cine-rule {
+    animation: ptw-cine-rule 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .ptw-intro-rule {
-    transform-origin: center;
-    animation: ptw-intro-rule 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  .ptw-cine-sub {
+    animation: ptw-cine-sub 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .ptw-intro-mask-up {
-    animation: ptw-intro-mask-up 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .ptw-intro-fade {
-    animation: ptw-intro-fade 460ms ease-out both;
+  .ptw-cine-tagline {
+    animation: ptw-cine-tagline 540ms ease-out both;
   }
 
   /* Hero choreography — fires cleanly once intro curtain starts lifting */
@@ -910,7 +844,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ptw-intro-root {
+    .ptw-cine-root {
       display: none;
     }
     [data-intro-ready='false'] .ptw-hero-rise,
