@@ -2,12 +2,12 @@
 
 import React, { useRef, useState } from 'react';
 import {
-  CheckCircle2,
+  CheckCircle,
   FileText,
-  Navigation,
-  Home,
-  Mail,
-} from 'lucide-react';
+  NavigationArrow,
+  House,
+  Envelope,
+} from '@phosphor-icons/react';
 import type { BrewOrderView } from '@/context/BrewSpaceProvider';
 import {
   useDialogFocusRestore,
@@ -62,7 +62,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="mx-auto w-14 h-14 rounded-full bg-[var(--color-success-bg)] border border-[var(--color-success)]/30 flex items-center justify-center text-[var(--color-success)] mb-3">
-            <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
+            <CheckCircle className="w-8 h-8" aria-hidden="true" />
           </div>
 
           <span className="inline-flex items-center text-xs font-bold text-[var(--color-success)] bg-[var(--color-success-bg)] px-3 py-1 rounded-full mb-2">
@@ -83,7 +83,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
           {customerEmail && (
             <div className="mt-4 bg-white p-3.5 rounded-[12px] border border-[var(--color-border)] text-left space-y-1">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-text-primary)]">
-                <Mail className="w-4 h-4 text-[var(--color-text-accent)] shrink-0" aria-hidden="true" />
+                <Envelope className="w-4 h-4 text-[var(--color-text-accent)] shrink-0" aria-hidden="true" />
                 <span>Invoice Digital Diterbitkan</span>
               </div>
               <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
@@ -147,7 +147,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
               onClick={onTrack}
               className="w-full min-h-[46px] ptw-btn-espresso rounded-full font-semibold text-sm inline-flex items-center justify-center gap-2"
             >
-              <Navigation className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+              <NavigationArrow className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
               <span>Lacak Pesanan</span>
             </button>
 
@@ -156,7 +156,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
               onClick={onHome}
               className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             >
-              <Home className="w-4 h-4" aria-hidden="true" />
+              <House className="w-4 h-4" aria-hidden="true" />
               <span>Kembali ke Beranda</span>
             </button>
           </div>

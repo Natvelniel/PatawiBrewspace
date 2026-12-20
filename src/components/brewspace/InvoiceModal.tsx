@@ -2,7 +2,12 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { X, Download, CheckCircle2, Mail } from 'lucide-react';
+import {
+  X,
+  DownloadSimple,
+  CheckCircle,
+  Envelope,
+} from '@phosphor-icons/react';
 import {
   useBrewSpace,
   type BrewOrderView,
@@ -144,7 +149,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                     : 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]'
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
                 {order.isPaymentVerified ? 'LUNAS' : 'MENUNGGU BAYAR'}
               </span>
             </div>
@@ -285,7 +290,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             onClick={handleResendEmail}
             className="min-h-[44px] ptw-btn-surface rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5"
           >
-            <Mail className="w-4 h-4 text-[var(--color-text-accent)]" aria-hidden="true" />
+            <Envelope className="w-4 h-4 text-[var(--color-text-accent)]" aria-hidden="true" />
             <span>{sendingEmail ? 'Mengirim...' : 'Kirim Ulang Email'}</span>
           </button>
           <button
@@ -293,7 +298,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             onClick={handleDownload}
             className="min-h-[44px] ptw-btn-espresso rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5"
           >
-            <Download className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+            <DownloadSimple className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
             <span>Cetak / Unduh PDF</span>
           </button>
         </div>

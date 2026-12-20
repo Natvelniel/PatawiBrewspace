@@ -276,35 +276,6 @@ export interface AdminReportsResponse {
   }>;
 }
 
-export interface DeliveryEarningDto {
-  id: string;
-  orderId: string;
-  amount: number;
-  status: 'credited' | 'paid_out';
-  createdAt: string;
-}
-
-export interface DeliveryDashboardResponse {
-  courier: {
-    id: string;
-    fullName: string;
-    phoneWa: string | null;
-    avatarUrl: string;
-    courierVehicle: string;
-    courierPlate: string;
-    courierStatus: 'available' | 'busy' | 'offline';
-  };
-  activeOrders: OrderDetail[];
-  pendingRoasteryOrders: OrderDetail[];
-  historyOrders: OrderDetail[];
-  earnings: {
-    totalEarnings: number;
-    todayEarnings: number;
-    completedCount: number;
-    recentEntries: DeliveryEarningDto[];
-  };
-}
-
 export interface OrderItemDetail {
   id: string;
   productId: string;

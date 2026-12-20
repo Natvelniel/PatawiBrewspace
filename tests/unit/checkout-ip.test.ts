@@ -25,10 +25,10 @@ describe('getClientIp header precedence', () => {
     expect(getClientIp(request)).toBe('198.51.100.20');
   });
 
-  it('falls back to x-forwarded-for first hop, then unknown when empty', () => {
+  it('falls back to rightmost x-forwarded-for hop appended by proxy, then unknown when empty', () => {
     const forwardedReq = new Request('http://localhost/api/orders', {
       headers: {
-        'x-forwarded-for': ' 198.51.100.77 , 10.0.0.2 ',
+        'x-forwarded-for': ' 203.0.113.99 , 198.51.100.77 ',
       },
     });
     expect(getClientIp(forwardedReq)).toBe('198.51.100.77');

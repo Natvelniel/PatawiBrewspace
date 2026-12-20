@@ -2,10 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { getPaymentAdapter } from '@/lib/adapters/payment';
 import type { ServerEnv } from '@/lib/config/env';
 import { buildBrewSpaceOrderSteps } from '@/lib/services/order-state';
-import {
-  computeShippingFromConfig,
-  FIXED_COURIER_RATES,
-} from '@/lib/services/shipping';
+import { computeShippingFromConfig } from '@/lib/services/shipping';
 import { computeVoucherDiscount } from '@/lib/services/vouchers';
 
 const MIDTRANS_PROD_ENV: ServerEnv = {
@@ -117,15 +114,27 @@ describe('BrewSpace vouchers & discounts', () => {
 });
 
 describe('BrewSpace shipping presets & order 6-step timeline', () => {
-  it('applies fixed MVP courier rates authoritatively', () => {
-    expect(FIXED_COURIER_RATES.gosend.fee).toBe(15000);
-    expect(FIXED_COURIER_RATES.jne_reg.fee).toBe(22000);
-    expect(FIXED_COURIER_RATES.jne_yes.fee).toBe(35000);
-    expect(FIXED_COURIER_RATES.pickup.fee).toBe(0);
+  it('applies DB-configured courier preset rates authoritatively and fails closed when config is missing', () => {
+    const dbConfig = {
+      methods: {
+        self_pickup: { enabled: true, label: 'Pick Up di Outlet', flat_fee: 0 },
+        in_house: { enabled: true, label: 'Kurir In-House', flat_fee: 15000, areas: ['Purwokerto'] },
+        expedition: { enabled: true, label: 'Ekspedisi', rate_per_kg: 22000 },
+      },
+      couriers: {
+        gosend: { enabled: true, label: 'Kurir In-House (Area Purwokerto)', flat_fee: 15000 },
+        jne_reg: { enabled: true, label: 'JNE Regular / SiCepat', flat_fee: 22000 },
+        jne_yes: { enabled: true, label: 'JNE YES (Next Day)', flat_fee: 35000 },
+        pickup: { enabled: true, label: 'Pick Up di Outlet (Purwokerto)', flat_fee: 0 },
+      },
+    };
 
-    const quote = computeShippingFromConfig(null, 560, 'in_house', '', 'gosend');
+    const quote = computeShippingFromConfig(dbConfig, 560, 'in_house', '', 'gosend');
     expect(quote.shippingCost).toBe(15000);
-    expect(quote.label).toContain('GoSend');
+    expect(quote.label).toContain('Purwokerto');
+    expect(() => computeShippingFromConfig(null, 560, 'in_house', '', 'gosend')).toThrow(
+      /Konfigurasi pengiriman tidak tersedia/,
+    );
   });
 
   it('maps order DB statuses and handover/pickup flags to 6-step timeline', () => {

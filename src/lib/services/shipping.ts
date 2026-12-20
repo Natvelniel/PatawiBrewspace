@@ -15,13 +15,6 @@ import { shippingQuoteInputSchema } from '@/lib/validators/checkout';
 
 
 
-// Backward-compat export for tests/tools; runtime quote uses DB shipping_config.
-export const FIXED_COURIER_RATES: Record<string, { fee: number; label: string; estimatedNote: string }> = {
-  gosend: { fee: 15000, label: 'Kurir In-House (Area Purwokerto)', estimatedNote: 'Kilat 25-60 Menit (Area Purwokerto)' },
-  jne_reg: { fee: 22000, label: 'JNE Regular / SiCepat', estimatedNote: 'Estimasi 2-3 Hari' },
-  jne_yes: { fee: 35000, label: 'JNE YES (Next Day)', estimatedNote: 'Besok Sampai (Kota Besar)' },
-  pickup: { fee: 0, label: 'Pick Up di Outlet (Purwokerto)', estimatedNote: 'Ambil di outlet Patawi' },
-};
 const COURIER_SERVICE_METHOD: Record<CourierService, ShippingMethod> = {
   gosend: 'in_house',
   jne_reg: 'expedition',

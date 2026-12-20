@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   X,
-  RotateCcw,
+  ArrowCounterClockwise,
   Check,
   SlidersHorizontal,
-  ArrowUpDown,
-} from 'lucide-react';
+  ArrowsDownUp,
+} from '@phosphor-icons/react';
 import {
   getNormalizedPricePerKg,
   matchesProductCategory,
@@ -143,7 +143,7 @@ const FilterModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               onClick={handleResetDraft}
               className="min-h-[44px] px-3 rounded-full text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-soft)] inline-flex items-center gap-1"
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowCounterClockwise className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset</span>
             </button>
             <button
@@ -267,7 +267,7 @@ const FilterModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
           <fieldset className="space-y-2">
             <legend className="text-xs font-bold text-[var(--color-text-primary)] flex items-center gap-1.5">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[var(--color-text-accent)]" aria-hidden="true" />
+              <ArrowsDownUp className="w-3.5 h-3.5 text-[var(--color-text-accent)]" aria-hidden="true" />
               <span>Urutkan Berdasarkan</span>
             </legend>
             <div className="space-y-2">

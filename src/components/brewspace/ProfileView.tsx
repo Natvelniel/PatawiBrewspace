@@ -7,13 +7,13 @@ import {
   MapPin,
   Coffee,
   CreditCard,
-  LogOut,
-  ChevronRight,
+  SignOut,
+  CaretRight,
   User as UserIcon,
-  LogIn,
+  SignIn,
   Flame,
   ArrowRight,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 
 export const ProfileView: React.FC = () => {
@@ -139,7 +139,7 @@ export const ProfileView: React.FC = () => {
             onClick={() => setShowAuthModal(true)}
             className="min-h-[48px] px-8 ptw-btn-espresso rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2"
           >
-            <LogIn className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+            <SignIn className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
             <span>Masuk / Daftar Akun</span>
           </button>
         </section>
@@ -208,7 +208,8 @@ export const ProfileView: React.FC = () => {
                   className="min-w-[44px] min-h-[44px] rounded-full hover:bg-[var(--color-danger-bg)] text-[var(--color-danger)] flex items-center justify-center shrink-0 transition-colors"
                 >
                   <Heart
-                    className="w-4 h-4 fill-[var(--color-danger)]"
+                    className="w-4 h-4 text-[var(--color-danger)]"
+                    weight="fill"
                     aria-hidden="true"
                   />
                 </button>
@@ -262,7 +263,7 @@ export const ProfileView: React.FC = () => {
               </p>
             </div>
           </div>
-          <ChevronRight
+          <CaretRight
             className="w-4 h-4 text-[var(--color-text-muted)] shrink-0"
             aria-hidden="true"
           />
@@ -291,7 +292,7 @@ export const ProfileView: React.FC = () => {
           onClick={() => void logout()}
           className="min-h-[48px] w-full ptw-btn-surface text-[var(--color-danger)] rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[var(--color-danger-bg)] hover:border-[var(--color-danger)]/30"
         >
-          <LogOut className="w-4 h-4" aria-hidden="true" />
+          <SignOut className="w-4 h-4" aria-hidden="true" />
           <span>Keluar dari Akun</span>
         </button>
       )}

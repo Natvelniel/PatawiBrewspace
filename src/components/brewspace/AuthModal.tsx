@@ -5,14 +5,14 @@ import Link from 'next/link';
 import {
   X,
   Lock,
-  Mail,
+  Envelope,
   User,
   Eye,
-  EyeOff,
+  EyeSlash,
   ArrowRight,
-  LogOut,
+  SignOut,
   Flame,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 import {
   useDialogFocusRestore,
@@ -68,6 +68,10 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           setErrorMsg(res.error || 'Email atau password tidak sesuai.');
         }
       } else {
+        if (password.length < 8) {
+          setErrorMsg('Password minimal 8 karakter.');
+          return;
+        }
         const res = await signUpWithEmail(
           fullName || email.split('@')[0],
           email,
@@ -189,7 +193,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 onClick={() => void logout()}
                 className="min-h-[44px] w-full ptw-btn-surface text-[var(--color-danger)] rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--color-danger-bg)]"
               >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
+                <SignOut className="w-4 h-4" aria-hidden="true" />
                 <span>Keluar dari Akun</span>
               </button>
             </div>
@@ -277,7 +281,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     Email
                   </label>
                   <div className="flex items-center gap-2.5 bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3 min-h-[46px] focus-within:ring-2 focus-within:ring-[var(--color-accent)]">
-                    <Mail className="w-4 h-4 text-[var(--color-text-accent)] shrink-0" aria-hidden="true" />
+                    <Envelope className="w-4 h-4 text-[var(--color-text-accent)] shrink-0" aria-hidden="true" />
                     <input
                       id="auth-email"
                       type="email"
@@ -308,7 +312,12 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                       }
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimal 6 karakter"
+                      placeholder={
+                        authMode === 'register'
+                          ? 'Minimal 8 karakter'
+                          : 'Masukkan password'
+                      }
+                      minLength={authMode === 'register' ? 8 : undefined}
                       required
                       className="w-full bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-hidden"
                     />
@@ -321,7 +330,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                       }
                     >
                       {showPassword ? (
-                        <EyeOff className="w-4 h-4" aria-hidden="true" />
+                        <EyeSlash className="w-4 h-4" aria-hidden="true" />
                       ) : (
                         <Eye className="w-4 h-4" aria-hidden="true" />
                       )}

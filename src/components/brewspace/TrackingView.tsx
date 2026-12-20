@@ -2,16 +2,16 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  Bike,
+  Bicycle,
   Clock,
-  FileDown,
+  FileArrowDown,
   MapPin,
-  RefreshCw,
-  RotateCcw,
-  Store,
+  ArrowsClockwise,
+  ArrowCounterClockwise,
+  Storefront,
   Check,
   QrCode,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import {
   useBrewSpace,
   type BrewOrderView,
@@ -72,7 +72,7 @@ export const TrackingView: React.FC = () => {
           disabled={refreshing}
           className="min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5"
         >
-          <RefreshCw
+          <ArrowsClockwise
             className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
@@ -126,9 +126,9 @@ export const TrackingView: React.FC = () => {
 
                 <span className="inline-flex items-center gap-1.5 bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)] px-3 py-1.5 rounded-full text-xs font-semibold">
                   {order.type === 'pickup' ? (
-                    <Store className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Storefront className="w-3.5 h-3.5" aria-hidden="true" />
                   ) : (
-                    <Bike className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Bicycle className="w-3.5 h-3.5" aria-hidden="true" />
                   )}
                   <span>{order.dbStatus}</span>
                 </span>
@@ -276,7 +276,7 @@ export const TrackingView: React.FC = () => {
                     onClick={() => setInvoiceOrder(order)}
                     className="min-h-[44px] flex-1 ptw-btn-surface rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                   >
-                    <FileDown
+                    <FileArrowDown
                       className="w-4 h-4 text-[var(--color-text-accent)]"
                       aria-hidden="true"
                     />
@@ -287,7 +287,7 @@ export const TrackingView: React.FC = () => {
                     onClick={() => reorderOrder(order)}
                     className="min-h-[44px] flex-1 ptw-btn-espresso rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                   >
-                    <RotateCcw
+                    <ArrowCounterClockwise
                       className="w-4 h-4 text-[var(--ptw-crema-300)]"
                       aria-hidden="true"
                     />

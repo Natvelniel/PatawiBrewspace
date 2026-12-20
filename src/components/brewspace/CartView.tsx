@@ -2,23 +2,23 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Trash2,
+  Trash,
   Minus,
   Plus,
   Tag,
   ArrowRight,
   ArrowLeft,
   Truck,
-  Store,
+  Storefront,
   MapPin,
   ShoppingBag,
   Package,
-  Zap,
-  AlertCircle,
+  Lightning,
+  WarningCircle,
   Check,
   X,
-  Pencil,
-} from 'lucide-react';
+  PencilSimple,
+} from '@phosphor-icons/react';
 import {
   useBrewSpace,
   type BrewCustomerInfo,
@@ -74,7 +74,7 @@ const COURIER_OPTIONS: {
     id: 'gosend',
     label: 'Kurir In-House (Area Purwokerto)',
     desc: 'Pengantaran cepat area Purwokerto & Sokaraja',
-    icon: Zap,
+    icon: Lightning,
   },
   {
     id: 'jne_reg',
@@ -92,7 +92,7 @@ const COURIER_OPTIONS: {
     id: 'pickup',
     label: 'Pick Up di Outlet Purwokerto Utara',
     desc: 'Gratis ongkir · Perum Puri Intan No 91 Pabuaran',
-    icon: Store,
+    icon: Storefront,
   },
 ];
 
@@ -521,7 +521,7 @@ export const CartView: React.FC = () => {
                         aria-label={`Hapus ${item.product.name} dari keranjang`}
                         className="min-w-[44px] min-h-[44px] rounded-full hover:bg-[var(--color-danger-bg)] text-[var(--color-text-muted)] hover:text-[var(--color-danger)] flex items-center justify-center shrink-0 transition-colors"
                       >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        <Trash className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
 
@@ -603,7 +603,7 @@ export const CartView: React.FC = () => {
                         }}
                         className="min-h-[36px] px-2.5 text-xs font-semibold text-[var(--color-text-accent)] hover:underline inline-flex items-center gap-1 shrink-0"
                       >
-                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        <PencilSimple className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Ubah Catatan</span>
                       </button>
                     </div>
@@ -729,7 +729,7 @@ export const CartView: React.FC = () => {
                 className="rounded-[16px] bg-[var(--color-danger-bg)] border border-[var(--color-danger)]/40 p-4 space-y-1.5 text-sm text-[var(--color-danger)] focus:outline-2 focus:outline-[var(--color-danger)]"
               >
                 <p className="font-bold flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <WarningCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                   Mohon lengkapi data berikut sebelum melanjutkan:
                 </p>
                 <ul className="list-disc pl-6 text-xs space-y-0.5">

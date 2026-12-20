@@ -5,11 +5,11 @@ import QRCode from 'qrcode';
 import {
   X,
   QrCode,
-  CheckCircle2,
+  CheckCircle,
   ShieldCheck,
   Timer,
-  ExternalLink,
-} from 'lucide-react';
+  ArrowSquareOut,
+} from '@phosphor-icons/react';
 import {
   useBrewSpace,
   type BrewOrderView,
@@ -24,6 +24,21 @@ interface QRISPaymentModalProps {
   accessToken: string | null;
   onSuccess: (order: BrewOrderView) => void;
   onClose: () => void;
+}
+
+function isSafePaymentHref(url: string | null | undefined): url is string {
+  if (!url) return false;
+  if (url.startsWith('/') && !url.startsWith('//')) return true;
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === 'https:' ||
+      (parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))
+    );
+  } catch {
+    return false;
+  }
 }
 
 export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
@@ -189,7 +204,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
               onClick={handleSimulatePayment}
               className="w-full min-h-[48px] ptw-btn-espresso rounded-full font-semibold text-xs inline-flex items-center justify-center gap-2"
             >
-              <CheckCircle2 className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+              <CheckCircle className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
               <span>
                 {isProcessing
                   ? 'Memverifikasi Pembayaran...'
@@ -198,14 +213,14 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
             </button>
           )}
 
-          {order.paymentUrl && !order.canSimulate && (
+          {isSafePaymentHref(order.paymentUrl) && !order.canSimulate && (
             <a
               href={order.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full min-h-[48px] ptw-btn-espresso rounded-full font-semibold text-xs inline-flex items-center justify-center gap-2"
             >
-              <ExternalLink className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
+              <ArrowSquareOut className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
               <span>Buka Halaman Pembayaran Midtrans</span>
             </a>
           )}

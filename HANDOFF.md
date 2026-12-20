@@ -37,7 +37,7 @@
 - **Migrations/assets**
   - `supabase/migrations/005_update_patawi_pricelist_2026.sql`: fixed OR-parentheses in stock-movement seed insert; unified `shipping_config` seed/update to Purwokerto Utara + `methods` + `couriers` (no Jakarta/Senopati).
   - Added `supabase/migrations/006_handoff_security_rls.sql` (review before apply): enables RLS, adds minimal safe policies (public catalog read active rows, own-profile/orders/favorites/earnings reads), adds `courier_earnings(order_id)` unique index for idempotent credit, and supporting indexes. No direct client-write policies for sensitive tables.
-  - Public cleanup: removed 69 confirmed-unreferenced hashed `public/assets/*` files (kept `patawi-*.jpg` and assets referenced by source: `048b7.png`, `9e21e.png`, `c291c.png`).
+  - Public cleanup: removed 70 confirmed-unreferenced hashed `public/assets/*` files (including `048b7.png`; kept `patawi-*.jpg` and assets referenced by source: `9e21e.png`, `c291c.png`, plus legacy `004` seed PNGs for historical orders).
 
 ## Env / config notes
 - Required (existing): `APP_BASE_URL`, Supabase keys, `DATABASE_URL`, payment/WA/rate-limit/turnstile vars per `src/lib/config/env.ts`.
@@ -64,3 +64,12 @@ node ./node_modules/typescript/bin/tsc --noEmit
 - PPN is disabled by default; confirm legal/tax requirement before enabling.
 - There may be other in-progress/uncommitted frontend changes in this worktree from parallel tasks; this handoff did not modify or revert them.
 - Legacy `store_settings.shipping_config` rows with old Jakarta/Senopati courier presets are normalized by migration 005 update; if a live DB already has custom values, review merge before applying.
+
+## Security & DDoS Production Checklist
+- **Re-run migration `006_handoff_security_rls.sql`**: Drops the legacy `user_profiles_update_own` RLS policy (prevents privilege escalation if `UPDATE` is ever granted to `authenticated`) and revokes direct `SELECT` on `public.vouchers` from `anon`/`authenticated`.
+- **Cloudflare / Edge WAF (recommended for DDoS)**: App-level rate limiting (Upstash Redis) protects routes from brute-force and modest abuse, not volumetric L3/L4 or botnet L7 DDoS. Place Cloudflare (Proxy ON, WAF, Bot Fight Mode, Rate Limiting rules) in front of Vercel or VPS/Caddy.
+- **VPS / Caddy IP header**: `Caddyfile` overwrites `X-Real-IP` with `{remote_host}`. If Cloudflare sits in front of Caddy, restrict firewall ingress to Cloudflare IP ranges and switch `header_up X-Real-IP` to `{http.request.header.CF-Connecting-IP}`.
+- **Order-expiry cron frequency**: Trigger `/api/cron/expire-orders` every 5–15 minutes (via VPS cron, `pg_cron`, or external scheduler) with `Authorization: Bearer <CRON_SECRET>` so unpaid bot orders cannot lock inventory for 24 hours.
+- **Supabase Auth password policy**: Set minimum password length to **8 characters** in Supabase Dashboard to match `AuthModal.tsx` and `AuthTabs.tsx`.
+- **Dependency follow-up (`zod`)**: `npm audit --omit=dev` flags `zod <4.6.6` (GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized collections). Mitigated operationally by the 128 KB body size cap in `parseJsonBody()`, and scheduled as a separate major upgrade to `zod@4.6.7+`.
+- **Production env guard**: `APP_ENV=production` now fails fast if `PAYMENT_DRIVER=simulator`/`midtrans_sandbox`, `MIDTRANS_IS_PRODUCTION!=true` (for `midtrans`), `RATE_LIMIT_DRIVER=memory`, `TURNSTILE_ENABLED!=true`, `CRON_SECRET < 32 chars`, or required gateway/Upstash/Turnstile keys are empty. `RESEND_API_KEY` and `INVOICE_FROM_EMAIL` are now properly returned by `validateEnvConfig`.

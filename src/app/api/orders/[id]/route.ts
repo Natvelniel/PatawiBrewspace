@@ -2,6 +2,7 @@ import { assertRuntimeConfig } from '@/lib/config/env';
 import { getOrderForViewer } from '@/lib/services/order-state';
 import {
   adminErrorResponse,
+  enforceRateLimit,
   jsonNoStore,
   resolveOptionalActor,
 } from '@/lib/services/request-context';
@@ -15,6 +16,13 @@ export async function GET(
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'order-get',
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
+
     const { id } = await context.params;
     const url = new URL(request.url);
     const token = url.searchParams.get('token');

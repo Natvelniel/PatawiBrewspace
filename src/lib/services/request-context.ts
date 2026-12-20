@@ -1,6 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse } from 'next/server';
 import type { z } from 'zod';
+import { getRateLimiter } from '@/lib/adapters/ratelimit';
+
+const DEFAULT_MAX_JSON_BYTES = 128 * 1024;
 
 const KNOWN_HTTP_ERROR_NAMES = new Set([
   'AuthError',
@@ -138,10 +141,41 @@ export function getClientIp(request: Request): string {
   if (realIp) return realIp;
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) {
-    const firstIp = forwarded.split(',')[0]?.trim();
-    if (firstIp) return firstIp;
+    // Use the rightmost hop appended by the trusted reverse proxy (leftmost hops are client-spoofable).
+    const hops = forwarded
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (hops.length > 0) return hops[hops.length - 1];
   }
   return 'unknown';
+}
+
+export async function enforceRateLimit(
+  request: Request,
+  options: { prefix: string; limit: number; windowMs: number; keySuffix?: string },
+): Promise<NextResponse | null> {
+  const clientIp = getClientIp(request);
+  const key = options.keySuffix
+    ? `${options.prefix}:${options.keySuffix}:${clientIp}`
+    : `${options.prefix}:${clientIp}`;
+  const rl = await getRateLimiter().check({
+    key,
+    limit: options.limit,
+    windowMs: options.windowMs,
+  });
+  if (rl.allowed) return null;
+
+  return NextResponse.json(
+    { error: 'Terlalu banyak permintaan. Silakan coba lagi sebentar.' },
+    {
+      status: 429,
+      headers: {
+        'Cache-Control': 'no-store',
+        'Retry-After': String(rl.retryAfterSeconds),
+      },
+    },
+  );
 }
 
 export async function resolveOptionalActor(
@@ -211,9 +245,22 @@ export function parseJsonSetting<T>(raw: unknown): T | null {
 
 export async function parseJsonBody(
   request: Request,
+  maxBytes = DEFAULT_MAX_JSON_BYTES,
 ): Promise<{ ok: true; data: unknown } | { ok: false; error: string }> {
+  const declaredLen = request.headers.get('content-length');
+  if (declaredLen !== null) {
+    const parsedLen = Number.parseInt(declaredLen, 10);
+    if (Number.isFinite(parsedLen) && parsedLen > maxBytes) {
+      return { ok: false, error: 'Ukuran payload melebihi batas yang diizinkan.' };
+    }
+  }
+
   try {
-    const data = await request.json();
+    const rawText = await request.text();
+    if (Buffer.byteLength(rawText, 'utf8') > maxBytes) {
+      return { ok: false, error: 'Ukuran payload melebihi batas yang diizinkan.' };
+    }
+    const data = JSON.parse(rawText) as unknown;
     return { ok: true, data };
   } catch {
     return { ok: false, error: 'Format JSON tidak valid.' };

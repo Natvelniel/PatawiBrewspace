@@ -5,6 +5,7 @@ import {
   MemberServiceError,
   submitMemberRequest,
 } from '@/lib/services/member';
+import { enforceRateLimit } from '@/lib/services/request-context';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,13 @@ export async function POST(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'member-request',
+      limit: 10,
+      windowMs: 15 * 60_000,
+    });
+    if (limited) return limited;
+
     const updated = await submitMemberRequest(request);
     return NextResponse.json(updated, {
       status: 200,

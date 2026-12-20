@@ -11,11 +11,9 @@ import React, {
 import { usePathname } from 'next/navigation';
 import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser';
 import type {
-  AdminReportsResponse,
   BrewSpaceOrderStepDto,
   CatalogResponse,
   CourierService,
-  DeliveryDashboardResponse,
   GrindProfile as DomainGrindProfile,
   OrderDetail,
   OrderStatus,
@@ -69,7 +67,7 @@ export interface BrewCoffeeProduct {
   variants: ProductDto['variants'];
 }
 
-export interface BrewCartItem {
+interface BrewCartItem {
   id: string;
   productId: string;
   variantId: string;
@@ -145,7 +143,7 @@ export interface BrewOrderView {
   raw: OrderDetail;
 }
 
-export interface BrewCheckoutDraft {
+interface BrewCheckoutDraft {
   step: 'cart' | 'checkout';
   customerName: string;
   email: string;
@@ -247,7 +245,7 @@ export function getNormalizedPricePerKg(product: BrewCoffeeProduct): number {
   return product.basePrice;
 }
 
-export function mapProductDtoToBrew(
+function mapProductDtoToBrew(
   p: ProductDto,
   isMemberActive = false,
 ): BrewCoffeeProduct {
@@ -313,7 +311,7 @@ export function mapProductDtoToBrew(
   };
 }
 
-export function mapOrderDetailToBrew(
+function mapOrderDetailToBrew(
   o: OrderDetail,
   productsById: Map<string, BrewCoffeeProduct>,
   accessToken?: string | null,
@@ -456,8 +454,6 @@ interface BrewSpaceContextValue {
   setSelectedRoast: (r: BrewRoastFilter) => void;
   selectedCategory: string;
   setSelectedCategory: (cat: string) => void;
-  selectedOrigin: string;
-  setSelectedOrigin: (origin: string) => void;
   filterCriteria: BrewFilterCriteria;
   setFilterCriteria: React.Dispatch<React.SetStateAction<BrewFilterCriteria>>;
   showFilterModal: boolean;
@@ -467,7 +463,6 @@ interface BrewSpaceContextValue {
   // Auth & Profile
   currentUser: UserProfileDto | null;
   isLoggedIn: boolean;
-  authLoading: boolean;
   showAuthModal: boolean;
   setShowAuthModal: (v: boolean) => void;
   signInWithPassword: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -540,10 +535,6 @@ interface BrewSpaceContextValue {
   setShowGrindGuide: (v: boolean) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
-
-  // Admin & Delivery Data Hooks
-  fetchAdminReports: () => Promise<AdminReportsResponse>;
-  fetchDeliveryDashboard: () => Promise<DeliveryDashboardResponse>;
 }
 
 const BrewSpaceContext = createContext<BrewSpaceContextValue | undefined>(undefined);
@@ -555,7 +546,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoast, setSelectedRoast] = useState<BrewRoastFilter>('Semua');
   const [selectedCategory, setSelectedCategory] = useState('Semua');
-  const [selectedOrigin, setSelectedOrigin] = useState('Semua Asal');
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [filterCriteria, setFilterCriteria] = useState<BrewFilterCriteria>({
     category: 'Semua',
@@ -566,7 +556,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [currentUser, setCurrentUser] = useState<UserProfileDto | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   const [rawProducts, setRawProducts] = useState<ProductDto[]>([]);
@@ -704,8 +693,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {
       setCurrentUser(null);
-    } finally {
-      setAuthLoading(false);
     }
   }, []);
 
@@ -713,7 +700,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isStaffRoute) {
       setCatalogLoading(false);
-      setAuthLoading(false);
       return;
     }
 
@@ -832,7 +818,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   const resetFilter = () => {
     setSelectedCategory('Semua');
     setSelectedRoast('Semua');
-    setSelectedOrigin('Semua Asal');
     setSearchQuery('');
     setFilterCriteria({
       category: 'Semua',
@@ -1347,22 +1332,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const fetchAdminReports = async (): Promise<AdminReportsResponse> => {
-    const res = await fetch('/api/admin/reports', { cache: 'no-store' });
-    if (!res.ok) {
-      throw new Error('Gagal memuat laporan admin.');
-    }
-    return (await res.json()) as AdminReportsResponse;
-  };
-
-  const fetchDeliveryDashboard = async (): Promise<DeliveryDashboardResponse> => {
-    const res = await fetch('/api/delivery/orders', { cache: 'no-store' });
-    if (!res.ok) {
-      throw new Error('Gagal memuat data pengantaran kurir.');
-    }
-    return (await res.json()) as DeliveryDashboardResponse;
-  };
-
   return (
     <BrewSpaceContext.Provider
       value={{
@@ -1374,8 +1343,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         setSelectedRoast,
         selectedCategory,
         setSelectedCategory,
-        selectedOrigin,
-        setSelectedOrigin,
         filterCriteria,
         setFilterCriteria,
         showFilterModal,
@@ -1383,7 +1350,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         resetFilter,
         currentUser,
         isLoggedIn: Boolean(currentUser),
-        authLoading,
         showAuthModal,
         setShowAuthModal,
         signInWithPassword,
@@ -1427,8 +1393,6 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         setShowGrindGuide,
         toastMessage,
         showToast,
-        fetchAdminReports,
-        fetchDeliveryDashboard,
       }}
     >
       {children}

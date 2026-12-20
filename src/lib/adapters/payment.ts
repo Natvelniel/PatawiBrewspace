@@ -165,7 +165,7 @@ class SimulatorPaymentAdapter implements PaymentAdapter {
       provider: this.driver,
       paymentRef: `SIM-${input.orderId}`,
       paymentUrl,
-      qrString: `00020101021226620014ID.CO.BCA.WWW01189360001400000882910209${input.orderId}520454995303360540${input.amount}5802ID5913PATAWI COFFEE6015JAKARTA SELATAN6304`,
+      qrString: `00020101021226620014ID.CO.BCA.WWW01189360001400000882910209${input.orderId}520454995303360540${input.amount}5802ID5913PATAWI COFFEE6010PURWOKERTO6304`,
     };
   }
 
@@ -462,12 +462,23 @@ class XenditPaymentAdapter implements PaymentAdapter {
           ? 'expired'
           : 'pending';
 
+    const rawAmount = record.paid_amount ?? record.amount;
+    const parsedAmount =
+      typeof rawAmount === 'number'
+        ? rawAmount
+        : typeof rawAmount === 'string'
+          ? Number.parseFloat(rawAmount)
+          : Number.NaN;
+
     return {
       eventId,
       orderId,
       provider: this.driver,
       eventType: `xendit.${status.toLowerCase()}`,
       outcome,
+      grossAmount: Number.isFinite(parsedAmount)
+        ? Math.round(parsedAmount)
+        : undefined,
       rawPayload: record,
     };
   }

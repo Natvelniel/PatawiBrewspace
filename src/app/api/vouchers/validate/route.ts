@@ -1,6 +1,7 @@
 import { assertRuntimeConfig } from '@/lib/config/env';
 import {
   adminErrorResponse,
+  enforceRateLimit,
   jsonNoStore,
   parseJsonBody,
 } from '@/lib/services/request-context';
@@ -12,6 +13,13 @@ export async function POST(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'voucher-validate',
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
+
     const body = await parseJsonBody(request);
     if (!body.ok) {
       return jsonNoStore({ error: body.error }, 400);

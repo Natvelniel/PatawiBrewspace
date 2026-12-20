@@ -107,9 +107,6 @@ export function decodeKeysetCursor(raw: string): KeysetCursorPayload {
   return { createdAt, id };
 }
 
-export const encodeOrdersCursor = encodeKeysetCursor;
-export const decodeOrdersCursor = decodeKeysetCursor;
-
 export function parseKeysetLimit(
   rawLimit: string | null,
   defaultLimit = DEFAULT_ORDERS_LIMIT,

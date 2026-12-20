@@ -1,10 +1,9 @@
 import { assertRuntimeConfig, getServerEnv } from '@/lib/config/env';
 import { getSql } from '@/lib/db/client';
-import { getRateLimiter } from '@/lib/adapters/ratelimit';
 import { getOrderForViewer } from '@/lib/services/order-state';
 import {
   adminErrorResponse,
-  getClientIp,
+  enforceRateLimit,
   jsonNoStore,
   parseJsonBody,
   resolveOptionalActor,
@@ -14,6 +13,15 @@ export const dynamic = 'force-dynamic';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
@@ -21,9 +29,27 @@ export async function POST(
   assertRuntimeConfig();
 
   try {
+    const ipLimited = await enforceRateLimit(request, {
+      prefix: 'invoice-resend-ip',
+      limit: 10,
+      windowMs: 15 * 60_000,
+    });
+    if (ipLimited) return ipLimited;
+
     const { id } = await context.params;
+    const orderLimited = await enforceRateLimit(request, {
+      prefix: 'invoice-resend-order',
+      keySuffix: id,
+      limit: 5,
+      windowMs: 15 * 60_000,
+    });
+    if (orderLimited) return orderLimited;
+
     const body = await parseJsonBody(request);
-    const payload = (body.ok ? body.data : {}) as {
+    if (!body.ok) {
+      return jsonNoStore({ error: body.error }, 400);
+    }
+    const payload = (body.data ?? {}) as {
       token?: string;
       email?: string;
     };
@@ -39,29 +65,19 @@ export async function POST(
       return jsonNoStore({ error: 'Pesanan tidak ditemukan.' }, 404);
     }
 
-    const rawEmail =
-      (typeof payload?.email === 'string' && payload.email.trim()) ||
-      order.customerEmail ||
-      '';
-    const targetEmail = rawEmail.trim().toLowerCase();
+    const requestedEmail =
+      typeof payload?.email === 'string' ? payload.email.trim().toLowerCase() : '';
+    const orderEmail = (order.customerEmail || '').trim().toLowerCase();
+    // Prevent arbitrary email relaying: only allow overriding order.customerEmail when it is empty.
+    if (orderEmail && requestedEmail && requestedEmail !== orderEmail) {
+      return jsonNoStore(
+        { error: 'Email tujuan harus sesuai dengan email pada pesanan.' },
+        403,
+      );
+    }
+    const targetEmail = orderEmail || requestedEmail;
     if (!EMAIL_RE.test(targetEmail) || targetEmail.length > 254) {
       return jsonNoStore({ error: 'Email tujuan tidak valid.' }, 400);
-    }
-
-    const limiter = getRateLimiter();
-    const rl = await limiter.check({
-      key: `invoice-resend:${order.id}:${getClientIp(request)}`,
-      limit: 5,
-      windowMs: 15 * 60_000,
-    });
-    if (!rl.allowed) {
-      return jsonNoStore(
-        {
-          error: 'Terlalu banyak permintaan kirim ulang invoice. Coba lagi sebentar.',
-          retryAfterSeconds: rl.retryAfterSeconds,
-        },
-        429,
-      );
     }
 
     const env = getServerEnv();
@@ -69,16 +85,19 @@ export async function POST(
     const resendApiKey = env.RESEND_API_KEY;
     const from = env.INVOICE_FROM_EMAIL || 'noreply@patawicoffee.id';
     const appUrl = env.APP_BASE_URL.replace(/\/+$/, '');
+    const safeOrderId = escapeHtml(order.id);
+    const safeStatus = escapeHtml(order.status);
+    const safeAppUrl = escapeHtml(appUrl);
     const subject = `Invoice ${order.id} - Patawi BrewSpace`;
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1A1410">
         <h2 style="margin:0 0 8px">Invoice Patawi BrewSpace</h2>
         <p style="margin:0 0 16px;color:#6B5E55">Terima kasih. Berikut ringkasan pesanan Anda.</p>
-        <p><strong>ID Pesanan:</strong> ${order.id}</p>
-        <p><strong>Status:</strong> ${order.status}</p>
+        <p><strong>ID Pesanan:</strong> ${safeOrderId}</p>
+        <p><strong>Status:</strong> ${safeStatus}</p>
         <p><strong>Total:</strong> Rp ${Number(order.grandTotal).toLocaleString('id-ID')}</p>
         <p style="margin-top:20px">
-          <a href="${appUrl}/?orderId=${encodeURIComponent(order.id)}"
+          <a href="${safeAppUrl}/?orderId=${encodeURIComponent(order.id)}"
              style="display:inline-block;background:#2C1810;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">
             Lihat Pesanan
           </a>

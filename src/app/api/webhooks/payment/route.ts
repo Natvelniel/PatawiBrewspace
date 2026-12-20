@@ -4,7 +4,10 @@ import {
   OrderStateError,
   processPaymentWebhook,
 } from '@/lib/services/order-state';
-import { parseJsonBody } from '@/lib/services/request-context';
+import {
+  enforceRateLimit,
+  parseJsonBody,
+} from '@/lib/services/request-context';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +15,13 @@ export async function POST(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'webhook-payment',
+      limit: 120,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
+
     const body = await parseJsonBody(request);
     if (!body.ok) {
       return NextResponse.json(

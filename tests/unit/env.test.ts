@@ -26,10 +26,18 @@ const VALID_PRODUCTION_ENV = {
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-key',
   DATABASE_URL: 'postgresql://user:pass@host:6543/postgres',
   PAYMENT_DRIVER: 'midtrans',
+  MIDTRANS_SERVER_KEY: 'Mid-server-prod-key',
+  MIDTRANS_IS_PRODUCTION: 'true',
   WHATSAPP_DRIVER: 'fonnte',
   RATE_LIMIT_DRIVER: 'upstash',
+  UPSTASH_REDIS_REST_URL: 'https://upstash.example.com',
+  UPSTASH_REDIS_REST_TOKEN: 'upstash-token',
   TURNSTILE_ENABLED: 'true',
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'turnstile-site-key',
+  TURNSTILE_SECRET_KEY: 'turnstile-secret-key',
   CRON_SECRET: 'a'.repeat(64),
+  RESEND_API_KEY: 're_test_key',
+  INVOICE_FROM_EMAIL: 'noreply@patawicoffee.id',
 };
 
 describe('validateEnvConfig', () => {
@@ -86,6 +94,27 @@ describe('validateEnvConfig', () => {
     expect(parsed.WHATSAPP_DRIVER).toBe('fonnte');
     expect(parsed.RATE_LIMIT_DRIVER).toBe('upstash');
     expect(parsed.TURNSTILE_ENABLED).toBe(true);
+    expect(parsed.RESEND_API_KEY).toBe('re_test_key');
+    expect(parsed.INVOICE_FROM_EMAIL).toBe('noreply@patawicoffee.id');
+  });
+
+  it('rejects midtrans_sandbox and missing required secrets in production', () => {
+    expect(() =>
+      validateEnvConfig({
+        ...VALID_PRODUCTION_ENV,
+        PAYMENT_DRIVER: 'midtrans_sandbox',
+      }),
+    ).toThrow(/midtrans_sandbox/);
+
+    expect(() =>
+      validateEnvConfig({
+        ...VALID_PRODUCTION_ENV,
+        MIDTRANS_IS_PRODUCTION: 'false',
+        MIDTRANS_SERVER_KEY: '',
+        UPSTASH_REDIS_REST_TOKEN: '',
+        TURNSTILE_SECRET_KEY: '',
+      }),
+    ).toThrow(/MIDTRANS_IS_PRODUCTION|MIDTRANS_SERVER_KEY|UPSTASH_REDIS_REST_TOKEN|TURNSTILE_SECRET_KEY/);
   });
 });
 

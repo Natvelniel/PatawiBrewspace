@@ -120,24 +120,6 @@ export async function requireAdmin(
   return profile;
 }
 
-/**
- * Require an authenticated user whose Postgres profile holds delivery, admin, or owner role.
- */
-export async function requireDelivery(
-  request?: Request,
-  deps?: AuthGuardDeps,
-): Promise<UserProfileDto> {
-  const profile = await requireUser(request, deps);
-  if (
-    profile.role !== 'delivery' &&
-    profile.role !== 'admin' &&
-    profile.role !== 'owner'
-  ) {
-    throw new AuthError(403, 'Akses ditolak. Diperlukan hak akses kurir DO.');
-  }
-  return profile;
-}
-
 export interface AdminActorDeps extends AuthGuardDeps {
   actor?: UserProfileDto;
   requireAdminFn?: (

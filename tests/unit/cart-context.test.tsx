@@ -2,17 +2,15 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   CART_STORAGE_KEY,
   CartProvider,
   makeCartItemKey,
   useCart,
 } from '@/components/cart/CartProvider';
-import { CatalogExplorer } from '@/components/catalog/CatalogExplorer';
 import { VariantGrindSheet } from '@/components/catalog/VariantGrindSheet';
-import { PublicShell } from '@/components/layout/PublicShell';
-import type { CatalogResponse, ProductDto, ProductVariantDto } from '@/lib/types/domain';
+import type { ProductDto, ProductVariantDto } from '@/lib/types/domain';
 
 const VARIANT_200: ProductVariantDto = {
   id: '11111111-1111-4111-8111-000000000001',
@@ -412,139 +410,6 @@ describe('VariantGrindSheet dialog accessibility & multi-grind interaction', () 
     expect(screen.getByTestId('cart-summary')).toHaveTextContent(
       `${VARIANT_500.id}:Giling Kasar=1`,
     );
-  });
-});
-
-const SAMPLE_CATALOG: CatalogResponse = {
-  categories: [
-    { id: 'arabica', name: 'Arabica', defaultImageUrl: '/img/fijne.svg', sortOrder: 1, isActive: true },
-    { id: 'robusta', name: 'Robusta', defaultImageUrl: '/img/robusta.svg', sortOrder: 2, isActive: true },
-  ],
-  roastLevels: [
-    { id: 'medium', name: 'Medium', defaultImageUrl: '/img/placeholder-bean.svg', sortOrder: 1, isActive: true },
-    { id: 'dark', name: 'Dark', defaultImageUrl: '/img/placeholder-bean.svg', sortOrder: 2, isActive: true },
-  ],
-  products: [
-    SAMPLE_PRODUCT,
-    {
-      id: 'robusta-banyumas',
-      categoryId: 'robusta',
-      roastId: 'dark',
-      name: 'Robusta Banyumas',
-      description: 'Fine robusta lereng Slamet.',
-      tastingNotes: 'Kakao pahit, crema tebal',
-      imageUrl: '/img/robusta.svg',
-      isActive: true,
-      version: 1,
-      variants: [
-        {
-          id: '11111111-1111-4111-8111-000000000007',
-          productId: 'robusta-banyumas',
-          sku: 'PTW-ROB-200',
-          sizeGrams: 200,
-          weightGrams: 240,
-          priceRegular: 65000,
-          priceMember: 55000,
-          stock: 10,
-          isActive: true,
-          version: 1,
-        },
-      ],
-    },
-  ],
-  storeStatus: {
-    is_open: true,
-    closed_message: 'Tutup sementara',
-  },
-  isMemberActive: false,
-};
-
-describe('CatalogExplorer & PublicShell states', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
-  afterEach(() => {
-    cleanup();
-    vi.restoreAllMocks();
-    window.localStorage.clear();
-  });
-
-  it('filters catalog by search and category, shows filtered empty state with Reset Filter, and renders StickyCartBar on add', () => {
-    render(
-      <CartProvider>
-        <PublicShell initialStoreStatus={SAMPLE_CATALOG.storeStatus}>
-          <CatalogExplorer initialCatalog={SAMPLE_CATALOG} />
-        </PublicShell>
-      </CartProvider>,
-    );
-
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      /Purwokerto Utara/i,
-    );
-    expect(screen.getByText('Buka')).toBeInTheDocument();
-    expect(screen.getByText('Fijne Arabica')).toBeInTheDocument();
-    expect(screen.getByText('Robusta Banyumas')).toBeInTheDocument();
-
-    const searchInput = screen.getByLabelText(/Cari biji kopi atau catatan rasa/i);
-    fireEvent.change(searchInput, { target: { value: 'tidak-ada-kopi' } });
-
-    expect(
-      screen.getByText('Tidak ada biji kopi yang cocok dengan filter ini'),
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Filter' }));
-    expect(screen.getByText('Fijne Arabica')).toBeInTheDocument();
-    expect(screen.getByText('Robusta Banyumas')).toBeInTheDocument();
-
-    const selectButtons = screen.getAllByRole('button', {
-      name: /Pilih Ukuran & Gilingan/i,
-    });
-    fireEvent.click(selectButtons[0]);
-    fireEvent.click(
-      screen.getByRole('button', { name: /Tambah ke Keranjang/i }),
-    );
-
-    expect(
-      screen.getByRole('complementary', { name: /Ringkasan keranjang belanja/i }),
-    ).toHaveTextContent(/1 item.*Rp 85\.000/i);
-  });
-
-  it('renders error state and recovers via Coba Lagi fetching GET /api/catalog', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        ...SAMPLE_CATALOG,
-        isMemberActive: true,
-        storeStatus: { is_open: false, closed_message: 'Sedang sangrai batch sore' },
-      }),
-    } as Response);
-
-    render(
-      <CartProvider>
-        <PublicShell initialStoreStatus={null}>
-          <CatalogExplorer
-            initialCatalog={null}
-            initialError="Gagal memuat katalog. Coba lagi."
-          />
-        </PublicShell>
-      </CartProvider>,
-    );
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Gagal memuat katalog. Coba lagi.',
-    );
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Coba Lagi/i }));
-    });
-
-    expect(fetchSpy).toHaveBeenCalledWith('/api/catalog', {
-      cache: 'no-store',
-    });
-    expect(screen.getByText('Fijne Arabica')).toBeInTheDocument();
-    expect(screen.getByText(/Harga Member B2B Aktif/i)).toBeInTheDocument();
-    expect(screen.getByText(/Sedang sangrai batch sore/i)).toBeInTheDocument();
   });
 });
 

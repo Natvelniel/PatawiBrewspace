@@ -5,10 +5,10 @@ import {
   X,
   Coffee,
   Flame,
-  Droplets,
+  Drop,
   Gauge,
-  CheckCircle2,
-} from 'lucide-react';
+  CheckCircle,
+} from '@phosphor-icons/react';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 import {
   useDialogFocusRestore,
@@ -39,7 +39,7 @@ const GrindGuideModalContent: React.FC<{ onClose: () => void }> = ({
     {
       title: 'Giling Kasar',
       subtitle: 'Coarse',
-      icon: Droplets,
+      icon: Drop,
       desc: 'Tekstur seperti garam kasar laut untuk metode rendaman dingin atau steeping.',
       gear: 'Cold Brew, French Press, Cupping Bowl',
       recommended: false,
@@ -148,7 +148,7 @@ const GrindGuideModalContent: React.FC<{ onClose: () => void }> = ({
                   {g.desc}
                 </p>
                 <div className="mt-2.5 flex items-start gap-2.5 text-xs bg-[var(--color-bg-soft)] border border-[var(--color-border)] px-3 py-2.5 rounded-[10px]">
-                  <CheckCircle2
+                  <CheckCircle
                     className="w-4 h-4 text-[var(--color-text-accent)] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />

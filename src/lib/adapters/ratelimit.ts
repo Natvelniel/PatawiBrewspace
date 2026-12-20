@@ -24,10 +24,27 @@ export interface RateLimiter {
   check(input: RateLimitCheckInput): Promise<RateLimitResult>;
 }
 
+const MAX_MEMORY_BUCKETS = 10_000;
 const memoryBuckets = new Map<string, number[]>();
 
 export function resetMemoryRateLimiter(): void {
   memoryBuckets.clear();
+}
+
+function pruneMemoryBuckets(now: number, windowMs: number): void {
+  if (memoryBuckets.size < MAX_MEMORY_BUCKETS) return;
+  const cutoff = now - windowMs;
+  for (const [k, timestamps] of memoryBuckets) {
+    const latest = timestamps[timestamps.length - 1] ?? 0;
+    if (latest <= cutoff) {
+      memoryBuckets.delete(k);
+    }
+  }
+  while (memoryBuckets.size >= MAX_MEMORY_BUCKETS) {
+    const oldestKey = memoryBuckets.keys().next().value;
+    if (oldestKey === undefined) break;
+    memoryBuckets.delete(oldestKey);
+  }
 }
 
 class MemoryRateLimiter implements RateLimiter {
@@ -36,6 +53,7 @@ class MemoryRateLimiter implements RateLimiter {
   async check(input: RateLimitCheckInput): Promise<RateLimitResult> {
     const now = Date.now();
     const windowStart = now - input.windowMs;
+    pruneMemoryBuckets(now, input.windowMs);
     const existing = memoryBuckets.get(input.key) ?? [];
     const active = existing.filter((ts) => ts > windowStart);
 

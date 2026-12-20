@@ -113,11 +113,42 @@ export function validateEnvConfig(
     if (parsed.PAYMENT_DRIVER === 'simulator') {
       violations.push('PAYMENT_DRIVER=simulator is forbidden in production');
     }
+    if (parsed.PAYMENT_DRIVER === 'midtrans_sandbox') {
+      violations.push(
+        'PAYMENT_DRIVER=midtrans_sandbox is forbidden in production',
+      );
+    }
+    if (parsed.PAYMENT_DRIVER === 'midtrans') {
+      if (parsed.MIDTRANS_IS_PRODUCTION !== 'true') {
+        violations.push(
+          'MIDTRANS_IS_PRODUCTION must be "true" when PAYMENT_DRIVER=midtrans in production',
+        );
+      }
+      if (!parsed.MIDTRANS_SERVER_KEY.trim()) {
+        violations.push(
+          'MIDTRANS_SERVER_KEY is required when PAYMENT_DRIVER=midtrans in production',
+        );
+      }
+    }
     if (parsed.RATE_LIMIT_DRIVER === 'memory') {
       violations.push('RATE_LIMIT_DRIVER=memory is forbidden in production');
+    } else if (
+      !parsed.UPSTASH_REDIS_REST_URL.trim() ||
+      !parsed.UPSTASH_REDIS_REST_TOKEN.trim()
+    ) {
+      violations.push(
+        'UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required when RATE_LIMIT_DRIVER=upstash in production',
+      );
     }
     if (!turnstileEnabled) {
       violations.push('TURNSTILE_ENABLED must be "true" in production');
+    } else if (
+      !parsed.TURNSTILE_SECRET_KEY.trim() ||
+      !parsed.NEXT_PUBLIC_TURNSTILE_SITE_KEY.trim()
+    ) {
+      violations.push(
+        'TURNSTILE_SECRET_KEY and NEXT_PUBLIC_TURNSTILE_SITE_KEY are required when TURNSTILE_ENABLED=true in production',
+      );
     }
     if (
       parsed.WHATSAPP_DRIVER === 'mock_preview' &&
@@ -157,6 +188,8 @@ export function validateEnvConfig(
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: parsed.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
     TURNSTILE_SECRET_KEY: parsed.TURNSTILE_SECRET_KEY,
     CRON_SECRET: parsed.CRON_SECRET,
+    RESEND_API_KEY: parsed.RESEND_API_KEY,
+    INVOICE_FROM_EMAIL: parsed.INVOICE_FROM_EMAIL,
   };
 }
 

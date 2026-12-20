@@ -122,19 +122,19 @@ create policy "store_settings_public_read_safe"
   using (key in ('store_status', 'shipping_config'));
 
 -- Vouchers: do not expose voucher table directly to public; validation goes through server API.
--- (No select policy for anon/authenticated.)
+-- Revoke legacy select grant from migration 003 as well as dropping its policy.
+revoke all on public.vouchers from public, anon, authenticated;
 
--- User profiles: user can read/update own profile only.
+-- User profiles: authenticated users can read own profile only.
+-- Mutations (role, member_status, member_tier, loyalty_points, profile fields) go exclusively
+-- through server APIs so client-side PostgREST calls can never escalate privileges.
+revoke all on public.user_profiles from public, anon, authenticated;
+grant select on public.user_profiles to authenticated;
+
 create policy "user_profiles_select_own"
   on public.user_profiles for select
   to authenticated
   using (id = auth.uid());
-
-create policy "user_profiles_update_own"
-  on public.user_profiles for update
-  to authenticated
-  using (id = auth.uid())
-  with check (id = auth.uid());
 
 -- Favorites: owner-only CRUD.
 create policy "user_favorites_select_own"

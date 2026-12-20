@@ -34,10 +34,6 @@ export async function resolveAdminPageAccess(): Promise<AdminPageAccessResult> {
   return resolveRolePageAccessCached('admin,owner');
 }
 
-export async function resolveDeliveryPageAccess(): Promise<AdminPageAccessResult> {
-  return resolveRolePageAccessCached('delivery,admin,owner');
-}
-
 async function resolveRolePageAccess(
   allowedRoles: ReadonlyArray<string>,
 ): Promise<AdminPageAccessResult> {
