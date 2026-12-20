@@ -24,6 +24,7 @@ import {
   type BrewRoastFilter,
 } from '@/context/BrewSpaceProvider';
 import { ProductGridCard } from './ProductGridCard';
+import { ScrollReveal } from './ScrollReveal';
 
 const MARQUEE_ITEMS = [
   'Sangrai Segar Purwokerto Utara',
@@ -65,7 +66,7 @@ export const HomeView: React.FC = () => {
   const handleToggleFavorite = (productId: string) => {
     setPoppedFavId(productId);
     if (popTimerRef.current) clearTimeout(popTimerRef.current);
-    popTimerRef.current = setTimeout(() => setPoppedFavId(null), 240);
+    popTimerRef.current = setTimeout(() => setPoppedFavId(null), 360);
     void toggleFavorite(productId);
   };
 
@@ -270,7 +271,7 @@ export const HomeView: React.FC = () => {
             width={720}
             height={480}
             fetchPriority="high"
-            className="absolute right-0 top-0 bottom-0 h-full w-full sm:w-[66%] object-cover opacity-70 pointer-events-none select-none"
+            className="absolute right-0 top-0 bottom-0 h-full w-full sm:w-[66%] object-cover opacity-70 pointer-events-none select-none ptw-hero-photo-settle"
           />
           <div
             aria-hidden="true"
@@ -282,27 +283,44 @@ export const HomeView: React.FC = () => {
           />
 
           <div className="relative z-10 max-w-xl space-y-3.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-crema-300)]">
+            <p
+              className="ptw-hero-rise text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-crema-300)]"
+              style={{ '--ptw-delay': '40ms' } as React.CSSProperties}
+            >
               Patawi Coffee Roastery · Purwokerto Utara
             </p>
-            <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-[1.1] tracking-[-0.015em] text-white">
+            <h1
+              className="ptw-hero-rise font-serif text-3xl sm:text-5xl font-bold leading-[1.1] tracking-[-0.015em] text-white"
+              style={{ '--ptw-delay': '120ms' } as React.CSSProperties}
+            >
               Sangrai Segar Mingguan
             </h1>
-            <p className="text-sm sm:text-[15px] text-[#EDE2D6] leading-relaxed max-w-lg">
+            <p
+              className="ptw-hero-rise text-sm sm:text-[15px] text-[#EDE2D6] leading-relaxed max-w-lg"
+              style={{ '--ptw-delay': '200ms' } as React.CSSProperties}
+            >
               Espresso blend premium, komersial, dan robusta pilihan yang
               disangrai segar untuk seduh rumahan maupun kedai. Free sampling
               bisa datang langsung ke toko kami.
             </p>
           </div>
 
-          <div className="relative z-10 mt-7 flex flex-wrap items-center gap-3">
+          <div
+            className="ptw-hero-rise relative z-10 mt-7 flex flex-wrap items-center gap-3"
+            style={{ '--ptw-delay': '280ms' } as React.CSSProperties}
+          >
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className="min-h-[46px] px-6 rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center gap-2"
+              className="group min-h-[46px] px-6 rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center gap-2"
             >
               <span>Lihat Semua Katalog</span>
-              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+              <ArrowRight
+                size={16}
+                weight="bold"
+                aria-hidden="true"
+                className="transition-transform duration-150 ease-out group-hover:translate-x-1"
+              />
             </button>
             <a
               href="https://wa.me/6281327559999"
@@ -344,8 +362,9 @@ export const HomeView: React.FC = () => {
       </div>
 
       {/* Band 3: Borderless Editorial Trust Strip (Breaks Card Soup!) */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-7">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 md:divide-x md:divide-[var(--color-border-strong)]">
+      <ScrollReveal className="max-w-6xl mx-auto px-4 sm:px-6 py-7">
+        <section>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 md:divide-x md:divide-[var(--color-border-strong)]">
           <div className="flex items-start gap-3.5 md:pr-6">
             <SealCheck
               size={26}
@@ -404,9 +423,10 @@ export const HomeView: React.FC = () => {
                 untuk rumah atau kedai Anda.
               </p>
             </div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </ScrollReveal>
 
       {/* Band 4: Soft Cream Tonal Surface — Categories, Search, & Product Grid */}
       <div className="w-full bg-[var(--color-bg-soft)] border-t border-[var(--color-border-strong)]/80 py-10">
@@ -449,7 +469,7 @@ export const HomeView: React.FC = () => {
                       setSelectedCategory(next);
                       setFilterCriteria((prev) => ({ ...prev, category: next }));
                     }}
-                    className={`group min-h-[76px] p-4 rounded-[18px] text-left flex items-center gap-3.5 transition-all duration-200 ${
+                    className={`group min-h-[76px] p-4 rounded-[18px] text-left flex items-center gap-3.5 transition-[transform,box-shadow,border-color,background-color] duration-200 active:scale-[0.98] ${
                       isSelected
                         ? 'ptw-surface-espresso text-white'
                         : 'ptw-surface-card ptw-surface-card-interactive text-[var(--color-text-primary)]'
@@ -751,13 +771,14 @@ export const HomeView: React.FC = () => {
               </div>
             ) : (
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-                {displayedProducts.map((p) => (
+                {displayedProducts.map((p, idx) => (
                   <ProductGridCard
                     key={p.id}
                     product={p}
                     isFavorite={favorites.includes(p.id)}
                     isPopped={poppedFavId === p.id}
                     isMemberActive={isMemberActive}
+                    staggerIndex={idx}
                     onSelect={setSelectedProductModal}
                     onToggleFavorite={handleToggleFavorite}
                   />
@@ -783,7 +804,7 @@ export const HomeView: React.FC = () => {
 
       {/* Band 5: Full-Bleed Rich Espresso Climax Band (Grounds into Footer) */}
       <section className="w-full bg-gradient-to-br from-[#2B1810] via-[#1E100A] to-[#140B07] text-white border-t border-[var(--ptw-crema-300)]/18">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <ScrollReveal className="max-w-6xl mx-auto px-4 sm:px-6 py-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-crema-300)]">
               Kunjungi Roastery
@@ -804,10 +825,15 @@ export const HomeView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className="min-h-[46px] px-6 rounded-full ptw-btn-crema text-sm font-semibold inline-flex items-center gap-2"
+              className="group min-h-[46px] px-6 rounded-full ptw-btn-crema text-sm font-semibold inline-flex items-center gap-2"
             >
               <span>Jelajahi Katalog</span>
-              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+              <ArrowRight
+                size={16}
+                weight="bold"
+                aria-hidden="true"
+                className="transition-transform duration-150 ease-out group-hover:translate-x-1"
+              />
             </button>
             <a
               href="https://wa.me/6281327559999"
@@ -819,7 +845,7 @@ export const HomeView: React.FC = () => {
               <span>Chat WhatsApp</span>
             </a>
           </div>
-        </div>
+        </ScrollReveal>
       </section>
     </div>
   );

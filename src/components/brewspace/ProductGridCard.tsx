@@ -25,6 +25,7 @@ interface ProductGridCardProps {
   isFavorite: boolean;
   isPopped: boolean;
   isMemberActive: boolean;
+  staggerIndex?: number;
   onSelect: (product: BrewCoffeeProduct) => void;
   onToggleFavorite: (productId: string) => void;
 }
@@ -34,6 +35,7 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
   isFavorite,
   isPopped,
   isMemberActive,
+  staggerIndex,
   onSelect,
   onToggleFavorite,
 }) => {
@@ -66,7 +68,18 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
     isMemberActive && baseVariant && baseVariant.priceMember < baseVariant.priceRegular;
 
   return (
-    <article className="ptw-surface-card ptw-surface-card-interactive rounded-[18px] sm:rounded-[24px] p-2.5 sm:p-3.5 flex flex-col h-full">
+    <article
+      className={`ptw-surface-card ptw-surface-card-interactive rounded-[18px] sm:rounded-[24px] p-2.5 sm:p-3.5 flex flex-col h-full ${
+        staggerIndex !== undefined ? 'ptw-card-enter' : ''
+      }`}
+      style={
+        staggerIndex !== undefined
+          ? ({
+              '--ptw-delay': `${Math.min(staggerIndex, 8) * 55}ms`,
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
       <button
         type="button"
         onClick={() => onSelect(product)}
@@ -90,6 +103,7 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-12 sm:h-14 bg-gradient-to-t from-[#1F120B]/22 to-transparent"
           />
+          <div aria-hidden="true" className="ptw-photo-sheen" />
         </div>
 
         {/* Metadata row below photo */}

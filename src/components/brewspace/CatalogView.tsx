@@ -42,7 +42,7 @@ export const CatalogView: React.FC = () => {
   const handleToggleFavorite = (productId: string) => {
     setPoppedFavId(productId);
     if (popTimerRef.current) clearTimeout(popTimerRef.current);
-    popTimerRef.current = setTimeout(() => setPoppedFavId(null), 240);
+    popTimerRef.current = setTimeout(() => setPoppedFavId(null), 360);
     void toggleFavorite(productId);
   };
 
@@ -387,13 +387,14 @@ export const CatalogView: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {filtered.map((p) => (
+          {filtered.map((p, idx) => (
             <ProductGridCard
               key={p.id}
               product={p}
               isFavorite={favorites.includes(p.id)}
               isPopped={poppedFavId === p.id}
               isMemberActive={isMemberActive}
+              staggerIndex={idx}
               onSelect={setSelectedProductModal}
               onToggleFavorite={handleToggleFavorite}
             />

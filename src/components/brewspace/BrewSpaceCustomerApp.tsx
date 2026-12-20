@@ -15,6 +15,7 @@ import { ProductDetailModal } from './ProductDetailModal';
 import { GrindGuideModal } from './GrindGuideModal';
 import { AuthModal } from './AuthModal';
 import { FilterModal } from './FilterModal';
+import { BrewSpaceIntroLoader } from './BrewSpaceIntroLoader';
 
 export const BrewSpaceCustomerApp: React.FC = () => {
   const {
@@ -64,6 +65,7 @@ export const BrewSpaceCustomerApp: React.FC = () => {
       ref={topRef}
       className="min-h-screen w-full ptw-roastery-bg text-[var(--color-text-primary)] flex flex-col"
     >
+      <BrewSpaceIntroLoader />
       <div
         className="min-h-screen w-full flex flex-col ptw-stage"
         aria-hidden={isAnyModalOpen || undefined}

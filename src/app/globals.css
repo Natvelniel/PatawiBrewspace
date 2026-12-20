@@ -180,14 +180,15 @@
 }
 
 @keyframes ptw-heart-pop {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.22); }
-  100% { transform: scale(1); }
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(1.28) rotate(-10deg); }
+  70% { transform: scale(0.94) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
 }
 
 @keyframes ptw-badge-bump {
   0% { transform: scale(1); }
-  45% { transform: scale(1.16); }
+  45% { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
 
@@ -199,11 +200,86 @@
 @keyframes ptw-tab-enter {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* Intro splash keyframes (play once on mount) */
+@keyframes ptw-intro-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ptw-intro-steam {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  35% { opacity: 1; }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.9;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes ptw-intro-mask-up {
+  from { transform: translateY(112%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes ptw-intro-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ptw-intro-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Hero & card choreographed entrances */
+@keyframes ptw-hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ptw-hero-photo-settle {
+  from {
+    opacity: 0.25;
+    transform: scale(1.07);
+  }
+  to {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+}
+
+@keyframes ptw-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -460,7 +536,7 @@
   .ptw-btn-espresso:active:not(:disabled),
   .ptw-btn-crema:active:not(:disabled),
   .ptw-btn-surface:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
 
   /* Roastery Seamless GPU-Composited Marquee Ribbon */
@@ -524,10 +600,10 @@
     animation: ptw-toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .ptw-heart-pop {
-    animation: ptw-heart-pop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ptw-heart-pop 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .ptw-badge-bump {
-    animation: ptw-badge-bump 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ptw-badge-bump 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .ptw-shimmer {
     background: linear-gradient(90deg, #EFE8E0 25%, #F7F3ED 50%, #EFE8E0 75%);
@@ -535,7 +611,114 @@
     animation: ptw-shimmer 1.4s linear infinite;
   }
   .ptw-tab-enter {
-    animation: ptw-tab-enter 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: ptw-tab-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Animated Brand Intro Loader (plays once per page mount) */
+  .ptw-intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, #2A160D 0%, #1B0F09 52%, #130A06 100%);
+    transform: translateY(0);
+    transition: transform 520ms cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  .ptw-intro-exit {
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
+  .ptw-intro-draw {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: ptw-intro-draw 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .ptw-intro-steam {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: ptw-intro-steam 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .ptw-intro-mask-up {
+    animation: ptw-intro-mask-up 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .ptw-intro-fade {
+    animation: ptw-intro-fade 420ms ease-out both;
+  }
+  .ptw-intro-bar {
+    animation: ptw-intro-bar 1050ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* Hero choreographed motion */
+  .ptw-hero-rise {
+    animation: ptw-hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--ptw-delay, 0ms);
+  }
+  .ptw-hero-photo-settle {
+    animation: ptw-hero-photo-settle 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Below-the-fold scroll reveal */
+  .ptw-reveal {
+    transition:
+      opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--ptw-delay, 0ms);
+  }
+  .ptw-reveal[data-reveal='hidden'] {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .ptw-reveal[data-reveal='shown'],
+  .ptw-reveal[data-reveal='idle'] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Product card staggered enter */
+  .ptw-card-enter {
+    animation: ptw-card-enter 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--ptw-delay, 0ms);
+  }
+
+  /* Magazine-style light sheen sweep on desktop hover */
+  .ptw-photo-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 248, 238, 0.32) 48%,
+      transparent 76%
+    );
+    transform: translateX(-125%);
+    transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) {
+    .group:hover .ptw-photo-sheen {
+      transform: translateX(125%);
+    }
+  }
+
+  /* Header reading progress hairline */
+  .ptw-scroll-progress {
+    transform-origin: left center;
+    background: linear-gradient(90deg, #9E4B14 0%, #D9793B 60%, #FDB882 100%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ptw-intro-overlay {
+      display: none;
+    }
+    .ptw-reveal[data-reveal='hidden'] {
+      opacity: 1;
+      transform: none;
+    }
+    .ptw-photo-sheen {
+      display: none;
+    }
   }
 
   /* Admin Console Surface & Motion System (calm editorial, restrained elevation) */
