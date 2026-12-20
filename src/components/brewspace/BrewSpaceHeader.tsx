@@ -133,7 +133,7 @@ export const BrewSpaceHeader: React.FC = () => {
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => setActiveTab(tab.id)}
                 onMouseEnter={() => handleTabHover(tab.id)}
-                className={`relative z-10 px-4 py-2 rounded-full text-xs transition-colors duration-150 flex items-center gap-1.5 min-h-[40px] ${
+                className={`relative z-10 px-4 py-2 rounded-full text-xs transition-colors duration-500 flex items-center gap-1.5 min-h-[40px] ${
                   isActive
                     ? `text-[var(--ptw-gold-200)] font-semibold ${useStaticBg ? 'bg-[var(--color-bg-anchor)]' : ''}`
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] font-medium'

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowCounterClockwise,
   Coffee,
@@ -52,6 +52,28 @@ export const CatalogView: React.FC = () => {
     'Komersial Espresso Blend',
     'Robusta',
   ];
+
+  const catTrayRef = useRef<HTMLDivElement>(null);
+  const catBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [catPill, setCatPill] = useState<{ left: number; width: number }>({
+    left: 0,
+    width: 0,
+  });
+
+  const measureCatPill = useCallback(() => {
+    const el = catBtnRefs.current[filterCriteria.category];
+    if (!el) return;
+    setCatPill({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [filterCriteria.category]);
+
+  useEffect(() => {
+    measureCatPill();
+    const trayEl = catTrayRef.current;
+    if (!trayEl || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measureCatPill());
+    ro.observe(trayEl);
+    return () => ro.disconnect();
+  }, [measureCatPill]);
 
   const filtered = useMemo(() => {
     const list = products.filter((p) => {
@@ -183,22 +205,39 @@ export const CatalogView: React.FC = () => {
         </button>
       </div>
 
-      {/* Category Pills inside Recessed Tray */}
-      <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar p-1.5 rounded-full ptw-surface-recessed">
+      {/* Category Pills inside Recessed Tray with Gliding Active Pill */}
+      <div
+        ref={catTrayRef}
+        className="relative inline-flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar p-1.5 rounded-full ptw-surface-recessed"
+      >
+        {catPill.width > 0 && (
+          <span
+            aria-hidden="true"
+            className="ptw-sliding-pill bg-[var(--ptw-espresso-900)] rounded-full absolute top-1.5 bottom-1.5 left-0 pointer-events-none"
+            style={{
+              width: catPill.width,
+              transform: `translateX(${catPill.left}px)`,
+            }}
+          />
+        )}
         {categories.map((cat) => {
           const isActive = filterCriteria.category === cat;
+          const useStaticBg = isActive && catPill.width === 0;
           return (
             <button
               key={cat}
+              ref={(el) => {
+                catBtnRefs.current[cat] = el;
+              }}
               type="button"
               aria-pressed={isActive}
               onClick={() => {
                 setSelectedCategory(cat);
                 setFilterCriteria((prev) => ({ ...prev, category: cat }));
               }}
-              className={`min-h-[40px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
+              className={`relative z-10 min-h-[40px] px-4 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-500 ${
                 isActive
-                  ? 'bg-[var(--ptw-espresso-900)] text-[var(--ptw-gold-200)] shadow-[0_2px_8px_-2px_rgba(22,12,7,0.35)]'
+                  ? `text-[var(--ptw-gold-200)] ${useStaticBg ? 'bg-[var(--ptw-espresso-900)]' : ''}`
                   : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
               }`}
             >
@@ -311,13 +350,13 @@ export const CatalogView: React.FC = () => {
       )}
 
       {catalogLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {[0, 1, 2, 3, 4, 5].map((slot) => (
             <div
               key={slot}
-              className="ptw-surface-card rounded-[24px] p-3 space-y-3"
+              className="ptw-surface-card rounded-[18px] sm:rounded-[24px] p-2.5 sm:p-3.5 space-y-2.5 sm:space-y-3"
             >
-              <div className="aspect-square w-full rounded-[12px] ptw-shimmer" />
+              <div className="aspect-square w-full rounded-[10px] sm:rounded-[14px] ptw-shimmer" />
               <div className="h-4 w-1/2 rounded-full ptw-shimmer" />
               <div className="h-5 w-3/4 rounded-full ptw-shimmer" />
               <div className="h-11 w-full rounded-full ptw-shimmer" />
@@ -348,7 +387,7 @@ export const CatalogView: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {filtered.map((p) => (
             <ProductGridCard
               key={p.id}

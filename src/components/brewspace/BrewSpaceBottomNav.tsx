@@ -95,7 +95,7 @@ export const BrewSpaceBottomNav: React.FC = () => {
               type="button"
               aria-current={isActive ? 'page' : undefined}
               onClick={() => setActiveTab(tab.id)}
-              className={`relative z-10 flex flex-col items-center justify-center px-2.5 py-1.5 rounded-full transition-colors duration-150 min-w-[58px] min-h-[48px] active:scale-[0.96] ${
+              className={`relative z-10 flex flex-col items-center justify-center px-2.5 py-1.5 rounded-full transition-colors duration-500 min-w-[58px] min-h-[48px] active:scale-[0.96] ${
                 isActive
                   ? `text-[var(--ptw-espresso-900)] ${useStaticBg ? 'bg-[var(--ptw-crema-300)]' : ''}`
                   : 'text-[#EFE4DA] hover:text-white'

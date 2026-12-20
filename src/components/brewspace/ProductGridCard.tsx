@@ -66,15 +66,15 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
     isMemberActive && baseVariant && baseVariant.priceMember < baseVariant.priceRegular;
 
   return (
-    <article className="ptw-surface-card ptw-surface-card-interactive rounded-[24px] p-3.5 flex flex-col h-full">
+    <article className="ptw-surface-card ptw-surface-card-interactive rounded-[18px] sm:rounded-[24px] p-2.5 sm:p-3.5 flex flex-col h-full">
       <button
         type="button"
         onClick={() => onSelect(product)}
-        className="text-left flex flex-col flex-1 group"
+        className="text-left flex flex-col flex-1 group min-w-0"
         aria-label={`Lihat detail ${displayName}`}
       >
         {/* 1:1 studio photo frame — top logo stays 100% clear */}
-        <div className="relative aspect-square w-full rounded-[14px] overflow-hidden bg-[var(--color-bg-oat)] ptw-img-frame shrink-0">
+        <div className="relative aspect-square w-full rounded-[10px] sm:rounded-[14px] overflow-hidden bg-[var(--color-bg-oat)] ptw-img-frame shrink-0">
           <img
             src={product.image}
             alt={`Kemasan ${displayName}`}
@@ -88,15 +88,15 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#1F120B]/22 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 sm:h-14 bg-gradient-to-t from-[#1F120B]/22 to-transparent"
           />
         </div>
 
         {/* Metadata row below photo */}
-        <div className="mt-3.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+        <div className="mt-2.5 sm:mt-3.5 flex items-center justify-between gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 min-w-0 flex-wrap">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${
                 isMediumDark
                   ? 'bg-[var(--ptw-espresso-900)] text-[var(--ptw-gold-200)]'
                   : 'bg-[var(--color-bg-oat)] text-[var(--ptw-espresso-900)] border border-[var(--color-border-strong)]'
@@ -104,7 +104,7 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
             >
               <span
                 aria-hidden="true"
-                className={`w-1.5 h-1.5 rounded-full ${
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   isMediumDark
                     ? 'bg-[var(--ptw-crema-300)]'
                     : 'bg-[var(--ptw-terracotta-700)]'
@@ -113,55 +113,60 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
               {product.roastLevel}
             </span>
             {!hasStock ? (
-              <span className="inline-flex items-center rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)] px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap">
+              <span className="inline-flex items-center rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)] px-2 sm:px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap">
                 Habis
               </span>
             ) : totalStock <= 5 ? (
-              <span className="inline-flex items-center rounded-full bg-[var(--color-warning-bg)] text-[var(--color-warning)] px-2.5 py-0.5 text-xs font-semibold tabular-nums whitespace-nowrap">
+              <span className="inline-flex items-center rounded-full bg-[var(--color-warning-bg)] text-[var(--color-warning)] px-2 sm:px-2.5 py-0.5 text-xs font-semibold tabular-nums whitespace-nowrap">
                 Sisa {totalStock}
               </span>
             ) : null}
           </div>
-          <span className="text-xs font-semibold text-[var(--color-text-muted)] truncate tabular-nums">
+          <span className="hidden sm:inline text-xs font-semibold text-[var(--color-text-muted)] truncate tabular-nums">
             {weightLabels || product.baseWeightLabel}
           </span>
         </div>
 
-        <h4 className="font-serif text-[19px] font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-snug mt-2.5 group-hover:text-[var(--color-text-accent)] transition-colors">
+        <h4 className="font-serif lining-nums text-[15px] sm:text-[19px] font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-snug mt-2 sm:mt-2.5 line-clamp-2 group-hover:text-[var(--color-text-accent)] transition-colors">
           {displayName}
         </h4>
 
         {product.flavorNotes.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            {product.flavorNotes.slice(0, 3).map((note) => (
-              <span
-                key={note}
-                className="inline-flex items-center rounded-md bg-[var(--color-bg-soft)] border border-[var(--color-border)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-secondary)]"
-              >
-                {note}
-              </span>
-            ))}
-          </div>
+          <>
+            <p className="sm:hidden text-xs text-[var(--color-text-secondary)] mt-1 line-clamp-1">
+              {product.flavorNotes.slice(0, 3).join(' · ')}
+            </p>
+            <div className="hidden sm:flex flex-wrap gap-1.5 mt-2">
+              {product.flavorNotes.slice(0, 3).map((note) => (
+                <span
+                  key={note}
+                  className="inline-flex items-center rounded-md bg-[var(--color-bg-soft)] border border-[var(--color-border)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-secondary)]"
+                >
+                  {note}
+                </span>
+              ))}
+            </div>
+          </>
         ) : (
-          <p className="text-xs text-[var(--color-text-secondary)] mt-1.5 leading-relaxed line-clamp-2">
+          <p className="text-xs text-[var(--color-text-secondary)] mt-1 sm:mt-1.5 leading-relaxed line-clamp-1 sm:line-clamp-2">
             {product.subtitle}
           </p>
         )}
 
-        <p className="text-xs text-[var(--color-text-muted)] mt-2.5">
+        <p className="hidden sm:block text-xs text-[var(--color-text-muted)] mt-2.5">
           {product.process} · {product.region}
         </p>
       </button>
 
-      {/* Footer row: Recessed price balance + Favorite + Terracotta primary CTA */}
-      <div className="mt-3.5 pt-3 border-t border-[var(--color-border)] flex items-end justify-between gap-2">
+      {/* Footer row: stacked cleanly in 2-col mobile, horizontal on sm+ */}
+      <div className="mt-2.5 sm:mt-3.5 pt-2.5 sm:pt-3 border-t border-[var(--color-border)] flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div className="min-w-0">
           {showMemberDiscount ? (
             <>
               <span className="block text-xs text-[var(--color-text-muted)] line-through tabular-nums leading-tight">
                 Rp {regularPrice.toLocaleString('id-ID')}
               </span>
-              <span className="block text-[17px] font-bold text-[var(--color-text-accent)] tabular-nums leading-tight">
+              <span className="block text-[15px] sm:text-[17px] font-bold text-[var(--color-text-accent)] tabular-nums leading-tight">
                 Rp {displayPrice.toLocaleString('id-ID')}
               </span>
               <span className="inline-block text-xs font-semibold text-[var(--color-success)] mt-0.5">
@@ -173,14 +178,14 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
               <span className="block text-xs font-medium text-[var(--color-text-muted)] leading-tight">
                 Mulai {product.baseWeightLabel}
               </span>
-              <span className="block text-[17px] font-bold text-[var(--color-text-primary)] tabular-nums leading-tight mt-0.5">
+              <span className="block text-[15px] sm:text-[17px] font-bold text-[var(--color-text-primary)] tabular-nums leading-tight mt-0.5">
                 Rp {displayPrice.toLocaleString('id-ID')}
               </span>
             </>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => onToggleFavorite(product.id)}
@@ -190,7 +195,7 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
                 : `Simpan ${displayName} ke favorit`
             }
             aria-pressed={isFavorite}
-            className={`min-w-[44px] min-h-[44px] rounded-full ptw-btn-surface flex items-center justify-center ${
+            className={`min-w-[44px] min-h-[44px] rounded-full ptw-btn-surface flex items-center justify-center shrink-0 ${
               isPopped ? 'ptw-heart-pop' : ''
             }`}
           >
@@ -209,7 +214,7 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
             type="button"
             onClick={() => onSelect(product)}
             disabled={!hasStock}
-            className="min-h-[44px] px-4 rounded-full ptw-btn-terracotta text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="flex-1 sm:flex-initial min-h-[44px] px-3 sm:px-4 rounded-full ptw-btn-terracotta text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap"
           >
             {hasStock ? (
               <>

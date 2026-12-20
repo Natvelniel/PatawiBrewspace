@@ -332,7 +332,7 @@ const ProductDetailModalContent: React.FC<{
                 <p className="text-xs font-semibold text-[var(--color-text-muted)]">
                   {product.region} · {product.altitude}
                 </p>
-                <h2 className="font-serif text-2xl font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-tight mt-0.5">
+                <h2 className="font-serif lining-nums text-2xl font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-tight mt-0.5">
                   {formatProductDisplayName(product.name)}
                 </h2>
                 <div className="flex items-baseline gap-2 mt-1 flex-wrap">

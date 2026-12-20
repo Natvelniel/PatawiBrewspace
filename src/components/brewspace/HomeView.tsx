@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowCounterClockwise,
   ArrowRight,
@@ -98,6 +98,53 @@ export const HomeView: React.FC = () => {
       : selectedCategory;
   const activeRoast =
     filterCriteria.roast !== 'Semua' ? filterCriteria.roast : selectedRoast;
+
+  const roastTrayRef = useRef<HTMLDivElement>(null);
+  const roastBtnRefs = useRef<Partial<Record<BrewRoastFilter, HTMLButtonElement | null>>>(
+    {},
+  );
+  const [roastPill, setRoastPill] = useState<{ left: number; width: number }>({
+    left: 0,
+    width: 0,
+  });
+  const [roastHover, setRoastHover] = useState<{
+    left: number;
+    width: number;
+    visible: boolean;
+  }>({ left: 0, width: 0, visible: false });
+
+  const measureRoastPill = useCallback(() => {
+    const key: BrewRoastFilter =
+      activeRoast === 'Medium' || activeRoast === 'Medium-Dark'
+        ? activeRoast
+        : 'Semua';
+    const el = roastBtnRefs.current[key];
+    if (!el) return;
+    setRoastPill({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [activeRoast]);
+
+  useEffect(() => {
+    measureRoastPill();
+    const trayEl = roastTrayRef.current;
+    if (!trayEl || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measureRoastPill());
+    ro.observe(trayEl);
+    return () => ro.disconnect();
+  }, [measureRoastPill]);
+
+  const handleRoastHover = (roast: BrewRoastFilter) => {
+    const currentKey: BrewRoastFilter =
+      activeRoast === 'Medium' || activeRoast === 'Medium-Dark'
+        ? activeRoast
+        : 'Semua';
+    if (roast === currentKey) {
+      setRoastHover((prev) => ({ ...prev, visible: false }));
+      return;
+    }
+    const el = roastBtnRefs.current[roast];
+    if (!el) return;
+    setRoastHover({ left: el.offsetLeft, width: el.offsetWidth, visible: true });
+  };
 
   const filteredProducts = useMemo(() => {
     const list = products.filter((p) => {
@@ -270,32 +317,30 @@ export const HomeView: React.FC = () => {
         </section>
       </div>
 
-      {/* Band 2: Full-Bleed Seamless Roastery Running Text (Marquee) */}
+      {/* Band 2: Full-Bleed Seamless GPU-Composited Marquee Ribbon */}
       <div
         aria-label="Keunggulan Patawi Coffee Roastery"
         className="w-full bg-[var(--ptw-espresso-950)] border-y border-[var(--ptw-crema-300)]/20 py-3 ptw-marquee-wrap shadow-[inset_0_1px_0_rgba(253,184,130,0.08),0_6px_18px_-12px_rgba(22,12,7,0.45)]"
       >
-        <div className="ptw-marquee-track text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-gold-200)] flex items-center whitespace-nowrap">
-          {[0, 1].map((dup) => (
-            <div
-              key={dup}
-              aria-hidden={dup === 1 || undefined}
-              className="flex items-center gap-7 pr-7"
-            >
-              {MARQUEE_ITEMS.map((item) => (
-                <span key={`${dup}-${item}`} className="inline-flex items-center gap-7">
-                  <span>{item}</span>
-                  <CoffeeBean
-                    size={13}
-                    weight="fill"
-                    aria-hidden="true"
-                    className="text-[var(--ptw-terracotta-600)] shrink-0"
-                  />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
+        {[0, 1].map((dup) => (
+          <div
+            key={dup}
+            aria-hidden={dup === 1 || undefined}
+            className="ptw-marquee-group text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ptw-gold-200)] gap-7 pr-7"
+          >
+            {MARQUEE_ITEMS.map((item) => (
+              <span key={`${dup}-${item}`} className="inline-flex items-center gap-7 shrink-0">
+                <span>{item}</span>
+                <CoffeeBean
+                  size={13}
+                  weight="fill"
+                  aria-hidden="true"
+                  className="text-[var(--ptw-terracotta-600)] shrink-0"
+                />
+              </span>
+            ))}
+          </div>
+        ))}
       </div>
 
       {/* Band 3: Borderless Editorial Trust Strip (Breaks Card Soup!) */}
@@ -404,20 +449,25 @@ export const HomeView: React.FC = () => {
                       setSelectedCategory(next);
                       setFilterCriteria((prev) => ({ ...prev, category: next }));
                     }}
-                    className={`min-h-[76px] p-4 rounded-[18px] text-left flex items-center gap-3.5 ${
+                    className={`group min-h-[76px] p-4 rounded-[18px] text-left flex items-center gap-3.5 transition-all duration-200 ${
                       isSelected
                         ? 'ptw-surface-espresso text-white'
                         : 'ptw-surface-card ptw-surface-card-interactive text-[var(--color-text-primary)]'
                     }`}
                   >
                     <div
-                      className={`w-11 h-11 rounded-[12px] shrink-0 flex items-center justify-center ${
+                      className={`w-11 h-11 rounded-[12px] shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${
                         isSelected
-                          ? 'bg-[var(--ptw-crema-300)]/18 text-[var(--ptw-crema-300)]'
-                          : 'bg-[var(--color-bg-oat)] text-[var(--color-text-accent)]'
+                          ? 'ptw-icon-well-dark text-[var(--ptw-crema-300)]'
+                          : 'ptw-icon-well text-[var(--color-text-accent)]'
                       }`}
                     >
-                      <Icon size={22} weight="duotone" aria-hidden="true" />
+                      <Icon
+                        size={22}
+                        weight="duotone"
+                        aria-hidden="true"
+                        className="drop-shadow-[0_1px_1px_rgba(32,19,12,0.2)]"
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
@@ -425,10 +475,10 @@ export const HomeView: React.FC = () => {
                           {cat.label}
                         </span>
                         <span
-                          className={`text-xs font-bold tabular-nums shrink-0 px-2 py-0.5 rounded-full ${
+                          className={`text-xs font-bold tabular-nums shrink-0 px-2.5 py-0.5 rounded-full ${
                             isSelected
-                              ? 'bg-white/12 text-[var(--ptw-gold-200)]'
-                              : 'bg-[var(--color-bg-oat)] text-[var(--color-text-secondary)]'
+                              ? 'ptw-pill-count-dark text-[var(--ptw-gold-200)]'
+                              : 'ptw-pill-count text-[var(--color-text-secondary)]'
                           }`}
                         >
                           {count}
@@ -485,24 +535,57 @@ export const HomeView: React.FC = () => {
 
               <div className="flex items-center gap-2.5 shrink-0">
                 <div
+                  ref={roastTrayRef}
                   role="group"
                   aria-label="Filter profil sangrai"
-                  className="inline-flex items-center p-1 rounded-full ptw-surface-recessed overflow-x-auto no-scrollbar"
+                  onMouseLeave={() =>
+                    setRoastHover((prev) => ({ ...prev, visible: false }))
+                  }
+                  className="relative inline-flex items-center p-1 rounded-full ptw-surface-recessed overflow-hidden"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="ptw-hover-pill absolute top-1 bottom-1 left-0 rounded-full bg-white/75 pointer-events-none"
+                    style={{
+                      width: roastHover.width,
+                      transform: `translateX(${roastHover.left}px)`,
+                      opacity: roastHover.visible && roastHover.width > 0 ? 1 : 0,
+                    }}
+                  />
+
+                  {roastPill.width > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="ptw-sliding-pill bg-[var(--ptw-espresso-900)] rounded-full absolute top-1 bottom-1 left-0 pointer-events-none"
+                      style={{
+                        width: roastPill.width,
+                        transform: `translateX(${roastPill.left}px)`,
+                      }}
+                    />
+                  )}
+
                   {roastPills.map((roast) => {
-                    const isActive = activeRoast === roast;
+                    const isActive =
+                      roast === 'Semua'
+                        ? activeRoast !== 'Medium' && activeRoast !== 'Medium-Dark'
+                        : activeRoast === roast;
+                    const useStaticBg = isActive && roastPill.width === 0;
                     return (
                       <button
                         key={roast}
+                        ref={(el) => {
+                          roastBtnRefs.current[roast] = el;
+                        }}
                         type="button"
                         aria-pressed={isActive}
                         onClick={() => {
                           setSelectedRoast(roast);
                           setFilterCriteria((prev) => ({ ...prev, roast }));
                         }}
-                        className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                        onMouseEnter={() => handleRoastHover(roast)}
+                        className={`relative z-10 min-h-[38px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-500 ${
                           isActive
-                            ? 'bg-[var(--ptw-espresso-900)] text-[var(--ptw-gold-200)] shadow-[0_2px_8px_-2px_rgba(22,12,7,0.35)]'
+                            ? `text-[var(--ptw-gold-200)] ${useStaticBg ? 'bg-[var(--ptw-espresso-900)]' : ''}`
                             : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                         }`}
                       >
@@ -630,13 +713,13 @@ export const HomeView: React.FC = () => {
             )}
 
             {catalogLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                 {[0, 1, 2, 3, 4, 5].map((slot) => (
                   <div
                     key={slot}
-                    className="ptw-surface-card rounded-[24px] p-3.5 space-y-3"
+                    className="ptw-surface-card rounded-[18px] sm:rounded-[24px] p-2.5 sm:p-3.5 space-y-2.5 sm:space-y-3"
                   >
-                    <div className="aspect-square w-full rounded-[14px] ptw-shimmer" />
+                    <div className="aspect-square w-full rounded-[10px] sm:rounded-[14px] ptw-shimmer" />
                     <div className="h-4 w-1/2 rounded-full ptw-shimmer" />
                     <div className="h-5 w-3/4 rounded-full ptw-shimmer" />
                     <div className="h-11 w-full rounded-full ptw-shimmer" />
@@ -667,7 +750,7 @@ export const HomeView: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                 {displayedProducts.map((p) => (
                   <ProductGridCard
                     key={p.id}
