@@ -348,7 +348,7 @@ function ProductEditorDialog({
           <div className="space-y-1">
             <h2
               id={titleId}
-              className="font-display text-xl font-bold text-[var(--color-text-primary)]"
+              className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]"
             >
               {isEdit ? `Edit Produk: ${product.name}` : 'Tambah Produk Baru'}
             </h2>
@@ -565,7 +565,7 @@ function ProductEditorDialog({
             <div className="space-y-3 border-t border-[var(--color-border)] pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display text-lg font-bold text-[var(--color-text-primary)]">
+                  <h3 className="font-sans text-base font-bold tracking-tight text-[var(--color-text-primary)]">
                     Varian Ukuran & Harga
                   </h3>
                   <p className="text-xs text-[var(--color-text-secondary)]">
@@ -757,7 +757,7 @@ function ProductEditorDialog({
               type="submit"
               disabled={isSaving}
               aria-busy={isSaving}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-5 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-5 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
             >
               {isSaving
                 ? 'Menyimpan...'

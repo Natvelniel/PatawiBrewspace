@@ -168,7 +168,7 @@ function VoucherFormDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#160C07]/65 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-[var(--color-bg-anchor-deep)]/65 p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -176,13 +176,13 @@ function VoucherFormDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="voucher-form-title"
-        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[var(--ptw-radius-lg)] border border-[var(--card-border)] bg-[var(--color-bg-surface)] shadow-[var(--ptw-shadow-float)] sm:rounded-[var(--ptw-radius-lg)]"
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[var(--ptw-radius-lg)] border border-[var(--card-border)] bg-[var(--color-bg-surface)] shadow-[var(--ptw-shadow-float)] sm:rounded-[var(--ptw-radius-lg)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--color-border)] px-5 py-4">
           <h2
             id="voucher-form-title"
-            className="font-display text-lg font-bold text-[var(--color-text-primary)]"
+            className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]"
           >
             {isEditing ? `Ubah Voucher ${form.code}` : 'Buat Voucher Baru'}
           </h2>
@@ -443,7 +443,7 @@ function DisableConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#160C07]/65 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[var(--color-bg-anchor-deep)]/65 p-4"
       onClick={onCancel}
     >
       <div
@@ -456,7 +456,7 @@ function DisableConfirmDialog({
       >
         <h2
           id="voucher-disable-title"
-          className="font-display text-lg font-bold text-[var(--color-text-primary)]"
+          className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]"
         >
           Nonaktifkan Voucher {voucher.code}?
         </h2>
@@ -600,7 +600,7 @@ export function AdminVouchersClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[var(--color-text-primary)] sm:text-3xl">
+          <h1 className="font-sans text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
             Voucher &amp; Promo
           </h1>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
@@ -658,7 +658,7 @@ export function AdminVouchersClient({
             aria-hidden="true"
             className="mx-auto text-[var(--color-text-accent)]"
           />
-          <h2 className="font-display text-lg font-bold text-[var(--color-text-primary)]">
+          <h2 className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
             Belum Ada Voucher Promo
           </h2>
           <p className="mx-auto max-w-md text-sm text-[var(--color-text-secondary)]">
@@ -689,7 +689,7 @@ export function AdminVouchersClient({
                     >
                       {voucher.isActive ? 'Aktif' : 'Nonaktif'}
                     </span>
-                    <span className="rounded-[var(--ptw-radius-sm)] bg-[#FDF3EB] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--color-text-accent)]">
+                    <span className="rounded-[var(--ptw-radius-sm)] bg-[var(--color-bg-oat)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--color-text-accent)]">
                       {voucher.discountType === 'percent' && voucher.percentValue
                         ? `Diskon ${voucher.percentValue}%`
                         : `Potongan ${formatRupiah(voucher.discountAmount)}`}

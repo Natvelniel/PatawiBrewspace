@@ -146,7 +146,7 @@ export function AdminMembersClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--color-border)] pb-4">
         <div className="space-y-1">
-          <h1 className="font-display text-2xl font-bold text-[var(--color-text-primary)] sm:text-3xl">
+          <h1 className="font-sans text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
             Member B2B & Persetujuan
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)]">
@@ -222,7 +222,7 @@ export function AdminMembersClient({
           <button
             type="submit"
             disabled={isLoading}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] hover:text-white"
           >
             Cari
           </button>
@@ -275,13 +275,13 @@ export function AdminMembersClient({
           {[1, 2, 3].map((row) => (
             <div
               key={row}
-              className="h-28 animate-pulse rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)]"
+              className="h-28 motion-safe:animate-pulse rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)]"
             />
           ))}
         </div>
       ) : items.length === 0 && !errorMessage ? (
         <section className="rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-8 text-center">
-          <h2 className="font-display text-lg font-bold text-[var(--color-text-primary)]">
+          <h2 className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
             Tidak ada akun member pada filter ini
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-[var(--color-text-secondary)]">
@@ -297,7 +297,7 @@ export function AdminMembersClient({
                   setSearchDraft('');
                   void fetchMembers('all', '');
                 }}
-                className="inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
+                className="inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
               >
                 Lihat Semua Akun
               </button>
@@ -320,7 +320,7 @@ export function AdminMembersClient({
               >
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-display text-lg font-bold text-[var(--color-text-primary)]">
+                    <h2 className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
                       {member.businessName || member.fullName || member.email}
                     </h2>
                     <span

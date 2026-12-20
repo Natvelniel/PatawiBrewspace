@@ -25,7 +25,7 @@ function getConfirmActionMeta(targetStatus: OrderStatus): {
     return {
       label: 'Konfirmasi Pengiriman',
       className:
-        'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]',
+        'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] hover:text-white',
     };
   }
   if (targetStatus === 'Dibatalkan') {
@@ -195,7 +195,7 @@ function OrderTransitionDialog({
           <div className="space-y-1">
             <h2
               id={titleId}
-              className="font-display text-xl font-bold text-[var(--color-text-primary)]"
+              className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]"
             >
               Ubah Status Pesanan
             </h2>

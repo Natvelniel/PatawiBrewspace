@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { mapUserProfileRow, type UserProfileRow } from '@/lib/auth/guards';
 import { getVerifiedAuthActor } from '@/lib/auth/supabase-server';
 import { getServerEnv } from '@/lib/config/env';
@@ -23,12 +24,18 @@ export function isBetaLogsEnabled(): boolean {
   }
 }
 
+const resolveRolePageAccessCached = cache(
+  async (roleKey: string): Promise<AdminPageAccessResult> => {
+    return resolveRolePageAccess(roleKey.split(','));
+  },
+);
+
 export async function resolveAdminPageAccess(): Promise<AdminPageAccessResult> {
-  return resolveRolePageAccess(['admin', 'owner']);
+  return resolveRolePageAccessCached('admin,owner');
 }
 
 export async function resolveDeliveryPageAccess(): Promise<AdminPageAccessResult> {
-  return resolveRolePageAccess(['delivery', 'admin', 'owner']);
+  return resolveRolePageAccessCached('delivery,admin,owner');
 }
 
 async function resolveRolePageAccess(

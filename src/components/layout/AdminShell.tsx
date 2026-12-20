@@ -4,6 +4,7 @@ import {
   CaretLeft,
   CaretRight,
   ChatCircleText,
+  CircleNotch,
   CoffeeBean,
   Gauge,
   type Icon as PhosphorIcon,
@@ -15,7 +16,7 @@ import {
   UsersThree,
   X,
 } from '@phosphor-icons/react';
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   type ReactNode,
@@ -102,22 +103,43 @@ function BrandMark() {
       aria-hidden="true"
       className="shrink-0"
     >
-      <rect width="32" height="32" rx="8" fill="#1E1210" />
+      <rect
+        width="32"
+        height="32"
+        rx="8"
+        fill="var(--ptw-espresso-950)"
+      />
       <ellipse
         cx="16"
         cy="16"
         rx="7.5"
         ry="5"
         transform="rotate(-24 16 16)"
-        fill="#F5EDE4"
+        fill="var(--ptw-cream-100)"
       />
       <path
         d="M11 18.5C14.5 16.8 17.5 15.2 21 13.5"
-        stroke="#D99B52"
+        stroke="var(--ptw-crema-300)"
         strokeWidth="2.2"
         strokeLinecap="round"
       />
     </svg>
+  );
+}
+
+function NavLinkPendingIndicator({ collapsed }: { collapsed: boolean }) {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+
+  return (
+    <CircleNotch
+      size={14}
+      weight="bold"
+      aria-hidden="true"
+      className={`shrink-0 text-[var(--ptw-crema-300)] motion-safe:animate-spin ${
+        collapsed ? 'absolute right-1.5 top-1.5' : 'ml-auto'
+      }`}
+    />
   );
 }
 
@@ -137,7 +159,7 @@ function NavListContent({
   onNavigate?: () => void;
 }) {
   return (
-    <div className="flex flex-1 flex-col justify-between gap-6 overflow-y-auto px-3 py-4">
+    <div className="flex flex-1 flex-col justify-between gap-6 overflow-y-auto overscroll-contain px-3 py-4">
       <div className="space-y-5">
         {groups.map((group) => (
           <div key={group.title} className="space-y-1">
@@ -145,12 +167,12 @@ function NavListContent({
               className={
                 collapsed
                   ? 'sr-only'
-                  : 'px-3 pb-1 text-xs font-semibold text-[var(--ptw-sand-200)]'
+                  : 'px-3 pb-1 text-xs font-medium text-[var(--ptw-sand-200)]/80'
               }
             >
               {group.title}
             </p>
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const active = isRouteActive(pathname, item.href);
                 const Icon = item.icon;
@@ -161,25 +183,26 @@ function NavListContent({
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? 'page' : undefined}
                       onClick={onNavigate}
-                      className={`flex min-h-[44px] items-center gap-3 rounded-[var(--ptw-radius-sm)] border-l-[3px] px-3 py-2 text-sm transition-colors duration-150 ${
+                      className={`relative flex min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] px-3 py-2 text-sm transition-colors duration-150 ${
                         active
-                          ? 'border-[var(--ptw-caramel-400)] bg-[var(--ptw-espresso-950)]/80 font-semibold text-[var(--ptw-ivory-50)]'
-                          : 'border-transparent font-medium text-[var(--ptw-cream-100)] hover:bg-[var(--ptw-espresso-950)]/45 hover:text-[var(--ptw-ivory-50)]'
+                          ? 'bg-[var(--ptw-crema-300)]/15 font-semibold text-[var(--ptw-ivory-50)] ring-1 ring-inset ring-[var(--ptw-crema-300)]/25'
+                          : 'font-medium text-[var(--ptw-cream-100)]/90 hover:bg-[var(--ptw-espresso-950)]/55 hover:text-[var(--ptw-ivory-50)]'
                       } ${collapsed ? 'justify-center px-2' : ''}`}
                     >
                       <Icon
-                        size={20}
+                        size={19}
                         weight={active ? 'fill' : 'regular'}
                         aria-hidden="true"
                         className={
                           active
-                            ? 'shrink-0 text-[var(--ptw-caramel-400)]'
-                            : 'shrink-0'
+                            ? 'shrink-0 text-[var(--ptw-crema-300)]'
+                            : 'shrink-0 text-[var(--ptw-sand-200)]'
                         }
                       />
                       <span className={collapsed ? 'sr-only' : 'truncate'}>
                         {item.label}
                       </span>
+                      <NavLinkPendingIndicator collapsed={collapsed} />
                     </Link>
                   </li>
                 );
@@ -189,23 +212,23 @@ function NavListContent({
         ))}
       </div>
 
-      <div className="space-y-2 border-t border-[var(--ptw-cream-100)]/15 pt-4">
+      <div className="space-y-2 border-t border-[var(--ptw-cream-100)]/12 pt-4">
         <Link
           href="/"
           title={collapsed ? 'Lihat Toko' : undefined}
           onClick={onNavigate}
-          className={`flex min-h-[44px] items-center gap-3 rounded-[var(--ptw-radius-sm)] border border-[var(--ptw-sand-200)]/30 px-3 py-2 text-sm font-medium text-[var(--ptw-cream-100)] transition-colors duration-150 hover:bg-[var(--ptw-espresso-950)]/55 ${
+          className={`flex min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-sand-200)]/25 px-3 py-2 text-sm font-medium text-[var(--ptw-cream-100)] transition-colors duration-150 hover:bg-[var(--ptw-espresso-950)]/55 hover:text-[var(--ptw-ivory-50)] ${
             collapsed ? 'justify-center px-2' : ''
           }`}
         >
-          <Storefront size={20} aria-hidden="true" className="shrink-0" />
+          <Storefront size={19} aria-hidden="true" className="shrink-0" />
           <span className={collapsed ? 'sr-only' : 'truncate'}>
             Lihat Toko
           </span>
         </Link>
 
         {!collapsed && (adminName || adminEmail) && (
-          <div className="rounded-[var(--ptw-radius-sm)] bg-[var(--ptw-espresso-950)]/60 px-3 py-2.5 text-xs">
+          <div className="rounded-[var(--ptw-radius-md)] bg-[var(--ptw-espresso-950)]/55 px-3 py-2.5 text-xs">
             <p className="truncate font-semibold text-[var(--ptw-ivory-50)]">
               {adminName || 'Admin Patawi'}
             </p>
@@ -266,14 +289,14 @@ function MobileAdminDrawer({
         aria-label="Navigasi Admin"
         className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-[var(--ptw-espresso-900)] text-[var(--ptw-cream-100)] shadow-[var(--ptw-shadow-float)]"
       >
-        <div className="flex h-14 items-center justify-between border-b border-[var(--ptw-cream-100)]/15 px-4">
+        <div className="flex h-14 items-center justify-between border-b border-[var(--ptw-cream-100)]/12 px-4">
           <div className="flex items-center gap-2.5">
             <BrandMark />
             <div className="leading-tight">
               <p className="font-display text-base font-bold text-[var(--ptw-ivory-50)]">
                 PATAWI
               </p>
-              <p className="text-[11px] text-[var(--ptw-sand-200)]">
+              <p className="text-xs text-[var(--ptw-sand-200)]">
                 Konsol Admin
               </p>
             </div>
@@ -342,12 +365,12 @@ export function AdminShell({
 
       <aside
         aria-label="Navigasi Admin"
-        className={`hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--ptw-espresso-950)] md:bg-[var(--ptw-espresso-900)] md:text-[var(--ptw-cream-100)] ${
-          isCollapsed ? 'md:w-20' : 'md:w-64'
+        className={`hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--ptw-espresso-800)] md:bg-[var(--ptw-espresso-900)] md:text-[var(--ptw-cream-100)] ${
+          isCollapsed ? 'md:w-20' : 'md:w-60'
         }`}
       >
         <div
-          className={`flex h-16 items-center border-b border-[var(--ptw-cream-100)]/15 px-3 ${
+          className={`flex h-16 items-center border-b border-[var(--ptw-cream-100)]/12 px-3 ${
             isCollapsed ? 'justify-center' : 'justify-between gap-2'
           }`}
         >
@@ -361,7 +384,7 @@ export function AdminShell({
                 <span className="font-display text-base font-bold text-[var(--ptw-ivory-50)]">
                   PATAWI
                 </span>
-                <span className="text-[11px] text-[var(--ptw-sand-200)]">
+                <span className="text-xs text-[var(--ptw-sand-200)]">
                   Konsol Admin
                 </span>
               </span>
@@ -440,9 +463,9 @@ export function AdminShell({
 
       <main
         id="admin-main-content"
-        className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        className="min-w-0 flex-1 scroll-pt-16 px-4 py-5 sm:px-6 lg:px-8 lg:py-6 md:scroll-pt-6"
       >
-        <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
+        <div className="mx-auto w-full max-w-6xl space-y-5">{children}</div>
       </main>
     </div>
   );

@@ -53,7 +53,7 @@ function getTransitionButtonStyle(nextStatus: OrderStatus): string {
     return 'bg-[var(--color-success)] text-[var(--ptw-ivory-50)] hover:opacity-95';
   }
   if (nextStatus === 'Dikirim' || nextStatus === 'Siap Diambil') {
-    return 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]';
+    return 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] hover:bg-[var(--btn-primary-hover)] hover:text-white';
   }
   return 'bg-[var(--btn-secondary-bg)] text-[var(--btn-secondary-fg)] hover:bg-[var(--color-bg-anchor-deep)]';
 }
@@ -400,7 +400,7 @@ export function OrdersTable({
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
             >
               Terapkan
             </button>
@@ -451,13 +451,13 @@ export function OrdersTable({
           {[1, 2, 3].map((row) => (
             <div
               key={row}
-              className="h-32 animate-pulse rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)]"
+              className="h-32 motion-safe:animate-pulse rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)]"
             />
           ))}
         </div>
       ) : orders.length === 0 && !errorMessage ? (
         <section className="rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-8 text-center">
-          <h2 className="font-display text-lg font-bold text-[var(--color-text-primary)]">
+          <h2 className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
             {statusFilter !== 'all'
               ? `Belum ada pesanan berstatus ${statusFilter}`
               : 'Belum ada pesanan yang cocok'}
@@ -472,7 +472,7 @@ export function OrdersTable({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
+                className="inline-flex min-h-[44px] items-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
               >
                 Reset Filter
               </button>

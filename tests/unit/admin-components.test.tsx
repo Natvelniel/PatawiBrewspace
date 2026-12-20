@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminBetaLogsClient } from '@/components/admin/AdminBetaLogsClient';
 import { AdminMembersClient } from '@/components/admin/AdminMembersClient';
 import { AdminOverviewClient } from '@/components/admin/AdminOverviewClient';
+import { AdminSkeleton } from '@/components/admin/AdminSkeleton';
 import { AdminProductsClient } from '@/components/admin/AdminProductsClient';
 import { AdminStockLogsClient } from '@/components/admin/AdminStockLogsClient';
 import { OrderTransitionModal } from '@/components/admin/OrderTransitionModal';
@@ -225,14 +226,16 @@ describe('AdminShell navigation, collapse, beta logs gate, and mobile Escape dra
 
     const activeOrdersLink = screen.getByRole('link', { name: 'Pesanan' });
     expect(activeOrdersLink).toHaveAttribute('aria-current', 'page');
-    expect(activeOrdersLink.className).toContain('border-l');
+    expect(activeOrdersLink.className).toContain('ring-1');
+    expect(activeOrdersLink.className).not.toContain('border-l');
 
     fireEvent.click(collapseBtn);
     expect(collapseBtn).toHaveAttribute('aria-expanded', 'false');
 
     const collapsedActiveLink = screen.getByRole('link', { name: 'Pesanan' });
     expect(collapsedActiveLink).toHaveAttribute('aria-current', 'page');
-    expect(collapsedActiveLink.className).toContain('border-l');
+    expect(collapsedActiveLink.className).toContain('ring-1');
+    expect(collapsedActiveLink.className).not.toContain('border-l');
   });
 
   it('opens mobile drawer dialog, closes on Escape, and restores focus to trigger', () => {
@@ -1242,5 +1245,24 @@ describe('Admin Overview, Products, Stock Logs, Members, Beta Logs & Auth Gate',
     isBetaLogsEnabledMock.mockReturnValueOnce(false);
     await expect(AdminBetaLogsPage()).rejects.toThrow('NEXT_NOT_FOUND');
     expect(notFoundMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('AdminSkeleton renders structured busy status across overview, table, and cards variants', () => {
+    const { rerender } = render(
+      <AdminSkeleton variant="overview" label="Memuat ringkasan..." />,
+    );
+    expect(
+      screen.getByRole('status', { name: 'Memuat ringkasan...' }),
+    ).toHaveAttribute('aria-busy', 'true');
+
+    rerender(<AdminSkeleton variant="table" label="Memuat tabel..." />);
+    expect(
+      screen.getByRole('status', { name: 'Memuat tabel...' }),
+    ).toHaveAttribute('aria-busy', 'true');
+
+    rerender(<AdminSkeleton variant="cards" label="Memuat kartu..." />);
+    expect(
+      screen.getByRole('status', { name: 'Memuat kartu...' }),
+    ).toHaveAttribute('aria-busy', 'true');
   });
 });

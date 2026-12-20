@@ -150,7 +150,7 @@ function StockAdjustDialog({
           <div className="space-y-1">
             <h2
               id={titleId}
-              className="font-display text-xl font-bold text-[var(--color-text-primary)]"
+              className="font-sans text-lg font-bold tracking-tight text-[var(--color-text-primary)]"
             >
               Penyesuaian Stok Varian
             </h2>
@@ -281,7 +281,7 @@ function StockAdjustDialog({
               type="submit"
               disabled={isSaving}
               aria-busy={isSaving}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-5 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-5 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
             >
               {isSaving ? 'Menyimpan...' : 'Simpan Penyesuaian'}
             </button>

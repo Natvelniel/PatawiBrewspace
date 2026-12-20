@@ -56,7 +56,7 @@ export default async function AdminLayout({
       <main className="flex min-h-screen items-center justify-center bg-[var(--color-bg-canvas)] px-4 py-12">
         <section
           aria-labelledby="admin-access-heading"
-          className="w-full max-w-md space-y-5 rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] bg-[var(--card-bg)] p-6 shadow-[var(--ptw-shadow-float)]"
+          className="w-full max-w-md space-y-5 rounded-[var(--ptw-radius-lg)] border border-transparent bg-[var(--card-bg)] p-6 shadow-[var(--ptw-shadow-float)]"
         >
           <div className="flex items-start gap-3">
             <span
@@ -73,7 +73,7 @@ export default async function AdminLayout({
             <div className="space-y-1.5">
               <h1
                 id="admin-access-heading"
-                className="font-display text-xl font-bold text-[var(--color-text-primary)]"
+                className="font-sans text-xl font-bold tracking-tight text-[var(--color-text-primary)]"
               >
                 {info.title}
               </h1>
@@ -83,17 +83,17 @@ export default async function AdminLayout({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 border-t border-[var(--color-border)] pt-4">
+          <div className="flex flex-col gap-2.5 border-t border-[var(--color-border)] pt-4 sm:flex-row sm:gap-3">
             <Link
               href="/account"
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-[var(--color-bg-anchor-deep)]"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--ptw-radius-md)] bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-primary-fg)] transition-colors duration-150 hover:bg-[var(--btn-primary-hover)] hover:text-white"
             >
               <UserCircle size={18} weight="bold" aria-hidden="true" />
               <span>Halaman Akun</span>
             </Link>
             <Link
               href="/"
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-canvas)]"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-canvas)]"
             >
               <Storefront size={18} aria-hidden="true" />
               <span>Kembali ke Toko</span>
