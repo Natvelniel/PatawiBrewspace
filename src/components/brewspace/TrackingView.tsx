@@ -61,9 +61,9 @@ export const TrackingView: React.FC = () => {
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
             Pesanan &amp; Pelacakan
           </h1>
-          <p className="text-sm text-[var(--color-text-secondary)] mt-0.5 tabular-nums">
-            {activeOrders.length} pesanan aktif · diperbarui otomatis setiap 10
-            detik
+          <p className="text-sm text-[var(--color-text-secondary)] mt-0.5 tabular-nums text-pretty">
+            {activeOrders.length} pesanan aktif · Refresh otomatis tiap{' '}
+            <span className="whitespace-nowrap">10{'\u00A0'}detik</span>
           </p>
         </div>
         <button
@@ -96,7 +96,7 @@ export const TrackingView: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('catalog')}
-            className="min-h-[44px] px-6 rounded-full ptw-btn-espresso text-sm font-semibold"
+            className="min-h-[44px] px-6 rounded-full ptw-btn-terracotta text-sm font-semibold"
           >
             Mulai Belanja Kopi
           </button>

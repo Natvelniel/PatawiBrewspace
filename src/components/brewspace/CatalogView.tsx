@@ -149,19 +149,18 @@ export const CatalogView: React.FC = () => {
 
   return (
     <div className="px-4 sm:px-6 pt-5 pb-8 space-y-5 font-sans">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
+      <div className="space-y-1">
+        <div className="flex items-baseline justify-between gap-3">
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
             Katalog Biji Kopi
           </h1>
-          <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">
-            Daftar resmi Patawi Coffee Roastery (harga per kemasan; perbandingan
-            filter dihitung setara per kg).
-          </p>
+          <span className="text-xs font-semibold text-[var(--color-text-muted)] tabular-nums whitespace-nowrap shrink-0">
+            {filtered.length} produk
+          </span>
         </div>
-        <span className="text-xs font-semibold text-[var(--color-text-muted)] tabular-nums shrink-0">
-          {filtered.length} produk
-        </span>
+        <p className="text-sm text-[var(--color-text-secondary)] text-pretty">
+          Harga per kemasan. Perbandingan filter dihitung setara per{'\u00A0'}kg.
+        </p>
       </div>
 
       {/* Full-width Search & Filter Rail */}

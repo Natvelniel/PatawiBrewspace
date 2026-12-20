@@ -91,7 +91,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#160C07]/65 p-0 md:p-4 ptw-backdrop-in"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#160C07]/65 overscroll-contain p-0 md:p-4 ptw-backdrop-in"
       onClick={onClose}
     >
       <div
@@ -137,7 +137,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4">
+        <div className="p-5 overflow-y-auto overscroll-contain space-y-4">
           {isLoggedIn && currentUser ? (
             <div className="space-y-4">
               <div className="bg-white p-4 rounded-[16px] border border-[var(--color-border)] space-y-3">

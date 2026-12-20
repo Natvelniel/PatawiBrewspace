@@ -220,7 +220,7 @@ const ProductDetailModalContent: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#160C07]/65 p-0 md:p-6 ptw-backdrop-in"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#160C07]/65 overscroll-contain p-0 md:p-6 ptw-backdrop-in"
       onClick={onClose}
     >
       <div
@@ -228,7 +228,7 @@ const ProductDetailModalContent: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-labelledby="ptw-product-modal-title"
-        className="w-full max-w-[480px] md:max-w-[780px] bg-[var(--color-bg-soft)] rounded-t-[28px] md:rounded-[28px] max-h-[90vh] flex flex-col overflow-hidden ptw-surface-modal font-sans ptw-sheet-in md:ptw-modal-in"
+        className="w-full max-w-[480px] md:max-w-[780px] bg-[var(--color-bg-soft)] rounded-t-[28px] md:rounded-[28px] max-h-[90dvh] flex flex-col overflow-hidden ptw-surface-modal font-sans touch-auto ptw-sheet-in md:ptw-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pt-3 pb-1 flex justify-center md:hidden shrink-0 bg-white">
@@ -283,7 +283,7 @@ const ProductDetailModalContent: React.FC<{
         {/* Body */}
         <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 overflow-hidden">
           {/* Desktop Left Photo Pane */}
-          <div className="hidden md:flex md:col-span-5 flex-col p-5 bg-white border-r border-[var(--color-border)] overflow-y-auto space-y-4">
+          <div className="hidden md:flex md:col-span-5 flex-col p-5 bg-white border-r border-[var(--color-border)] overflow-y-auto overscroll-contain space-y-4">
             <div className="aspect-square w-full rounded-[16px] overflow-hidden bg-[var(--color-bg-oat)] ptw-img-frame shrink-0">
               <img
                 src={product.image}
@@ -361,7 +361,7 @@ const ProductDetailModalContent: React.FC<{
               </button>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5">
               {/* Flavor Profile Box — aligned bars, instant proportional width */}
               <div className="ptw-surface-card rounded-[16px] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--color-border)]">

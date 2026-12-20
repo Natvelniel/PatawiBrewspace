@@ -29,28 +29,32 @@ const GrindGuideModalContent: React.FC<{ onClose: () => void }> = ({
 
   const guides = [
     {
-      title: 'Biji Utuh (Whole Bean)',
+      title: 'Biji Utuh',
+      subtitle: 'Whole Bean',
       icon: Coffee,
       desc: 'Disarankan jika Anda memiliki grinder sendiri agar aroma dan kesegaran terjaga lebih lama.',
-      gear: 'Manual Grinder / Electric Burr Grinder',
+      gear: 'Manual Grinder, Electric Burr Grinder',
       recommended: true,
     },
     {
-      title: 'Giling Kasar (Coarse)',
+      title: 'Giling Kasar',
+      subtitle: 'Coarse',
       icon: Droplets,
       desc: 'Tekstur seperti garam kasar laut untuk metode rendaman dingin atau steeping.',
       gear: 'Cold Brew, French Press, Cupping Bowl',
       recommended: false,
     },
     {
-      title: 'Giling Sedang (Medium)',
+      title: 'Giling Sedang',
+      subtitle: 'Medium',
       icon: Flame,
       desc: 'Tekstur mirip pasir pantai agar laju ekstraksi seduh pour-over tetap seimbang.',
       gear: 'V60, AeroPress, Kalita Wave, Clever Dripper',
       recommended: false,
     },
     {
-      title: 'Giling Halus (Fine)',
+      title: 'Giling Halus',
+      subtitle: 'Fine',
       icon: Gauge,
       desc: 'Tekstur halus untuk ekstraksi bertekanan tinggi dan crema pekat.',
       gear: 'Mesin Espresso, Moka Pot, Kopi Tubruk',
@@ -60,7 +64,7 @@ const GrindGuideModalContent: React.FC<{ onClose: () => void }> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-[#160C07]/65 ptw-backdrop-in"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
       onClick={onClose}
     >
       <div
@@ -68,7 +72,7 @@ const GrindGuideModalContent: React.FC<{ onClose: () => void }> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="ptw-grind-modal-title"
-        className="bg-[var(--color-bg-soft)] rounded-t-[28px] md:rounded-[28px] max-w-[480px] w-full max-h-[90vh] flex flex-col overflow-hidden ptw-surface-modal font-sans ptw-sheet-in md:ptw-modal-in"
+        className="bg-[var(--color-bg-soft)] rounded-t-[28px] md:rounded-[28px] max-w-[480px] w-full max-h-[90dvh] flex flex-col overflow-hidden ptw-surface-modal font-sans touch-auto ptw-sheet-in md:ptw-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pt-3 pb-1 flex justify-center md:hidden bg-white shrink-0">
@@ -102,7 +106,7 @@ const GrindGuideModalContent: React.FC<{ onClose: () => void }> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3">
           {guides.map((g) => {
             const Icon = g.icon;
             return (
@@ -114,41 +118,48 @@ const GrindGuideModalContent: React.FC<{ onClose: () => void }> = ({
                     : 'bg-white border-[var(--color-border)]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2.5">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0 ${
+                      className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${
                         g.recommended
-                          ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-crema-300)]'
-                          : 'bg-[var(--color-bg-oat)] text-[var(--color-text-accent)]'
+                          ? 'ptw-icon-well-dark bg-[var(--color-bg-anchor)] text-[var(--ptw-crema-300)]'
+                          : 'ptw-icon-well text-[var(--color-text-accent)]'
                       }`}
                     >
                       <Icon className="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
-                      {g.title}
-                    </h3>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-[var(--color-text-primary)] leading-tight">
+                        {g.title}
+                      </h3>
+                      <p className="text-xs text-[var(--color-text-muted)] leading-tight mt-0.5">
+                        {g.subtitle}
+                      </p>
+                    </div>
                   </div>
                   {g.recommended && (
-                    <span className="inline-flex items-center text-xs font-bold bg-[var(--ptw-crema-300)] text-[var(--ptw-espresso-900)] px-2.5 py-0.5 rounded-full">
+                    <span className="inline-flex items-center shrink-0 whitespace-nowrap text-xs font-bold bg-[var(--ptw-crema-300)] text-[var(--ptw-espresso-900)] px-2.5 py-1 rounded-full">
                       Rekomendasi
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[var(--color-text-secondary)] mt-2 leading-relaxed">
+                <p className="text-xs text-[var(--color-text-secondary)] mt-2.5 leading-relaxed text-pretty">
                   {g.desc}
                 </p>
-                <div className="mt-2.5 flex items-start gap-2 text-xs bg-[var(--color-bg-soft)] border border-[var(--color-border)] px-3 py-2 rounded-[8px]">
+                <div className="mt-2.5 flex items-start gap-2.5 text-xs bg-[var(--color-bg-soft)] border border-[var(--color-border)] px-3 py-2.5 rounded-[10px]">
                   <CheckCircle2
                     className="w-4 h-4 text-[var(--color-text-accent)] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
-                  <span className="text-[var(--color-text-secondary)]">
-                    Cocok untuk:{' '}
-                    <strong className="text-[var(--color-text-primary)]">
+                  <div className="min-w-0 space-y-0.5">
+                    <span className="block text-xs text-[var(--color-text-muted)] leading-tight">
+                      Cocok untuk
+                    </span>
+                    <strong className="block text-xs font-semibold text-[var(--color-text-primary)] leading-snug text-pretty">
                       {g.gear}
                     </strong>
-                  </span>
+                  </div>
                 </div>
               </div>
             );

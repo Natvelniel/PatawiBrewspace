@@ -50,7 +50,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 ptw-backdrop-in"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
         onClick={onTrack}
       >
         <div
@@ -58,7 +58,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="ptw-order-confirm-title"
-          className="bg-[var(--color-bg-soft)] rounded-[28px] max-w-[440px] w-full p-5 ptw-surface-modal text-center max-h-[92vh] overflow-y-auto font-sans ptw-modal-in"
+          className="bg-[var(--color-bg-soft)] rounded-[28px] max-w-[440px] w-full p-5 ptw-surface-modal text-center max-h-[92dvh] overflow-y-auto overscroll-contain touch-auto font-sans ptw-modal-in"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="mx-auto w-14 h-14 rounded-full bg-[var(--color-success-bg)] border border-[var(--color-success)]/30 flex items-center justify-center text-[var(--color-success)] mb-3">

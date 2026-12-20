@@ -109,7 +109,7 @@ const FilterModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#160C07]/65 p-0 md:p-4 ptw-backdrop-in"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#160C07]/65 overscroll-contain p-0 md:p-4 ptw-backdrop-in"
       onClick={onClose}
     >
       <div
@@ -117,7 +117,7 @@ const FilterModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="ptw-filter-modal-title"
-        className="w-full max-w-[460px] rounded-t-[28px] md:rounded-[28px] max-h-[90vh] flex flex-col overflow-hidden ptw-surface-modal font-sans ptw-sheet-in md:ptw-modal-in"
+        className="w-full max-w-[460px] rounded-t-[28px] md:rounded-[28px] max-h-[90dvh] flex flex-col overflow-hidden ptw-surface-modal font-sans touch-auto ptw-sheet-in md:ptw-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="pt-3 pb-1 flex justify-center md:hidden shrink-0 bg-white">
@@ -157,7 +157,7 @@ const FilterModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-[var(--color-bg-soft)]">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-5 bg-[var(--color-bg-soft)]">
           <fieldset className="space-y-2.5">
             <legend className="text-xs font-bold text-[var(--color-text-primary)]">
               Kategori Produk

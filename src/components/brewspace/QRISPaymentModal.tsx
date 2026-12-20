@@ -119,7 +119,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 ptw-backdrop-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
       onClick={onClose}
     >
       <div
