@@ -161,7 +161,7 @@ export const TrackingView: React.FC = () => {
                   order.isPaymentVerified &&
                   order.pickupPin && (
                     <div className="bg-[var(--color-bg-anchor)] text-white rounded-[12px] p-4 flex items-center justify-between gap-3">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <span className="text-xs font-bold uppercase tracking-wide text-[var(--ptw-crema-300)] block">
                           PIN Pengambilan
                         </span>
@@ -169,7 +169,7 @@ export const TrackingView: React.FC = () => {
                           {order.pickupLocation?.name || 'Patawi Coffee Roastery'}
                         </p>
                       </div>
-                      <span className="font-mono text-xl font-bold tracking-widest bg-white text-[var(--color-text-primary)] px-3.5 py-1.5 rounded-[8px]">
+                      <span className="shrink-0 whitespace-nowrap tabular-nums text-center font-mono text-lg sm:text-xl font-bold tracking-[0.2em] bg-white text-[var(--color-text-primary)] px-3.5 py-1.5 rounded-[8px]">
                         {order.pickupPin}
                       </span>
                     </div>
@@ -220,15 +220,22 @@ export const TrackingView: React.FC = () => {
                     </span>
                   </div>
 
-                  <ol className="space-y-3 relative before:absolute before:left-[13px] before:top-2 before:bottom-2 before:w-px before:bg-[var(--color-border-strong)]">
-                    {order.steps.map((step) => {
+                  <ol className="space-y-3 relative">
+                    {order.steps.map((step, idx) => {
                       const isCompleted = step.status === 'completed';
                       const isCurrent = step.status === 'current';
+                      const isLast = idx === order.steps.length - 1;
                       return (
                         <li
                           key={step.id}
                           className="relative flex items-start gap-3"
                         >
+                          {!isLast && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-[13.5px] top-7 bottom-[-12px] w-px bg-[var(--color-border-strong)]"
+                            />
+                          )}
                           <div
                             className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 z-10 text-xs font-bold tabular-nums ${
                               isCompleted
