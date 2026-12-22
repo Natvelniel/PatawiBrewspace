@@ -363,10 +363,10 @@ export function AdminOverviewClient({
                       </p>
                     </div>
                     <Link
-                      href="/admin/vouchers"
+                      href="/admin/orders"
                       className="inline-flex min-h-[36px] items-center text-xs font-semibold text-[var(--color-text-accent)] underline decoration-[var(--color-text-accent)]/40 underline-offset-4 hover:text-[var(--color-text-primary)]"
                     >
-                      Kelola Voucher
+                      Lihat Pesanan
                     </Link>
                   </div>
 

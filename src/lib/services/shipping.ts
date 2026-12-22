@@ -57,10 +57,34 @@ export function computeShippingFromConfig(
     throw new ShippingError(503, 'Konfigurasi pengiriman tidak tersedia.');
   }
 
+  const areaKey = (shippingAreaCode ?? '').trim().toLowerCase();
+
+  const validateInHouseArea = () => {
+    const allowedAreas = Array.isArray(config.methods.in_house?.areas)
+      ? config.methods.in_house.areas.map((a) => a.trim().toLowerCase()).filter(Boolean)
+      : [];
+    if (!areaKey || allowedAreas.length === 0) return;
+    const isCovered = allowedAreas.some(
+      (allowed) => areaKey === allowed || areaKey.includes(allowed) || allowed.includes(areaKey),
+    );
+    if (!isCovered) {
+      throw new ShippingError(
+        400,
+        'Area tidak terjangkau Kurir In-House. Silakan pilih Self Pick-up di outlet.',
+      );
+    }
+  };
+
   // Prefer DB-configured courier presets when present (keeps admin settings authoritative).
   if (courierService) {
     const preset = (config as any).couriers?.[courierService];
-    if (preset && preset.enabled !== false) {
+    if (preset) {
+      if (preset.enabled === false) {
+        throw new ShippingError(400, 'Layanan pengiriman ini sedang tidak tersedia.');
+      }
+      if (courierService === 'gosend') {
+        validateInHouseArea();
+      }
       return {
         shippingMethod: COURIER_SERVICE_METHOD[courierService],
         shippingCost: Math.max(0, Number(preset.flat_fee ?? 0)),
@@ -75,8 +99,6 @@ export function computeShippingFromConfig(
       };
     }
   }
-
-  const areaKey = (shippingAreaCode ?? '').trim().toLowerCase();
 
   if (shippingMethod === 'self_pickup') {
     const methodCfg = config.methods.self_pickup;

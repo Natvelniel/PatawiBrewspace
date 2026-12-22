@@ -46,6 +46,7 @@ export function AdminMembersClient({
   const [tierByMember, setTierByMember] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [confirmSuspendId, setConfirmSuspendId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(initialError);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
@@ -380,19 +381,41 @@ export function AdminMembersClient({
                     </>
                   )}
 
-                  {member.memberStatus !== 'suspended' && (
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      aria-busy={isBusy}
-                      onClick={() =>
-                        void handleUpdateStatus(member, 'suspended')
-                      }
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--color-danger)] px-4 py-2 text-xs font-semibold text-[var(--ptw-ivory-50)] transition-opacity duration-150 hover:opacity-95"
-                    >
-                      Tangguhkan
-                    </button>
-                  )}
+                  {member.memberStatus !== 'suspended' &&
+                    (confirmSuspendId === member.id ? (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setConfirmSuspendId(null)}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] border border-[var(--card-border)] px-3 py-2 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-canvas)]"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          aria-busy={isBusy}
+                          onClick={() => {
+                            setConfirmSuspendId(null);
+                            void handleUpdateStatus(member, 'suspended');
+                          }}
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--color-danger)] px-4 py-2 text-xs font-semibold text-[var(--ptw-ivory-50)] transition-opacity duration-150 hover:opacity-95"
+                        >
+                          Yakin Tangguhkan?
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        aria-busy={isBusy}
+                        onClick={() => setConfirmSuspendId(member.id)}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--color-danger)] px-4 py-2 text-xs font-semibold text-[var(--ptw-ivory-50)] transition-opacity duration-150 hover:opacity-95"
+                      >
+                        Tangguhkan
+                      </button>
+                    ))}
                 </div>
               </li>
             );

@@ -24,7 +24,9 @@ export const BrewSpaceHeader: React.FC = () => {
     setShowAuthModal,
   } = useBrewSpace();
 
-  const activeOrdersCount = orders.filter((o) => o.status !== 'delivered').length;
+  const activeOrdersCount = orders.filter(
+    (o) => !['Selesai', 'Dibatalkan', 'Kedaluwarsa'].includes(o.dbStatus),
+  ).length;
   const isAdminRole =
     currentUser?.role === 'admin' || currentUser?.role === 'owner';
 

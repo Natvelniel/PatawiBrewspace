@@ -11,6 +11,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { STORE_ADDRESS } from '@/lib/config/brand';
 import { useCart } from '@/components/cart/CartProvider';
 import { ShippingQuoteSummary } from '@/components/cart/ShippingQuoteSummary';
 import { MemberBanner } from '@/components/catalog/MemberBanner';
@@ -80,8 +81,7 @@ const DEFAULT_SHIPPING_LABELS: Record<ShippingMethod, string> = {
   expedition: 'Ekspedisi (JNE / J&T / SiCepat)',
 };
 
-const DEFAULT_PICKUP_ADDRESS =
-  'Jl. HR Bunyamin, Purwokerto Utara, Banyumas';
+const DEFAULT_PICKUP_ADDRESS = STORE_ADDRESS;
 
 function tryNormalizeWa(raw: string): string | null {
   try {

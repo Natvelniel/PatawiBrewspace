@@ -45,8 +45,18 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
   }, [phase]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const alreadySeen = (() => {
+      try {
+        return sessionStorage.getItem('ptw_intro_seen_v1') === '1';
+      } catch {
+        return false;
+      }
+    })();
+
     if (
-      typeof window !== 'undefined' &&
+      alreadySeen ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       const t = window.setTimeout(() => {
@@ -55,6 +65,12 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
       }, 0);
       timersRef.current.push(t);
       return () => window.clearTimeout(t);
+    }
+
+    try {
+      sessionStorage.setItem('ptw_intro_seen_v1', '1');
+    } catch {
+      // Ignore storage restrictions.
     }
 
     const startTime = performance.now();
@@ -104,6 +120,19 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
     timersRef.current = [tDone];
   };
 
+  useEffect(() => {
+    if (phase === 'done') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        handleSkip();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   if (phase === 'done') return null;
 
   const isExiting = phase === 'exit';
@@ -112,8 +141,7 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
   return (
     <div
       className={`ptw-cine-root ${isExiting ? 'is-exit' : ''}`}
-      role="status"
-      aria-live="polite"
+      role="presentation"
       aria-label="Memuat Patawi BrewSpace"
       onClick={handleSkip}
     >

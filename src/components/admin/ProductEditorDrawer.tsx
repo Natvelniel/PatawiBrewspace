@@ -244,7 +244,7 @@ function ProductEditorDialog({
     const trimmedImg = imageUrl.trim();
     if (!isSafeImageUrl(trimmedImg)) {
       setErrorMessage(
-        'URL gambar harus berupa path /img/... atau URL publik HTTPS Supabase Storage.',
+        'URL gambar harus berupa path /assets/... atau /img/..., atau URL publik HTTPS Supabase Storage.',
       );
       return;
     }
@@ -452,6 +452,11 @@ function ProductEditorDialog({
             {errorMessage && (
               <div
                 role="alert"
+                ref={(el) => {
+                  if (el && typeof el.scrollIntoView === 'function') {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }
+                }}
                 className="space-y-2 rounded-[var(--ptw-radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-3.5 py-3 text-sm text-[var(--color-danger)]"
               >
                 <p className="font-semibold">{errorMessage}</p>

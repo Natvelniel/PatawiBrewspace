@@ -8,6 +8,7 @@ import { Header } from '@/components/layout/Header';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { StickyCartBar } from '@/components/layout/StickyCartBar';
 import { StoreStatusProvider } from '@/components/layout/StoreStatusContext';
+import { STORE_ADDRESS } from '@/lib/config/brand';
 import type { StoreStatusDto } from '@/lib/types/domain';
 
 interface PublicShellProps {
@@ -58,7 +59,7 @@ export function PublicShell({
                 Patawi Coffee Roastery
               </p>
               <p className="text-sm text-[var(--color-text-secondary)]">
-                Jl. HR Bunyamin, Purwokerto Utara, Banyumas, Jawa Tengah
+                {STORE_ADDRESS}
               </p>
             </div>
             <nav

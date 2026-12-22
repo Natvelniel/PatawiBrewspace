@@ -6,6 +6,7 @@ import {
   CircleNotch,
   CoffeeBean,
   Gauge,
+  Gear,
   type Icon as PhosphorIcon,
   List,
   Receipt,
@@ -61,6 +62,7 @@ function buildNavGroups(showBetaLogs: boolean): NavGroup[] {
       items: [
         { href: '/admin', label: 'Ringkasan', icon: Gauge },
         { href: '/admin/orders', label: 'Pesanan', icon: Receipt },
+        { href: '/admin/settings', label: 'Pengaturan Toko', icon: Gear },
       ],
     },
     {

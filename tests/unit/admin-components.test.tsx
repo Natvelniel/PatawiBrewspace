@@ -1126,6 +1126,9 @@ describe('Admin Overview, Products, Stock Logs, Members, Beta Logs & Auth Gate',
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Tangguhkan' }));
     });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Yakin Tangguhkan?' }));
+    });
 
     expect(fetchSpy).toHaveBeenNthCalledWith(
       2,

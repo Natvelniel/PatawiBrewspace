@@ -63,6 +63,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const isExpired = secondsLeft <= 0;
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const captureOpener = useDialogFocusRestore(true);
@@ -114,15 +115,22 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
   }, [order.raw.expiresAt]);
 
   useEffect(() => {
+    if (isExpired) return;
     const interval = setInterval(async () => {
       const latest = await refreshSingleOrder(order.id, accessToken);
-      if (latest && latest.isPaymentVerified) {
+      if (!latest) return;
+      if (latest.isPaymentVerified) {
         showToast('Pembayaran terverifikasi otomatis.');
         onSuccess(latest);
+      } else if (
+        latest.dbStatus === 'Kedaluwarsa' ||
+        latest.dbStatus === 'Dibatalkan'
+      ) {
+        setSecondsLeft(0);
       }
     }, 4000);
     return () => clearInterval(interval);
-  }, [order.id, accessToken, refreshSingleOrder, onSuccess, showToast]);
+  }, [order.id, accessToken, refreshSingleOrder, onSuccess, showToast, isExpired]);
 
   const formatTimer = (s: number) => {
     const mins = Math.floor(s / 60);
@@ -248,8 +256,17 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
         </div>
 
         <div className="my-5 p-4 bg-[var(--color-bg-soft)] rounded-[16px] border border-[var(--color-border)] flex flex-col items-center">
-          <div className="w-52 h-52 bg-white rounded-[12px] p-3 border border-[var(--color-border)] flex items-center justify-center">
-            {qrDataUrl ? (
+          <div className="w-52 h-52 bg-white rounded-[12px] p-3 border border-[var(--color-border)] flex items-center justify-center relative overflow-hidden">
+            {isExpired ? (
+              <div className="text-center px-3 space-y-1.5">
+                <p className="text-sm font-bold text-[var(--color-danger)]">
+                  QRIS Kedaluwarsa
+                </p>
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  Batas waktu pembayaran habis. Silakan buat pesanan baru.
+                </p>
+              </div>
+            ) : qrDataUrl ? (
               <img
                 src={qrDataUrl}
                 alt={`Kode QRIS untuk pesanan ${order.orderNumber}`}
@@ -264,7 +281,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
 
           <button
             type="button"
-            disabled={!qrDataUrl || isDownloading}
+            disabled={isExpired || !qrDataUrl || isDownloading}
             onClick={handleDownloadQr}
             className="mt-3 min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -304,7 +321,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
             </button>
           )}
 
-          {isSafePaymentHref(order.paymentUrl) && !order.canSimulate && (
+          {isSafePaymentHref(order.paymentUrl) && !order.canSimulate && !isExpired && (
             <a
               href={order.paymentUrl}
               target="_blank"
@@ -312,7 +329,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
               className="w-full min-h-[48px] ptw-btn-espresso rounded-full font-semibold text-xs inline-flex items-center justify-center gap-2"
             >
               <ArrowSquareOut className="w-4 h-4 text-[var(--ptw-crema-300)]" aria-hidden="true" />
-              <span>Buka Halaman Pembayaran Midtrans</span>
+              <span>Buka Halaman Pembayaran</span>
             </a>
           )}
 

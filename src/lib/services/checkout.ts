@@ -358,6 +358,7 @@ export async function placeOrderAtomic(
       price: number;
       quantity: number;
     }>;
+    expiryMinutes: number;
   }
 
   let txResult: TxCommittedResult;
@@ -472,6 +473,12 @@ export async function placeOrderAtomic(
 
       let shippingCost: number;
       let shippingLabel: string;
+      const expectedMethodByCourier: Record<CourierService, string> = {
+        pickup: 'self_pickup',
+        gosend: 'in_house',
+        jne_reg: 'expedition',
+        jne_yes: 'expedition',
+      };
       const courierService: CourierService =
         data.courierService ??
         (data.shippingMethod === 'self_pickup'
@@ -479,11 +486,23 @@ export async function placeOrderAtomic(
           : data.shippingMethod === 'in_house'
             ? 'gosend'
             : 'jne_reg');
-      const fulfillmentType: FulfillmentType =
-        data.fulfillmentType ??
-        (data.shippingMethod === 'self_pickup' || courierService === 'pickup'
-          ? 'pickup'
-          : 'delivery');
+
+      if (expectedMethodByCourier[courierService] !== data.shippingMethod) {
+        throw new CheckoutError(
+          400,
+          'Metode pengiriman tidak konsisten dengan layanan kurir yang dipilih.',
+        );
+      }
+
+      const expectedFulfillment: FulfillmentType =
+        courierService === 'pickup' ? 'pickup' : 'delivery';
+      if (data.fulfillmentType && data.fulfillmentType !== expectedFulfillment) {
+        throw new CheckoutError(
+          400,
+          'Jenis pemenuhan pesanan tidak konsisten dengan layanan kurir yang dipilih.',
+        );
+      }
+      const fulfillmentType: FulfillmentType = expectedFulfillment;
 
       try {
         const quote = computeShippingFromConfig(
@@ -558,24 +577,31 @@ export async function placeOrderAtomic(
       const ppnAmount =
         ppnRate > 0 ? Math.round((subtotal - discountTotal) * (ppnRate / (1 + ppnRate))) : 0;
       const courierCommission =
-        fulfillmentType === 'delivery' && courierService === 'gosend' ? 12000 : 0;
+        fulfillmentType === 'delivery' && courierService === 'gosend'
+          ? Math.min(12000, shippingCost)
+          : 0;
       const pickupPin =
         fulfillmentType === 'pickup'
           ? Array.from({ length: 4 }, () => crypto.randomInt(1, 10)).join(' ')
           : null;
       const isGuest = data.isGuest ?? !actor?.userId;
       const isCod = data.paymentMode === 'cod_pickup';
-      const initialStatus: OrderStatus = isCod
-        ? 'Baru'
-        : 'Menunggu Pembayaran';
+      const isZeroTotal = grandTotal === 0 && !isCod;
+      const initialStatus: OrderStatus =
+        isCod || isZeroTotal ? 'Baru' : 'Menunggu Pembayaran';
+      const initialPaymentStatus = isZeroTotal ? 'paid' : 'unpaid';
+      const initialPaidAt = isZeroTotal ? now.toISOString() : null;
       const paymentProvider = isCod
         ? 'cod_pickup'
-        : (paymentAdapter?.driver ?? null);
-      const expiresAt = isCod
-        ? null
-        : new Date(
-            now.getTime() + paymentConfig.payment_expiry_minutes * 60_000,
-          ).toISOString();
+        : isZeroTotal
+          ? 'voucher_full'
+          : (paymentAdapter?.driver ?? null);
+      const expiresAt =
+        isCod || isZeroTotal
+          ? null
+          : new Date(
+              now.getTime() + paymentConfig.payment_expiry_minutes * 60_000,
+            ).toISOString();
 
       const orderId = (deps?.generateOrderId ?? (() => defaultGenerateOrderId(now)))();
       const rawToken = (
@@ -606,7 +632,7 @@ export async function placeOrderAtomic(
           is_member_pricing, subtotal, shipping_cost, discount_total, grand_total,
           status, payment_status, payment_provider, expires_at, note,
           fulfillment_type, courier_service, customer_email, destination_city,
-          postal_code, is_guest, voucher_code, pickup_pin, ppn_amount, courier_commission
+          postal_code, is_guest, voucher_code, pickup_pin, ppn_amount, courier_commission, paid_at
         ) VALUES (
           ${orderId},
           ${actor?.userId ?? null},
@@ -623,7 +649,7 @@ export async function placeOrderAtomic(
           ${discountTotal},
           ${grandTotal},
           ${initialStatus},
-          ${'unpaid'},
+          ${initialPaymentStatus},
           ${paymentProvider},
           ${expiresAt},
           ${data.note},
@@ -636,7 +662,8 @@ export async function placeOrderAtomic(
           ${appliedVoucherCode},
           ${pickupPin},
           ${ppnAmount},
-          ${courierCommission}
+          ${courierCommission},
+          ${initialPaidAt}
         )
         RETURNING
           id, user_id, customer_name, customer_wa, shipping_method, shipping_address,
@@ -749,6 +776,7 @@ export async function placeOrderAtomic(
           insertedOrderItems.map(mapOrderItemRow),
         ),
         paymentItems,
+        expiryMinutes: paymentConfig.payment_expiry_minutes,
       };
     });
   } catch (err) {
@@ -768,7 +796,7 @@ export async function placeOrderAtomic(
     throw err;
   }
 
-  if (paymentAdapter) {
+  if (paymentAdapter && txResult.order.grandTotal > 0) {
     try {
       // Execute external payment HTTP calls only after DB locks are released.
       const paymentResult = await paymentAdapter.createPayment({
@@ -778,6 +806,7 @@ export async function placeOrderAtomic(
         customerWa: txResult.order.customerWa,
         orderAccessToken: txResult.rawToken,
         paymentChannel: data.paymentChannel ?? 'qris',
+        expiryMinutes: txResult.expiryMinutes,
         items: txResult.paymentItems,
       });
 
@@ -785,13 +814,14 @@ export async function placeOrderAtomic(
         UPDATE public.orders
         SET payment_provider = ${paymentResult.provider},
             payment_ref = ${paymentResult.paymentRef},
-            payment_url = ${paymentResult.paymentUrl}
+            payment_url = ${paymentResult.paymentUrl},
+            qr_string = ${paymentResult.qrString ?? null}
         WHERE id = ${txResult.orderId}
         RETURNING
           id, user_id, customer_name, customer_wa, shipping_method, shipping_address,
           shipping_area_code, courier_name, tracking_number, is_member_pricing,
           subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
-          payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
+          payment_provider, payment_ref, payment_url, qr_string, expires_at, paid_at, note,
           cancel_reason, created_at, updated_at
       `;
 
@@ -805,22 +835,49 @@ export async function placeOrderAtomic(
           txResult.order.items,
         );
       }
-
-      if (data.paymentChannel === 'qris' && paymentResult.qrString) {
-        await sql`
-          UPDATE public.orders
-          SET qr_string = ${paymentResult.qrString}
-          WHERE id = ${txResult.orderId}
-        `;
-      }
     } catch (err) {
       console.error('Payment initialization failed after order commit', {
         orderId: txResult.orderId,
         error: err instanceof Error ? err.message : String(err),
       });
+      // Compensate cleanly so failed payment creation never locks stock or voucher quota.
+      try {
+        await sql.begin(async (tx) => {
+          const cancelled = await tx<{ id: string; voucher_code: string | null }[]>`
+            UPDATE public.orders
+            SET status = 'Dibatalkan',
+                payment_status = 'failed',
+                cancel_reason = 'Gagal membuat tautan pembayaran',
+                updated_at = now()
+            WHERE id = ${txResult.orderId}
+              AND status = 'Menunggu Pembayaran'
+            RETURNING id, voucher_code
+          `;
+          if (cancelled.length === 0) return;
+          for (const item of txResult.order.items) {
+            await tx`
+              UPDATE public.product_variants
+              SET stock = stock + ${item.qty}
+              WHERE id = ${item.variantId}::uuid
+            `;
+          }
+          if (cancelled[0].voucher_code) {
+            await tx`
+              UPDATE public.vouchers
+              SET used_count = GREATEST(0, used_count - 1)
+              WHERE code = ${cancelled[0].voucher_code}
+            `;
+          }
+        });
+      } catch (compErr) {
+        console.error('Compensating cancellation failed after payment error', {
+          orderId: txResult.orderId,
+          error: compErr instanceof Error ? compErr.message : String(compErr),
+        });
+      }
       throw new CheckoutError(
         502,
-        'Pesanan berhasil dibuat, namun gagal membuat tautan pembayaran. Silakan periksa status pesanan Anda.',
+        'Gagal membuat tautan pembayaran. Pesanan dibatalkan otomatis dan stok telah dikembalikan. Silakan coba lagi.',
         { orderId: txResult.orderId, token: txResult.rawToken },
       );
     }

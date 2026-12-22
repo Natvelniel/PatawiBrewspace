@@ -141,9 +141,9 @@ export const ProductGridCard: React.FC<ProductGridCardProps> = ({
           </span>
         </div>
 
-        <h4 className="font-serif lining-nums text-[15px] sm:text-[19px] font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-snug mt-2 sm:mt-2.5 line-clamp-2 group-hover:text-[var(--color-text-accent)] transition-colors">
+        <h3 className="font-serif lining-nums text-[15px] sm:text-[19px] font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-snug mt-2 sm:mt-2.5 line-clamp-2 group-hover:text-[var(--color-text-accent)] transition-colors">
           {displayName}
-        </h4>
+        </h3>
 
         {product.flavorNotes.length > 0 ? (
           <>

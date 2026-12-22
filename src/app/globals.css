@@ -996,3 +996,23 @@
     }
   }
 }
+
+@media print {
+  body > *:not(.ptw-print-invoice-root) {
+    display: none !important;
+  }
+  .ptw-print-invoice-root {
+    position: static !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  .ptw-print-invoice-card {
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #FFFFFF !important;
+  }
+}

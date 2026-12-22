@@ -542,7 +542,18 @@ function createInMemoryPostgres(initialState: SimState) {
         const qty = Number(values[0]);
         const variantId = String(values[1]);
         const current = getVariants().find((v) => v.id === variantId);
-        if (!current || current.stock < qty) {
+        if (!current) return [] as unknown as T;
+        if (upper.includes('STOCK +')) {
+          const updated: SimVariant = { ...current, stock: current.stock + qty };
+          if (tx) {
+            tx.stagedVariants.set(variantId, updated);
+          } else {
+            const idx = committed.variants.findIndex((v) => v.id === variantId);
+            committed.variants[idx] = updated;
+          }
+          return [{ id: updated.id, stock: updated.stock }] as unknown as T;
+        }
+        if (current.stock < qty) {
           return [] as unknown as T;
         }
         const updated: SimVariant = { ...current, stock: current.stock - qty };
@@ -719,7 +730,22 @@ function createInMemoryPostgres(initialState: SimState) {
       }
 
       if (upper.startsWith('UPDATE PUBLIC.ORDERS')) {
-        const [paymentProvider, paymentRef, paymentUrl, orderId] = values;
+        if (upper.includes("SET STATUS = 'DIBATALKAN'")) {
+          const [orderId] = values;
+          const idx = committed.orders.findIndex((o) => o.id === String(orderId));
+          if (idx === -1 || committed.orders[idx].status !== 'Menunggu Pembayaran') {
+            return [] as unknown as T;
+          }
+          committed.orders[idx] = {
+            ...committed.orders[idx],
+            status: 'Dibatalkan',
+            payment_status: 'failed',
+            cancel_reason: 'Gagal membuat tautan pembayaran',
+            updated_at: new Date().toISOString(),
+          };
+          return [{ id: committed.orders[idx].id, voucher_code: null }] as unknown as T;
+        }
+        const [paymentProvider, paymentRef, paymentUrl, , orderId] = values;
         const idx = committed.orders.findIndex((o) => o.id === String(orderId));
         if (idx === -1) return [] as unknown as T;
         committed.orders[idx] = {
@@ -1358,9 +1384,10 @@ describe('Catalog, Shipping Quote & Atomic Checkout Integration', () => {
       }),
     ).rejects.toMatchObject({ statusCode: 502 });
     expect(sim.state.orders).toHaveLength(2);
+    expect(sim.state.orders[1].status).toBe('Dibatalkan');
     expect(
       sim.state.variants.find((v) => v.id === VARIANT_FIJNE_200)!.stock,
-    ).toBe(18);
+    ).toBe(19);
 
     // Rate limiting returns 429 + Retry-After on quote/orders routes.
     const ipHeaders = {

@@ -90,7 +90,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
+      className="ptw-print-invoice-root fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
       onClick={onClose}
     >
       <div
@@ -98,7 +98,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="ptw-invoice-modal-title"
-        className="bg-[var(--color-bg-soft)] rounded-[28px] max-w-[520px] w-full p-5 ptw-surface-modal max-h-[92dvh] overflow-y-auto overscroll-contain touch-auto relative font-sans ptw-modal-in"
+        className="ptw-print-invoice-card bg-[var(--color-bg-soft)] rounded-[28px] max-w-[520px] w-full p-5 ptw-surface-modal max-h-[92dvh] overflow-y-auto overscroll-contain touch-auto relative font-sans ptw-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-3.5 border-b border-[var(--color-border)]">

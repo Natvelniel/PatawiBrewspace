@@ -75,6 +75,7 @@ async function resolveCookieContext(request?: Request): Promise<{
 function createServerClientFromContext(
   pairs: CookiePair[],
   store: CookieStoreLike | null,
+  bearerToken?: string | null,
 ) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -85,6 +86,15 @@ function createServerClientFromContext(
   }
 
   return createServerClient(supabaseUrl, supabaseAnonKey, {
+    ...(bearerToken
+      ? {
+          global: {
+            headers: {
+              Authorization: `Bearer ${bearerToken}`,
+            },
+          },
+        }
+      : {}),
     cookies: {
       getAll() {
         return pairs;
@@ -112,7 +122,8 @@ function createServerClientFromContext(
  */
 export async function createSupabaseServerClient(request?: Request) {
   const { pairs, store } = await resolveCookieContext(request);
-  return createServerClientFromContext(pairs, store);
+  const bearerToken = extractBearerToken(request);
+  return createServerClientFromContext(pairs, store, bearerToken);
 }
 
 /**

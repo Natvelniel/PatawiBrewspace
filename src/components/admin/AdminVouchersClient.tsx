@@ -3,7 +3,6 @@
 import {
   ArrowClockwise,
   Plus,
-  Prohibit,
   Tag,
   ToggleLeft,
   ToggleRight,
@@ -196,7 +195,7 @@ function VoucherFormDialog({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-5">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-5">
           {errorMsg && (
             <div
               role="alert"
@@ -748,23 +747,6 @@ export function AdminVouchersClient({
                     )}
                     <span>{voucher.isActive ? 'Nonaktifkan' : 'Aktifkan'}</span>
                   </button>
-
-                  {voucher.isActive && (
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      aria-label={`Nonaktifkan permanen voucher ${voucher.code}`}
-                      onClick={(event) =>
-                        setDisableTarget({
-                          voucher,
-                          triggerElement: event.currentTarget,
-                        })
-                      }
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] border border-[var(--color-danger)]/35 text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
-                    >
-                      <Prohibit size={18} aria-hidden="true" />
-                    </button>
-                  )}
                 </div>
               </article>
             );

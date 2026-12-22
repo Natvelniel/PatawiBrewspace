@@ -536,7 +536,7 @@ export async function updateAdminMemberStatus(
   const updatedRows = await sql<AdminUserRow[]>`
     UPDATE public.user_profiles
     SET member_status = ${parsed.data.memberStatus},
-        member_tier = ${parsed.data.memberStatus === 'active' ? parsed.data.memberTier ?? 'member_silver' : null},
+        member_tier = ${parsed.data.memberStatus === 'active' ? parsed.data.memberTier ?? 'member_silver' : 'regular'},
         approved_by = CASE WHEN ${parsed.data.memberStatus}::text = 'active' THEN ${admin.id}::uuid ELSE NULL END,
         approved_at = CASE WHEN ${parsed.data.memberStatus}::text = 'active' THEN now() ELSE NULL END
     WHERE id = ${memberId}::uuid

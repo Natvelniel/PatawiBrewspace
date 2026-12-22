@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { usePathname } from 'next/navigation';
@@ -566,6 +567,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
 
   const [favorites, setFavorites] = useState<string[]>([]);
   const [storedCart, setStoredCart] = useState<StoredCartRow[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
   const [checkoutDraft, setCheckoutDraft] = useState<BrewCheckoutDraft>(
     DEFAULT_CHECKOUT_DRAFT,
   );
@@ -577,11 +579,16 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     useState<BrewCoffeeProduct | null>(null);
   const [showGrindGuide, setShowGrindGuide] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback((msg: string) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToastMessage(msg);
-    setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
+      toastTimerRef.current = null;
     }, 3200);
   }, []);
 
@@ -724,6 +731,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Ignore invalid cart or draft cache.
         } finally {
+          setCartHydrated(true);
           setDraftHydrated(true);
         }
       }
@@ -746,12 +754,13 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isStaffRoute, refreshCatalog, refreshSessionAndFavorites]);
 
-  // Persist cart to localStorage.
+  // Persist cart to localStorage only after initial hydration to avoid wiping saved items.
   useEffect(() => {
+    if (!cartHydrated) return;
     if (typeof window !== 'undefined') {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(storedCart));
     }
-  }, [storedCart]);
+  }, [storedCart, cartHydrated]);
 
   // Refresh orders whenever user or catalog changes.
   useEffect(() => {
@@ -770,9 +779,8 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       if (!product) continue;
       const targetGrams = WEIGHT_TO_GRAMS[row.weight];
       const variant =
-        product.variants.find((v) => v.id === row.variantId) ??
-        product.variants.find((v) => v.sizeGrams === targetGrams) ??
-        product.variants[0];
+        product.variants.find((v) => v.id === row.variantId && v.isActive) ??
+        product.variants.find((v) => v.sizeGrams === targetGrams && v.isActive);
       if (!variant) continue;
 
       const unitPrice = isMemberActive
@@ -1084,6 +1092,12 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     let added = 0;
     const skipped: string[] = [];
 
+    const nextRows = [...storedCart];
+    const qtyByVariant = new Map<string, number>();
+    for (const row of nextRows) {
+      qtyByVariant.set(row.variantId, (qtyByVariant.get(row.variantId) ?? 0) + row.quantity);
+    }
+
     for (const item of rawItems) {
       const prod = productsById.get(item.productId);
       if (!prod) {
@@ -1091,18 +1105,53 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         continue;
       }
       const weight = weightFromGrams(item.sizeGramsSnapshot);
+      const targetGrams = WEIGHT_TO_GRAMS[weight];
+      const variant =
+        prod.variants.find((v) => v.id === item.variantId && v.isActive) ??
+        prod.variants.find((v) => v.sizeGrams === targetGrams && v.isActive);
+      if (!variant || variant.stock <= 0) {
+        skipped.push(item.productNameSnapshot);
+        continue;
+      }
+      const used = qtyByVariant.get(variant.id) ?? 0;
+      const remaining = variant.stock - used;
+      if (remaining <= 0) {
+        skipped.push(`${item.productNameSnapshot} (stok habis)`);
+        continue;
+      }
+      const addQty = Math.min(item.qty, remaining);
       const grind = grindFromDomain[item.grindProfile] ?? 'whole';
-      addToCart(prod, weight, grind, item.qty);
+      const existingIdx = nextRows.findIndex(
+        (r) => r.variantId === variant.id && r.grind === grind,
+      );
+      if (existingIdx !== -1) {
+        nextRows[existingIdx] = {
+          ...nextRows[existingIdx],
+          quantity: nextRows[existingIdx].quantity + addQty,
+        };
+      } else {
+        nextRows.push({
+          id: `${variant.id}-${grind}`,
+          productId: prod.id,
+          variantId: variant.id,
+          weight,
+          grind,
+          quantity: addQty,
+          notes: '',
+        });
+      }
+      qtyByVariant.set(variant.id, used + addQty);
       added += 1;
     }
 
     if (added > 0) {
+      setStoredCart(nextRows);
       setActiveTab('cart');
-      if (skipped.length > 0) {
-        showToast(
-          `${added} produk ditambahkan. Tidak tersedia lagi: ${skipped.join(', ')}.`,
-        );
-      }
+      showToast(
+        skipped.length > 0
+          ? `${added} produk ditambahkan. Dilewati: ${skipped.join(', ')}.`
+          : `${added} produk ditambahkan ke keranjang.`,
+      );
     } else {
       showToast('Produk dari pesanan ini sudah tidak tersedia di katalog.');
     }
@@ -1205,9 +1254,9 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
             ? 'Patawi Coffee Roastery, Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171'
             : address,
         shippingAreaCode:
-          courierService === 'gosend'
-            ? 'purwokerto'
-            : customerInfo.destinationCity || '',
+          courierService === 'pickup'
+            ? ''
+            : (customerInfo.destinationCity || '').trim().toLowerCase(),
         paymentMode: 'online',
         note: notesSummary,
         ...(turnstileToken ? { turnstileToken } : {}),

@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { OrderStepper } from '@/components/orders/OrderStepper';
 import { PaymentCountdown } from '@/components/orders/PaymentCountdown';
 import { SimulatorPanel } from '@/components/orders/SimulatorPanel';
+import { STORE_ADDRESS } from '@/lib/config/brand';
 import { formatGrams, formatOrderDateTime, formatRupiah } from '@/lib/format';
 import type {
   OrderDetail,
@@ -329,7 +330,7 @@ export function OrderDetailView({
                 </dt>
                 <dd className="leading-relaxed text-[var(--color-text-primary)]">
                   {order.shippingMethod === 'self_pickup'
-                    ? 'Jl. HR Bunyamin, Purwokerto Utara, Banyumas'
+                    ? STORE_ADDRESS
                     : order.shippingAddress || '-'}
                 </dd>
               </div>

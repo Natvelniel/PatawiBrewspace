@@ -20,6 +20,13 @@ const rawEnvSchema = z.object({
     .enum(['mock_preview', 'fonnte', 'wablas'])
     .default('mock_preview'),
   WHATSAPP_API_TOKEN: z.string().optional().default(''),
+  WABLAS_BASE_URL: z
+    .string()
+    .url('WABLAS_BASE_URL must be a valid URL')
+    .optional()
+    .default('https://pati.wablas.com'),
+  STORE_PKP_ENABLED: z.enum(['true', 'false']).optional().default('false'),
+  STORE_PPN_RATE: z.string().optional().default('0.11'),
   RATE_LIMIT_DRIVER: z.enum(['memory', 'upstash']).default('memory'),
   UPSTASH_REDIS_REST_URL: z.string().optional().default(''),
   UPSTASH_REDIS_REST_TOKEN: z.string().optional().default(''),
@@ -49,6 +56,9 @@ export interface ServerEnv {
   MIDTRANS_IS_PRODUCTION: boolean;
   WHATSAPP_DRIVER: WhatsAppDriver;
   WHATSAPP_API_TOKEN: string;
+  WABLAS_BASE_URL?: string;
+  STORE_PKP_ENABLED?: boolean;
+  STORE_PPN_RATE?: number;
   RATE_LIMIT_DRIVER: RateLimitDriver;
   UPSTASH_REDIS_REST_URL: string;
   UPSTASH_REDIS_REST_TOKEN: string;
@@ -72,6 +82,9 @@ const ENV_CACHE_KEYS = [
   'MIDTRANS_IS_PRODUCTION',
   'WHATSAPP_DRIVER',
   'WHATSAPP_API_TOKEN',
+  'WABLAS_BASE_URL',
+  'STORE_PKP_ENABLED',
+  'STORE_PPN_RATE',
   'RATE_LIMIT_DRIVER',
   'UPSTASH_REDIS_REST_URL',
   'UPSTASH_REDIS_REST_TOKEN',
@@ -118,6 +131,11 @@ export function validateEnvConfig(
         'PAYMENT_DRIVER=midtrans_sandbox is forbidden in production',
       );
     }
+    if (parsed.PAYMENT_DRIVER === 'xendit') {
+      violations.push(
+        'PAYMENT_DRIVER=xendit is not implemented for production yet (use midtrans)',
+      );
+    }
     if (parsed.PAYMENT_DRIVER === 'midtrans') {
       if (parsed.MIDTRANS_IS_PRODUCTION !== 'true') {
         violations.push(
@@ -158,6 +176,15 @@ export function validateEnvConfig(
         'WHATSAPP_DRIVER=mock_preview is forbidden in production (use fonnte or wablas)',
       );
     }
+    if (
+      (parsed.WHATSAPP_DRIVER === 'fonnte' ||
+        parsed.WHATSAPP_DRIVER === 'wablas') &&
+      !parsed.WHATSAPP_API_TOKEN.trim()
+    ) {
+      violations.push(
+        `WHATSAPP_API_TOKEN is required when WHATSAPP_DRIVER=${parsed.WHATSAPP_DRIVER} in production`,
+      );
+    }
     if (parsed.CRON_SECRET.length < 32) {
       violations.push('CRON_SECRET must be at least 32 characters in production');
     }
@@ -168,6 +195,12 @@ export function validateEnvConfig(
       );
     }
   }
+
+  const parsedPpnRate = Number(parsed.STORE_PPN_RATE);
+  const ppnRate =
+    Number.isFinite(parsedPpnRate) && parsedPpnRate >= 0 && parsedPpnRate <= 1
+      ? parsedPpnRate
+      : 0.11;
 
   return {
     APP_ENV: parsed.APP_ENV,
@@ -181,6 +214,9 @@ export function validateEnvConfig(
     MIDTRANS_IS_PRODUCTION: parsed.MIDTRANS_IS_PRODUCTION === 'true',
     WHATSAPP_DRIVER: parsed.WHATSAPP_DRIVER,
     WHATSAPP_API_TOKEN: parsed.WHATSAPP_API_TOKEN,
+    WABLAS_BASE_URL: parsed.WABLAS_BASE_URL || 'https://pati.wablas.com',
+    STORE_PKP_ENABLED: parsed.STORE_PKP_ENABLED === 'true',
+    STORE_PPN_RATE: ppnRate,
     RATE_LIMIT_DRIVER: parsed.RATE_LIMIT_DRIVER,
     UPSTASH_REDIS_REST_URL: parsed.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: parsed.UPSTASH_REDIS_REST_TOKEN,

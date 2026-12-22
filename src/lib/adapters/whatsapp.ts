@@ -141,10 +141,14 @@ class HttpWhatsappAdapter implements WhatsappAdapter {
     }
 
     const recipient = normalizeWhatsappNumber(input.to);
+    const wablasBase = (this.env.WABLAS_BASE_URL || 'https://pati.wablas.com').replace(
+      /\/$/,
+      '',
+    );
     const endpoint =
       this.driver === 'fonnte'
         ? 'https://api.fonnte.com/send'
-        : 'https://pati.wablas.com/api/send-message';
+        : `${wablasBase}/api/send-message`;
     const body =
       this.driver === 'fonnte'
         ? { target: recipient, message: input.message }

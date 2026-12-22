@@ -21,10 +21,33 @@ const jakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+
 export const metadata: Metadata = {
-  title: 'Patawi BrewSpace | Specialty Coffee Roastery',
+  metadataBase: (() => {
+    try {
+      return new URL(appBaseUrl);
+    } catch {
+      return new URL('http://localhost:3000');
+    }
+  })(),
+  title: 'Patawi BrewSpace | Specialty Coffee Roastery Purwokerto',
   description:
-    'Biji kopi sangrai segar spesialti Indonesia untuk seduh rumahan dan mitra kedai.',
+    'Biji kopi sangrai segar spesialti dari Purwokerto Utara untuk seduh rumahan dan mitra kedai B2B.',
+  openGraph: {
+    title: 'Patawi BrewSpace | Specialty Coffee Roastery',
+    description:
+      'Espresso blend premium, komersial, dan robusta pilihan. Sangrai segar mingguan dari Purwokerto Utara.',
+    type: 'website',
+    locale: 'id_ID',
+    siteName: 'Patawi BrewSpace',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Patawi BrewSpace | Specialty Coffee Roastery',
+    description:
+      'Biji kopi sangrai segar dari Purwokerto Utara untuk seduh rumahan dan kedai.',
+  },
 };
 
 export default function RootLayout({

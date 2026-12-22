@@ -2,6 +2,38 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 
+// Shared modal stack so Escape only closes the top-most dialog and body scroll locks reliably.
+const dialogStack: symbol[] = [];
+let savedBodyOverflow: string | null = null;
+let savedHtmlOverflow: string | null = null;
+
+function pushDialog(token: symbol) {
+  if (typeof document !== 'undefined' && dialogStack.length === 0) {
+    savedHtmlOverflow = document.documentElement.style.overflow;
+    savedBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+  }
+  dialogStack.push(token);
+}
+
+function popDialog(token: symbol) {
+  const idx = dialogStack.lastIndexOf(token);
+  if (idx !== -1) {
+    dialogStack.splice(idx, 1);
+  }
+  if (typeof document !== 'undefined' && dialogStack.length === 0) {
+    document.documentElement.style.overflow = savedHtmlOverflow ?? '';
+    document.body.style.overflow = savedBodyOverflow ?? '';
+    savedHtmlOverflow = null;
+    savedBodyOverflow = null;
+  }
+}
+
+function isTopDialog(token: symbol): boolean {
+  return dialogStack[dialogStack.length - 1] === token;
+}
+
 export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const selector = [
     'a[href]',
@@ -39,6 +71,20 @@ export function useDialogFocusRestore(
     }
   }, [isOpen]);
 
+  // Also restore focus on unmount (covers conditionally mounted modal content).
+  useEffect(() => {
+    return () => {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        const target = restoreTargetRef.current;
+        restoreTargetRef.current = null;
+        if (target && typeof target.focus === 'function') {
+          window.setTimeout(() => target.focus(), 0);
+        }
+      }
+    };
+  }, []);
+
   return captureOpener;
 }
 
@@ -56,6 +102,15 @@ export function useDialogKeyTrap({
   onClose: () => void;
 }) {
   const hasMountedFocusRef = useRef(false);
+  const tokenRef = useRef<symbol>(Symbol('dialog'));
+
+  useEffect(() => {
+    const token = tokenRef.current;
+    pushDialog(token);
+    return () => {
+      popDialog(token);
+    };
+  }, []);
 
   useEffect(() => {
     if (hasMountedFocusRef.current) return;
@@ -79,7 +134,10 @@ export function useDialogKeyTrap({
   }, [dialogRef, initialFocusRef, triggerElement, onCaptureOpener]);
 
   useEffect(() => {
+    const token = tokenRef.current;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isTopDialog(token)) return;
+
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();

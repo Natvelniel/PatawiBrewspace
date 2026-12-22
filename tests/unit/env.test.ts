@@ -29,6 +29,8 @@ const VALID_PRODUCTION_ENV = {
   MIDTRANS_SERVER_KEY: 'Mid-server-prod-key',
   MIDTRANS_IS_PRODUCTION: 'true',
   WHATSAPP_DRIVER: 'fonnte',
+  WHATSAPP_API_TOKEN: 'fonnte-prod-token',
+  WABLAS_BASE_URL: 'https://solo.wablas.com',
   RATE_LIMIT_DRIVER: 'upstash',
   UPSTASH_REDIS_REST_URL: 'https://upstash.example.com',
   UPSTASH_REDIS_REST_TOKEN: 'upstash-token',
@@ -96,6 +98,23 @@ describe('validateEnvConfig', () => {
     expect(parsed.TURNSTILE_ENABLED).toBe(true);
     expect(parsed.RESEND_API_KEY).toBe('re_test_key');
     expect(parsed.INVOICE_FROM_EMAIL).toBe('noreply@patawicoffee.id');
+  });
+
+  it('rejects xendit and missing WHATSAPP_API_TOKEN in production', () => {
+    expect(() =>
+      validateEnvConfig({
+        ...VALID_PRODUCTION_ENV,
+        PAYMENT_DRIVER: 'xendit',
+      }),
+    ).toThrow(/PAYMENT_DRIVER=xendit/);
+
+    expect(() =>
+      validateEnvConfig({
+        ...VALID_PRODUCTION_ENV,
+        WHATSAPP_DRIVER: 'wablas',
+        WHATSAPP_API_TOKEN: '',
+      }),
+    ).toThrow(/WHATSAPP_API_TOKEN/);
   });
 
   it('rejects midtrans_sandbox and missing required secrets in production', () => {

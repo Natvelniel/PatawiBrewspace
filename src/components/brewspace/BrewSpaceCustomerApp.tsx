@@ -92,9 +92,9 @@ export const BrewSpaceCustomerApp: React.FC = () => {
         </main>
 
         <BrewSpaceFooter />
-      </div>
 
-      <BrewSpaceBottomNav />
+        <BrewSpaceBottomNav />
+      </div>
 
       <ProductDetailModal />
       <GrindGuideModal />

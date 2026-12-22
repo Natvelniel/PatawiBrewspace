@@ -782,9 +782,13 @@ async function applyOrderTransitionTx(
     params.paymentStatus ??
     (params.toStatus === 'Baru'
       ? 'paid'
-      : params.toStatus === 'Kedaluwarsa' && order.payment_status === 'unpaid'
-        ? 'expired'
-        : order.payment_status);
+      : params.toStatus === 'Selesai' &&
+          order.payment_provider === 'cod_pickup' &&
+          order.payment_status === 'unpaid'
+        ? 'paid'
+        : params.toStatus === 'Kedaluwarsa' && order.payment_status === 'unpaid'
+          ? 'expired'
+          : order.payment_status);
   const markPaidAt = nextPaymentStatus === 'paid' && !order.paid_at;
 
   const updatedOrders = await tx<OrderRow[]>`
@@ -1045,6 +1049,24 @@ export async function processPaymentWebhook(
             VALUES (${order.id}, ${order.status}, ${order.status}, NULL, ${'webhook:late_paid_ignored:' + verified.eventId})
           `;
         }
+        try {
+          await tx`
+            INSERT INTO public.notification_logs (
+              order_id, channel, driver, recipient, template_key, message_body, status, metadata
+            ) VALUES (
+              ${order.id},
+              ${'system'},
+              ${'webhook'},
+              ${'admin'},
+              ${'late_payment_alert'},
+              ${`Pembayaran masuk terlambat untuk pesanan ${order.id} (status ${order.status}). Perlu tindak lanjut refund atau pemenuhan manual.`},
+              ${'pending'},
+              ${tx.json({ eventId: verified.eventId, provider: verified.provider, currentStatus: order.status })}
+            )
+          `;
+        } catch {
+          // Keep webhook audit resilient even in lightweight test DB simulators.
+        }
       }
       const { items, statusLogs } = await fetchOrderRelations(tx as unknown as postgres.Sql, order.id);
       return {
@@ -1074,6 +1096,39 @@ export async function processPaymentWebhook(
         fromStatus: order.status,
         toStatus: 'Baru' as OrderStatus,
         detail,
+      };
+    }
+
+    if (verified.outcome === 'refunded' && order.payment_status !== 'refunded') {
+      const refundedRows = await tx<OrderRow[]>`
+        UPDATE public.orders
+        SET payment_status = 'refunded',
+            updated_at = now()
+        WHERE id = ${order.id}
+        RETURNING
+          id, user_id, customer_name, customer_wa, shipping_method, shipping_address,
+          shipping_area_code, courier_name, tracking_number, is_member_pricing,
+          subtotal, shipping_cost, discount_total, grand_total, status, payment_status,
+          payment_provider, payment_ref, payment_url, expires_at, paid_at, note,
+          cancel_reason, created_at, updated_at,
+          fulfillment_type, courier_service, customer_email, destination_city, postal_code,
+          is_guest, voucher_code, ready_for_delivery, handed_over_at, picked_up_at,
+          delivered_at, assigned_courier_id, pickup_pin, ppn_amount, courier_commission, qr_string
+      `;
+      await tx`
+        INSERT INTO public.order_status_logs (order_id, from_status, to_status, actor_id, note)
+        VALUES (${order.id}, ${order.status}, ${order.status}, NULL, ${`Pembayaran di-refund via ${verified.provider}`})
+      `;
+      const { items, statusLogs } = await fetchOrderRelations(
+        tx as unknown as postgres.Sql,
+        order.id,
+      );
+      return {
+        duplicate: false,
+        updated: true,
+        fromStatus: order.status,
+        toStatus: order.status,
+        detail: mapOrderDetail(refundedRows[0] ?? order, items, statusLogs, deps?.env),
       };
     }
 

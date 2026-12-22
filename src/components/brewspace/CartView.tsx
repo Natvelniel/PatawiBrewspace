@@ -104,7 +104,16 @@ export const CartView: React.FC = () => {
     checkoutDraft,
     setCheckoutDraft,
     resetCheckoutDraft,
+    storeStatus,
   } = useBrewSpace();
+  const isStoreClosed = storeStatus !== null && !storeStatus.is_open;
+  const clearFieldError = (key: string) =>
+    setFieldErrors((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
 
   const checkoutStep: 1 | 2 = checkoutDraft.step === 'checkout' ? 2 : 1;
   const courierService: CourierService =
@@ -332,12 +341,23 @@ export const CartView: React.FC = () => {
   };
 
   const handleProceedToQris = async () => {
+    if (isStoreClosed) {
+      setFieldErrors({
+        submit:
+          storeStatus?.closed_message ||
+          'Toko sedang tutup sementara. Pesanan belum dapat diproses.',
+      });
+      setTimeout(() => errorSummaryRef.current?.focus(), 0);
+      return;
+    }
     const errors: Record<string, string> = {};
     if (!resolvedCustomerInfo.name || resolvedCustomerInfo.name.length < 2) {
       errors.name = 'Nama lengkap pemesan minimal 2 karakter.';
     }
-    if (!resolvedCustomerInfo.phone || resolvedCustomerInfo.phone.length < 9) {
-      errors.phone = 'Nomor WhatsApp aktif wajib diisi (contoh: 0812...).';
+    const phoneDigits = resolvedCustomerInfo.phone.replace(/[^\d+]/g, '');
+    if (!/^(?:\+?62|0)8\d{8,14}$/.test(phoneDigits)) {
+      errors.phone =
+        'Nomor WhatsApp tidak valid. Gunakan format 08... atau 628...';
     }
     if (
       resolvedCustomerInfo.email &&
@@ -347,6 +367,11 @@ export const CartView: React.FC = () => {
     }
     if (deliveryType === 'delivery' && checkoutDraft.address.trim().length < 5) {
       errors.address = 'Alamat lengkap pengantaran minimal 5 karakter.';
+    }
+    if (deliveryType === 'delivery' && (quoteError || !quote)) {
+      errors.submit =
+        quoteError ||
+        'Ongkos kirim belum tersedia. Periksa area pengiriman atau pilih Self Pick-up.';
     }
     if (TURNSTILE_SITE_KEY && !turnstileToken.trim()) {
       errors.turnstile =
@@ -641,15 +666,27 @@ export const CartView: React.FC = () => {
                 </p>
               )}
               {appliedVoucher && (
-                <div className="flex items-center justify-between gap-2 bg-[var(--color-success-bg)] text-[var(--color-success)] px-3 py-2 rounded-[10px] text-xs font-semibold">
-                  <span>Voucher {appliedVoucher.code} aktif</span>
-                  <button
-                    type="button"
-                    onClick={removeVoucher}
-                    className="underline underline-offset-2 min-h-[32px] px-1"
+                <div className="space-y-1">
+                  <div
+                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] text-xs font-semibold ${
+                      subtotal < appliedVoucher.minSpend
+                        ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]'
+                        : 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                    }`}
                   >
-                    Hapus
-                  </button>
+                    <span>
+                      {subtotal < appliedVoucher.minSpend
+                        ? `Voucher ${appliedVoucher.code} butuh min. Rp ${appliedVoucher.minSpend.toLocaleString('id-ID')}`
+                        : `Voucher ${appliedVoucher.code} aktif`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={removeVoucher}
+                      className="underline underline-offset-2 min-h-[32px] px-1 shrink-0"
+                    >
+                      Hapus
+                    </button>
+                  </div>
                 </div>
               )}
             </form>
@@ -695,13 +732,15 @@ export const CartView: React.FC = () => {
 
             <button
               type="button"
-              onClick={() =>
-                setCheckoutDraft((prev) => ({ ...prev, step: 'checkout' }))
-              }
+              disabled={isStoreClosed}
+              onClick={() => {
+                setCheckoutDraft((prev) => ({ ...prev, step: 'checkout' }));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               className="w-full min-h-[48px] rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center justify-center gap-2"
             >
-              <span>Lanjut ke Checkout</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <span>{isStoreClosed ? 'Toko Sedang Tutup' : 'Lanjut ke Checkout'}</span>
+              {!isStoreClosed && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
             </button>
           </aside>
         </div>
@@ -709,7 +748,7 @@ export const CartView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Step 2 Form Column */}
           <div className="lg:col-span-7 space-y-5">
-            {Object.keys(fieldErrors).length > 0 && (
+            {Object.values(fieldErrors).some(Boolean) && (
               <div
                 ref={errorSummaryRef}
                 role="alert"
@@ -721,9 +760,11 @@ export const CartView: React.FC = () => {
                   Mohon lengkapi data berikut sebelum melanjutkan:
                 </p>
                 <ul className="list-disc pl-6 text-xs space-y-0.5">
-                  {Object.values(fieldErrors).map((msg, idx) => (
-                    <li key={idx}>{msg}</li>
-                  ))}
+                  {Object.values(fieldErrors)
+                    .filter(Boolean)
+                    .map((msg, idx) => (
+                      <li key={idx}>{msg}</li>
+                    ))}
                 </ul>
               </div>
             )}
@@ -796,7 +837,7 @@ export const CartView: React.FC = () => {
                           ...prev,
                           customerName: e.target.value,
                         }));
-                        setFieldErrors((prev) => ({ ...prev, name: '' }));
+                        clearFieldError('name');
                       }}
                       placeholder="Nama sesuai penerima"
                       className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
@@ -825,7 +866,7 @@ export const CartView: React.FC = () => {
                             ...prev,
                             phone: e.target.value,
                           }));
-                          setFieldErrors((prev) => ({ ...prev, phone: '' }));
+                          clearFieldError('phone');
                         }}
                         placeholder="Contoh: 081234567890"
                         className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
@@ -853,7 +894,7 @@ export const CartView: React.FC = () => {
                             ...prev,
                             email: e.target.value,
                           }));
-                          setFieldErrors((prev) => ({ ...prev, email: '' }));
+                          clearFieldError('email');
                         }}
                         placeholder="nama@domain.com"
                         className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
@@ -880,15 +921,21 @@ export const CartView: React.FC = () => {
                     id="checkout-member-phone"
                     type="tel"
                     value={checkoutDraft.phone}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setCheckoutDraft((prev) => ({
                         ...prev,
                         phone: e.target.value,
-                      }))
-                    }
+                      }));
+                      clearFieldError('phone');
+                    }}
                     placeholder="Contoh: 081234567890"
                     className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                   />
+                  {fieldErrors.phone && (
+                    <p className="text-xs text-[var(--color-danger)] mt-1">
+                      {fieldErrors.phone}
+                    </p>
+                  )}
                 </div>
               )}
             </section>
@@ -975,7 +1022,7 @@ export const CartView: React.FC = () => {
                         ...prev,
                         address: e.target.value,
                       }));
-                      setFieldErrors((prev) => ({ ...prev, address: '' }));
+                      clearFieldError('address');
                     }}
                     placeholder="Jalan, nomor rumah/kedai, RT/RW, patokan..."
                     className="w-full bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
@@ -1091,7 +1138,9 @@ export const CartView: React.FC = () => {
                     ? 'Rp 0'
                     : quoteLoading
                       ? 'Menghitung...'
-                      : `Rp ${shippingFee.toLocaleString('id-ID')}`}
+                      : quoteError || !quote
+                        ? 'Belum tersedia'
+                        : `Rp ${shippingFee.toLocaleString('id-ID')}`}
                 </dd>
               </div>
             </dl>
@@ -1128,14 +1177,22 @@ export const CartView: React.FC = () => {
 
               <button
                 type="button"
-                disabled={isSubmittingOrder || (deliveryType === 'delivery' && quoteLoading)}
+                disabled={
+                  isStoreClosed ||
+                  isSubmittingOrder ||
+                  (deliveryType === 'delivery' && (quoteLoading || Boolean(quoteError) || !quote))
+                }
                 onClick={handleProceedToQris}
                 className="w-full min-h-[48px] px-5 rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center justify-center gap-2"
               >
                 <span>
-                  {isSubmittingOrder ? 'Membuat Pembayaran...' : 'Buat Pesanan & Bayar'}
+                  {isStoreClosed
+                    ? 'Toko Sedang Tutup'
+                    : isSubmittingOrder
+                      ? 'Membuat Pembayaran...'
+                      : 'Buat Pesanan & Bayar'}
                 </span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                {!isStoreClosed && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
           </aside>

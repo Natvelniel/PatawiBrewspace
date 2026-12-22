@@ -17,7 +17,9 @@ import {
 export const BrewSpaceBottomNav: React.FC = () => {
   const { activeTab, setActiveTab, cartCount, orders } = useBrewSpace();
 
-  const activeOrdersCount = orders.filter((o) => o.status !== 'delivered').length;
+  const activeOrdersCount = orders.filter(
+    (o) => !['Selesai', 'Dibatalkan', 'Kedaluwarsa'].includes(o.dbStatus),
+  ).length;
 
   const customerTabs: {
     id: BrewActiveTab;

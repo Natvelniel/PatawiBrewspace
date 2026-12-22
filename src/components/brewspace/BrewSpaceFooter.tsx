@@ -7,6 +7,11 @@ import {
   MapPin,
   WhatsappLogo,
 } from '@phosphor-icons/react';
+import {
+  STORE_ADDRESS,
+  STORE_WHATSAPP_DISPLAY,
+  STORE_WHATSAPP_URL,
+} from '@/lib/config/brand';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 
 export const BrewSpaceFooter: React.FC = () => {
@@ -40,10 +45,7 @@ export const BrewSpaceFooter: React.FC = () => {
                 className="shrink-0 mt-0.5 text-[var(--ptw-crema-300)]"
                 aria-hidden="true"
               />
-              <span>
-                Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab.
-                Banyumas, Jawa Tengah 53171
-              </span>
+              <span>{STORE_ADDRESS}</span>
             </p>
             <p className="flex items-center gap-2.5">
               <WhatsappLogo
@@ -53,12 +55,12 @@ export const BrewSpaceFooter: React.FC = () => {
                 aria-hidden="true"
               />
               <a
-                href="https://wa.me/6281327559999"
+                href={STORE_WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-[var(--ptw-gold-200)] underline underline-offset-4 hover:text-white tabular-nums inline-flex items-center gap-1 transition-colors"
               >
-                +62 813 2755 9999
+                {STORE_WHATSAPP_DISPLAY}
                 <ArrowSquareOut size={13} aria-hidden="true" />
               </a>
             </p>

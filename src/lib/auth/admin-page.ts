@@ -18,9 +18,11 @@ export type AdminPageAccessResult =
 
 export function isBetaLogsEnabled(): boolean {
   try {
-    return getServerEnv().APP_ENV !== 'production';
+    const appEnv = getServerEnv().APP_ENV;
+    return appEnv === 'staging' || appEnv === 'development';
   } catch {
-    return process.env.APP_ENV !== 'production';
+    const appEnv = process.env.APP_ENV;
+    return appEnv === 'staging' || appEnv === 'development';
   }
 }
 

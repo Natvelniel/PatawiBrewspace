@@ -87,7 +87,14 @@ export async function POST(
     const appUrl = env.APP_BASE_URL.replace(/\/+$/, '');
     const safeOrderId = escapeHtml(order.id);
     const safeStatus = escapeHtml(order.status);
-    const safeAppUrl = escapeHtml(appUrl);
+    const guestToken =
+      typeof payload?.token === 'string' && payload.token.trim()
+        ? payload.token.trim()
+        : '';
+    const orderLink = guestToken
+      ? `${appUrl}/orders/${encodeURIComponent(order.id)}?token=${encodeURIComponent(guestToken)}`
+      : `${appUrl}/orders/${encodeURIComponent(order.id)}`;
+    const safeOrderLink = escapeHtml(orderLink);
     const subject = `Invoice ${order.id} - Patawi BrewSpace`;
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1A1410">
@@ -97,7 +104,7 @@ export async function POST(
         <p><strong>Status:</strong> ${safeStatus}</p>
         <p><strong>Total:</strong> Rp ${Number(order.grandTotal).toLocaleString('id-ID')}</p>
         <p style="margin-top:20px">
-          <a href="${safeAppUrl}/?orderId=${encodeURIComponent(order.id)}"
+          <a href="${safeOrderLink}"
              style="display:inline-block;background:#2C1810;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none">
             Lihat Pesanan
           </a>
@@ -141,16 +148,16 @@ export async function POST(
 
     await sql`
       INSERT INTO public.notification_logs (
-        order_id, channel, target, template_key, payload, status, provider_message_id, sent_at
+        order_id, channel, driver, recipient, template_key, message_body, status, metadata
       ) VALUES (
         ${order.id},
         ${'email'},
+        ${resendApiKey ? 'resend' : 'unconfigured'},
         ${targetEmail},
         ${'invoice_resend'},
-        ${sql.json({ subject, source: resendApiKey ? 'resend' : 'unconfigured', failureReason })},
+        ${subject},
         ${status},
-        ${providerMessageId},
-        ${status === 'sent' ? sql`now()` : null}
+        ${sql.json({ providerMessageId, failureReason })}
       )
     `;
 

@@ -14,6 +14,11 @@ import {
   Flame,
   ArrowRight,
 } from '@phosphor-icons/react';
+import {
+  STORE_ADDRESS,
+  STORE_WHATSAPP_DISPLAY,
+  STORE_WHATSAPP_URL,
+} from '@/lib/config/brand';
 import { useBrewSpace } from '@/context/BrewSpaceProvider';
 
 export const ProfileView: React.FC = () => {
@@ -76,26 +81,28 @@ export const ProfileView: React.FC = () => {
               <span className="inline-flex items-center mt-1.5 text-xs font-semibold bg-[#FDF3EB] text-[var(--color-text-accent)] px-2.5 py-0.5 rounded-full border border-[#E6B88A]">
                 {currentUser.memberStatus === 'active'
                   ? `Member ${currentUser.memberTier}`
-                  : `Akun ${currentUser.role.toUpperCase()}`}
+                  : currentUser.role === 'owner'
+                    ? 'Pemilik Toko'
+                    : currentUser.role === 'admin'
+                      ? 'Admin Roastery'
+                      : 'Pelanggan'}
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-4 border-t border-[var(--color-border)] text-left sm:text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-4 border-t border-[var(--color-border)] text-left sm:text-center">
             <div className="bg-[var(--color-bg-soft)] p-3 rounded-[12px] border border-[var(--color-border)] flex sm:block items-center justify-between">
               <span className="text-xs text-[var(--color-text-muted)] font-semibold block">
-                Poin Sangrai
+                Status Member B2B
               </span>
-              <span className="text-lg font-bold text-[var(--color-text-primary)] tabular-nums">
-                {(currentUser.loyaltyPoints ?? 0).toLocaleString('id-ID')}
-              </span>
-            </div>
-            <div className="bg-[var(--color-bg-soft)] p-3 rounded-[12px] border border-[var(--color-border)] flex sm:block items-center justify-between">
-              <span className="text-xs text-[var(--color-text-muted)] font-semibold block">
-                Status Member
-              </span>
-              <span className="text-sm font-bold text-[var(--color-text-accent)] uppercase">
-                {currentUser.memberStatus}
+              <span className="text-sm font-bold text-[var(--color-text-accent)]">
+                {currentUser.memberStatus === 'active'
+                  ? 'Aktif'
+                  : currentUser.memberStatus === 'pending'
+                    ? 'Menunggu Persetujuan'
+                    : currentUser.memberStatus === 'suspended'
+                      ? 'Ditangguhkan'
+                      : 'Belum Terdaftar'}
               </span>
             </div>
             <div className="bg-[var(--color-bg-soft)] p-3 rounded-[12px] border border-[var(--color-border)] flex sm:block items-center justify-between">
@@ -231,16 +238,15 @@ export const ProfileView: React.FC = () => {
               Lokasi Roastery
             </h3>
             <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-              Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas,
-              Jawa Tengah 53171 · Free sampling bisa datang ke toko kami.
+              {STORE_ADDRESS} · Free sampling bisa datang ke toko kami.
             </p>
             <a
-              href="https://wa.me/6281327559999"
+              href={STORE_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block text-xs font-semibold text-[var(--color-text-accent)] underline underline-offset-4 mt-1 tabular-nums"
             >
-              WhatsApp: +62 813 2755 9999
+              WhatsApp: {STORE_WHATSAPP_DISPLAY}
             </a>
           </div>
         </div>
@@ -279,8 +285,8 @@ export const ProfileView: React.FC = () => {
               Metode Pembayaran
             </h3>
             <p className="text-xs text-[var(--color-text-secondary)]">
-              Pembayaran online diproses otomatis melalui QRIS Dinamis &amp;
-              Midtrans (mengikuti konfigurasi aktif toko).
+              Pembayaran online diproses otomatis melalui QRIS Dinamis
+              (mengikuti konfigurasi aktif toko).
             </p>
           </div>
         </div>

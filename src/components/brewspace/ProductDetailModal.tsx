@@ -103,7 +103,9 @@ const ProductDetailModalContent: React.FC<{
     isMemberActive,
     getVariantQtyInCart,
     setShowGrindGuide,
+    storeStatus,
   } = useBrewSpace();
+  const isStoreClosed = storeStatus !== null && !storeStatus.is_open;
 
   const availableWeights = useMemo(
     () => getAvailableWeights(product.variants),
@@ -623,15 +625,17 @@ const ProductDetailModalContent: React.FC<{
 
               <button
                 type="button"
-                disabled={remainingStock <= 0}
+                disabled={isStoreClosed || remainingStock <= 0}
                 onClick={handleAddToCart}
                 className="flex-1 min-h-[48px] px-4 rounded-full ptw-btn-terracotta text-sm font-semibold inline-flex items-center justify-center gap-2 tabular-nums"
               >
                 <ShoppingBag size={18} weight="bold" aria-hidden="true" />
                 <span>
-                  {remainingStock <= 0
-                    ? 'Stok Habis'
-                    : `Tambah · Rp ${subtotal.toLocaleString('id-ID')}`}
+                  {isStoreClosed
+                    ? 'Toko Tutup'
+                    : remainingStock <= 0
+                      ? 'Stok Habis'
+                      : `Tambah · Rp ${subtotal.toLocaleString('id-ID')}`}
                 </span>
               </button>
             </div>

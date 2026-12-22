@@ -26,11 +26,13 @@ export async function getAdminReports(
       total_revenue: string | number;
       completed_orders_count: string | number;
       total_orders_count: string | number;
+      paid_orders_count: string | number;
     }[]>`
       SELECT
         COALESCE(SUM(grand_total) FILTER (WHERE payment_status = 'paid' AND status NOT IN ('Dibatalkan', 'Kedaluwarsa')), 0) AS total_revenue,
         COUNT(*) FILTER (WHERE status = 'Selesai' AND payment_status = 'paid') AS completed_orders_count,
-        COUNT(*) FILTER (WHERE status NOT IN ('Dibatalkan', 'Kedaluwarsa')) AS total_orders_count
+        COUNT(*) FILTER (WHERE status NOT IN ('Dibatalkan', 'Kedaluwarsa')) AS total_orders_count,
+        COUNT(*) FILTER (WHERE payment_status = 'paid' AND status NOT IN ('Dibatalkan', 'Kedaluwarsa')) AS paid_orders_count
       FROM public.orders
     `,
     sql<{ total_stock_grams: string | number; low_stock_count: string | number }[]>`
@@ -43,13 +45,13 @@ export async function getAdminReports(
     `,
     sql<{ date_key: string; revenue: string | number; orders_count: string | number }[]>`
       SELECT
-        to_char(created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS date_key,
+        to_char(COALESCE(paid_at, created_at) AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS date_key,
         COALESCE(SUM(grand_total), 0) AS revenue,
         COUNT(*) AS orders_count
       FROM public.orders
       WHERE payment_status = 'paid'
         AND status NOT IN ('Dibatalkan', 'Kedaluwarsa')
-        AND (created_at AT TIME ZONE 'Asia/Jakarta') >= (date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') - interval '6 days')
+        AND (COALESCE(paid_at, created_at) AT TIME ZONE 'Asia/Jakarta') >= (date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') - interval '6 days')
       GROUP BY 1
       ORDER BY 1 ASC
     `,
@@ -59,8 +61,9 @@ export async function getAdminReports(
   const totalRevenue = Number(agg?.total_revenue ?? 0);
   const completedOrdersCount = Number(agg?.completed_orders_count ?? 0);
   const totalOrdersCount = Number(agg?.total_orders_count ?? 0);
+  const paidOrdersCount = Number(agg?.paid_orders_count ?? completedOrdersCount);
   const aov =
-    totalOrdersCount > 0 ? Math.round(totalRevenue / totalOrdersCount) : 0;
+    paidOrdersCount > 0 ? Math.round(totalRevenue / paidOrdersCount) : 0;
 
   const totalStockKg = Number(
     (Number(stockRows[0]?.total_stock_grams ?? 0) / 1000).toFixed(1),
@@ -144,11 +147,23 @@ export async function toggleUserFavorite(
       WHERE user_id = ${user.id}::uuid AND product_id = ${trimmed}
     `;
   } else {
-    await sql`
-      INSERT INTO public.user_favorites (user_id, product_id)
-      VALUES (${user.id}::uuid, ${trimmed})
-      ON CONFLICT DO NOTHING
-    `;
+    try {
+      await sql`
+        INSERT INTO public.user_favorites (user_id, product_id)
+        VALUES (${user.id}::uuid, ${trimmed})
+        ON CONFLICT DO NOTHING
+      `;
+    } catch (err) {
+      if (
+        typeof err === 'object' &&
+        err !== null &&
+        'code' in err &&
+        (err as { code?: unknown }).code === '23503'
+      ) {
+        throw new BrewSpaceOpsError(404, 'Produk tidak ditemukan.');
+      }
+      throw err;
+    }
     favorited = true;
   }
 

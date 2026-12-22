@@ -27,6 +27,7 @@ export interface CreatePaymentInput {
   customerWa: string;
   orderAccessToken: string;
   paymentChannel?: 'qris' | 'snap';
+  expiryMinutes?: number;
   items?: Array<{
     id: string;
     name: string;
@@ -248,6 +249,14 @@ class MidtransPaymentAdapter implements PaymentAdapter {
             gross_amount: input.amount,
           },
           qris: { acquirer: 'gopay' },
+          ...(input.expiryMinutes && input.expiryMinutes > 0
+            ? {
+                custom_expiry: {
+                  expiry_duration: Math.max(1, Math.round(input.expiryMinutes)),
+                  unit: 'minute',
+                },
+              }
+            : {}),
           customer_details: {
             first_name: input.customerName,
             phone: input.customerWa,
@@ -264,10 +273,25 @@ class MidtransPaymentAdapter implements PaymentAdapter {
       }
 
       const data = (await response.json()) as {
+        status_code?: string;
+        status_message?: string;
         transaction_id?: string;
         qr_string?: string;
         actions?: Array<{ name?: string; url?: string }>;
       };
+
+      // Midtrans Core API can return HTTP 200 with a non-201 business status_code.
+      if (data.status_code && data.status_code !== '201' && data.status_code !== '200') {
+        throw new PaymentAdapterError(
+          `Midtrans QRIS charge rejected (${data.status_code}): ${data.status_message ?? 'Unknown error'}`,
+        );
+      }
+
+      if (!data.qr_string || !data.qr_string.trim()) {
+        throw new PaymentAdapterError(
+          'Midtrans QRIS charge did not return a valid qr_string',
+        );
+      }
 
       const qrUrl =
         data.actions?.find((a) => a.name === 'generate-qr-code')?.url ??

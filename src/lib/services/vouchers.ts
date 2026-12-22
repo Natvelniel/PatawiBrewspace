@@ -64,7 +64,23 @@ export const voucherUpsertInputSchema = z
     isActive: z.boolean().optional().default(true),
     expiresAt: z.string().datetime().nullable().optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.discountType === 'percent' && !data.percentValue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['percentValue'],
+        message: 'Persentase diskon (1-100) wajib diisi untuk tipe persen.',
+      });
+    }
+    if (data.discountType === 'nominal' && data.discountAmount <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountAmount'],
+        message: 'Nominal diskon harus lebih dari 0 untuk tipe nominal.',
+      });
+    }
+  });
 
 export function computeVoucherDiscount(
   voucher: Pick<
