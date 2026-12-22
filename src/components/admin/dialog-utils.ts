@@ -43,7 +43,19 @@ export function getFocusableElements(container: HTMLElement): HTMLElement[] {
     'textarea:not([disabled])',
     '[tabindex]:not([tabindex="-1"])',
   ].join(', ');
-  return Array.from(container.querySelectorAll<HTMLElement>(selector));
+  return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
+    (el) => {
+      if (el.closest('[hidden], [aria-hidden="true"]')) return false;
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') {
+        return false;
+      }
+      // Keep jsdom compatibility where layout rects are all 0.
+      const isJsdom = /jsdom/i.test(navigator.userAgent);
+      if (!isJsdom && el.getClientRects().length === 0) return false;
+      return true;
+    },
+  );
 }
 
 export function useDialogFocusRestore(

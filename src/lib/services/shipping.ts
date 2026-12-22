@@ -63,7 +63,13 @@ export function computeShippingFromConfig(
     const allowedAreas = Array.isArray(config.methods.in_house?.areas)
       ? config.methods.in_house.areas.map((a) => a.trim().toLowerCase()).filter(Boolean)
       : [];
-    if (!areaKey || allowedAreas.length === 0) return;
+    if (allowedAreas.length === 0) return;
+    if (!areaKey) {
+      throw new ShippingError(
+        400,
+        'Kota / Kecamatan pengantaran wajib diisi untuk Kurir In-House.',
+      );
+    }
     // Match exact area or full allowed phrase inside user input (never reverse substring!).
     const isCovered = allowedAreas.some(
       (allowed) => areaKey === allowed || areaKey.includes(allowed),
@@ -76,8 +82,13 @@ export function computeShippingFromConfig(
     }
   };
 
-  // Prefer DB-configured courier presets when present (keeps admin settings authoritative).
+  // Prefer DB-configured courier presets when present, while always honoring config.methods[].enabled.
   if (courierService) {
+    const mappedMethod = COURIER_SERVICE_METHOD[courierService];
+    const methodCfg = config.methods[mappedMethod];
+    if (methodCfg && !methodCfg.enabled) {
+      throw new ShippingError(400, 'Layanan pengiriman ini sedang tidak tersedia.');
+    }
     const preset = (config as any).couriers?.[courierService];
     if (preset) {
       if (preset.enabled === false) {
@@ -86,17 +97,25 @@ export function computeShippingFromConfig(
       if (courierService === 'gosend') {
         validateInHouseArea();
       }
+      const authoritativeFee =
+        mappedMethod === 'in_house' &&
+        typeof config.methods.in_house?.flat_fee === 'number'
+          ? config.methods.in_house.flat_fee
+          : Number(preset.flat_fee ?? 0);
       return {
-        shippingMethod: COURIER_SERVICE_METHOD[courierService],
-        shippingCost: Math.max(0, Number(preset.flat_fee ?? 0)),
+        shippingMethod: mappedMethod,
+        shippingCost: Math.max(0, authoritativeFee),
         totalWeightGrams,
         billableKg,
-        label: String(preset.label || courierService),
-        estimatedNote: preset.eta
-          ? String(preset.eta)
-          : preset.address
-            ? String(preset.address)
-            : undefined,
+        label: String(methodCfg?.label || preset.label || courierService),
+        estimatedNote:
+          mappedMethod === 'self_pickup' && (config.methods.self_pickup?.address || preset.address)
+            ? String(config.methods.self_pickup?.address || preset.address)
+            : preset.eta
+              ? String(preset.eta)
+              : preset.address
+                ? String(preset.address)
+                : undefined,
       };
     }
   }

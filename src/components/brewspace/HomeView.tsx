@@ -18,6 +18,11 @@ import {
   X,
 } from '@phosphor-icons/react';
 import {
+  STORE_ADDRESS,
+  STORE_WHATSAPP_DISPLAY,
+  STORE_WHATSAPP_URL,
+} from '@/lib/config/brand';
+import {
   getNormalizedPricePerKg,
   matchesProductCategory,
   useBrewSpace,
@@ -361,13 +366,13 @@ export const HomeView: React.FC = () => {
               />
             </button>
             <a
-              href="https://wa.me/6281327559999"
+              href={STORE_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[46px] px-5 rounded-full border border-[var(--ptw-gold-200)]/40 bg-[#160C07]/55 hover:bg-[#160C07]/80 text-[var(--ptw-gold-200)] text-xs font-semibold inline-flex items-center gap-2 tabular-nums transition-colors"
             >
               <WhatsappLogo size={16} weight="duotone" aria-hidden="true" />
-              <span>+62 813 2755 9999</span>
+              <span>{STORE_WHATSAPP_DISPLAY}</span>
             </a>
           </div>
         </section>
@@ -854,8 +859,7 @@ export const HomeView: React.FC = () => {
               <em className="font-semibold text-[var(--ptw-gold-200)]">
                 free sampling bisa datang ke toko kami
               </em>{' '}
-              di Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab.
-              Banyumas 53171.
+              di {STORE_ADDRESS}.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -873,7 +877,7 @@ export const HomeView: React.FC = () => {
               />
             </button>
             <a
-              href="https://wa.me/6281327559999"
+              href={STORE_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[46px] px-5 rounded-full border border-[var(--ptw-gold-200)]/40 bg-white/8 hover:bg-white/15 text-[var(--ptw-gold-200)] text-xs font-semibold inline-flex items-center gap-2 tabular-nums transition-colors"

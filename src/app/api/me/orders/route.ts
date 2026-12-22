@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server';
 import { AuthError } from '@/lib/auth/guards';
 import { assertRuntimeConfig } from '@/lib/config/env';
+import { enforceRateLimit } from '@/lib/services/request-context';
 import { getMyOrders, MemberServiceError } from '@/lib/services/member';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   assertRuntimeConfig();
+
+  const limited = await enforceRateLimit(request, {
+    prefix: 'me-orders-read',
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
 
   try {
     const result = await getMyOrders(request);

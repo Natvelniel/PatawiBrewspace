@@ -3,6 +3,7 @@ node_modules
 .git
 .worktrees
 .superpowers
+.impeccable
 .env*
 !.env.example
 graphify-out

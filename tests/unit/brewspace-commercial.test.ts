@@ -129,10 +129,13 @@ describe('BrewSpace shipping presets & order 6-step timeline', () => {
       },
     };
 
-    const quote = computeShippingFromConfig(dbConfig, 560, 'in_house', '', 'gosend');
+    const quote = computeShippingFromConfig(dbConfig, 560, 'in_house', 'purwokerto', 'gosend');
     expect(quote.shippingCost).toBe(15000);
-    expect(quote.label).toContain('Purwokerto');
-    expect(() => computeShippingFromConfig(null, 560, 'in_house', '', 'gosend')).toThrow(
+    expect(quote.label).toContain('Kurir In-House');
+    expect(() => computeShippingFromConfig(dbConfig, 560, 'in_house', '', 'gosend')).toThrow(
+      /Kota \/ Kecamatan pengantaran wajib diisi/,
+    );
+    expect(() => computeShippingFromConfig(null, 560, 'in_house', 'purwokerto', 'gosend')).toThrow(
       /Konfigurasi pengiriman tidak tersedia/,
     );
   });

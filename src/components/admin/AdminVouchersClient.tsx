@@ -421,12 +421,14 @@ function DisableConfirmDialog({
   voucher,
   triggerElement,
   isBusy,
+  errorText,
   onCancel,
   onConfirm,
 }: {
   voucher: VoucherDto;
   triggerElement: HTMLElement | null;
   isBusy: boolean;
+  errorText?: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -464,6 +466,14 @@ function DisableConfirmDialog({
           bisa dipakai pada pesanan baru, sementara riwayat transaksi lama tetap
           utuh.
         </p>
+        {errorText && (
+          <p
+            role="alert"
+            className="rounded-[var(--ptw-radius-md)] border border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)] px-3 py-2 text-xs font-medium text-[var(--color-danger)]"
+          >
+            {errorText}
+          </p>
+        )}
         <div className="flex items-center justify-end gap-2.5 pt-2">
           <button
             type="button"
@@ -505,6 +515,7 @@ export function AdminVouchersClient({
     voucher: VoucherDto;
     triggerElement: HTMLElement | null;
   } | null>(null);
+  const [disableError, setDisableError] = useState<string | null>(null);
 
   const refreshVouchers = async () => {
     if (isRefreshing) return;
@@ -567,6 +578,7 @@ export function AdminVouchersClient({
     const targetCode = disableTarget.voucher.code;
     setBusyCode(targetCode);
     setErrorMessage(null);
+    setDisableError(null);
     try {
       const response = await fetch(
         `/api/admin/vouchers/${encodeURIComponent(targetCode)}`,
@@ -586,10 +598,12 @@ export function AdminVouchersClient({
         ),
       );
       setDisableTarget(null);
+      setDisableError(null);
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal menonaktifkan voucher.',
-      );
+      const msg =
+        err instanceof Error ? err.message : 'Gagal menonaktifkan voucher.';
+      setDisableError(msg);
+      setErrorMessage(msg);
     } finally {
       setBusyCode(null);
     }
@@ -786,7 +800,11 @@ export function AdminVouchersClient({
           voucher={disableTarget.voucher}
           triggerElement={disableTarget.triggerElement}
           isBusy={busyCode === disableTarget.voucher.code}
-          onCancel={() => setDisableTarget(null)}
+          errorText={disableError}
+          onCancel={() => {
+            setDisableTarget(null);
+            setDisableError(null);
+          }}
           onConfirm={() => void handleConfirmDisable()}
         />
       )}

@@ -8,7 +8,7 @@ import {
   User,
 } from '@phosphor-icons/react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   extractApiErrorMessage,
   ORDER_STATUS_TONES,
@@ -146,6 +146,9 @@ export function OrdersTable({
     });
   };
 
+  const fetchSeqRef = useRef(0);
+  const fetchAbortRef = useRef<AbortController | null>(null);
+
   const fetchOrders = async (params: {
     status: OrderStatus | 'all';
     q: string;
@@ -160,6 +163,11 @@ export function OrdersTable({
       return;
     }
 
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+    const seq = ++fetchSeqRef.current;
+
     setIsLoading(true);
     setOrdersState({
       statusFilter: params.status,
@@ -173,12 +181,14 @@ export function OrdersTable({
       const qs = buildOrdersQueryString(params);
       const response = await fetch(`/api/admin/orders?${qs}`, {
         cache: 'no-store',
+        signal: controller.signal,
       });
       const payload = (await response.json().catch(() => ({}))) as {
         items?: OrderDetail[];
         nextCursor?: string | null;
         error?: string;
       };
+      if (seq !== fetchSeqRef.current) return;
       if (!response.ok || !Array.isArray(payload.items)) {
         throw new Error(
           extractApiErrorMessage(payload, 'Gagal memuat daftar pesanan.'),
@@ -194,6 +204,9 @@ export function OrdersTable({
         errorMessage: null,
       });
     } catch (err) {
+      if ((err as Error).name === 'AbortError' || seq !== fetchSeqRef.current) {
+        return;
+      }
       setOrdersState({
         statusFilter: params.status,
         query: params.q,
@@ -203,7 +216,9 @@ export function OrdersTable({
           err instanceof Error ? err.message : 'Gagal memuat daftar pesanan.',
       });
     } finally {
-      setIsLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -281,9 +296,11 @@ export function OrdersTable({
   };
 
   const handleOrderUpdated = (updated: OrderDetail) => {
-    setOrdersState({
-      orders: orders.map((item) => (item.id === updated.id ? updated : item)),
-    });
+    const nextOrders =
+      statusFilter !== 'all' && updated.status !== statusFilter
+        ? orders.filter((item) => item.id !== updated.id)
+        : orders.map((item) => (item.id === updated.id ? updated : item));
+    setOrdersState({ orders: nextOrders });
   };
 
   const hasActiveFilters =

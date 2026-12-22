@@ -7,7 +7,8 @@ import {
 } from '@phosphor-icons/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { OrderStepper } from '@/components/orders/OrderStepper';
 import { PaymentCountdown } from '@/components/orders/PaymentCountdown';
 import { SimulatorPanel } from '@/components/orders/SimulatorPanel';
@@ -62,11 +63,38 @@ export function OrderDetailView({
     base: OrderDetail;
     next: OrderDetail;
   } | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   const order =
     orderOverride && orderOverride.base === initialOrder
       ? orderOverride.next
       : initialOrder;
+
+  const hasQrString =
+    order.status === 'Menunggu Pembayaran' &&
+    Boolean(order.qrString && order.qrString.trim());
+
+  useEffect(() => {
+    if (!hasQrString || !order.qrString) {
+      setQrDataUrl(null);
+      return;
+    }
+    let cancelled = false;
+    QRCode.toDataURL(order.qrString, {
+      width: 240,
+      margin: 2,
+      color: { dark: '#26160F', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasQrString, order.qrString]);
 
   const paymentBadgeClasses =
     order.paymentStatus === 'paid'
@@ -87,11 +115,13 @@ export function OrderDetailView({
   const showExternalPayButton =
     order.status === 'Menunggu Pembayaran' &&
     !order.canSimulate &&
+    !hasQrString &&
     isExternalPaymentUrl(order.paymentUrl);
 
   const showMissingPaymentLinkFallback =
     order.status === 'Menunggu Pembayaran' &&
     !order.canSimulate &&
+    !hasQrString &&
     !showExternalPayButton;
 
   return (
@@ -164,6 +194,22 @@ export function OrderDetailView({
               </a>
             )}
           </div>
+
+          {hasQrString && qrDataUrl && (
+            <div className="flex flex-col items-center gap-2 rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-4 text-center">
+              <img
+                src={qrDataUrl}
+                alt={`Kode QRIS untuk pesanan ${order.id}`}
+                width={220}
+                height={220}
+                className="rounded-[12px] border border-[var(--color-border)] bg-white p-2"
+              />
+              <p className="text-xs text-[var(--color-text-secondary)]">
+                Pindai QRIS di atas dengan m-banking atau e-wallet Anda. Status
+                pesanan terverifikasi otomatis.
+              </p>
+            </div>
+          )}
 
           {order.expiresAt && (
             <PaymentCountdown

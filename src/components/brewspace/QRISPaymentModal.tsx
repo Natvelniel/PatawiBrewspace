@@ -87,12 +87,17 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     onClose,
   });
 
+  const hasRealQrPayload = Boolean(order.qrString?.trim() || order.paymentUrl?.trim());
   const qrPayload =
-    order.qrString ||
-    order.paymentUrl ||
-    `PATAWI-QRIS:${order.orderNumber}:${order.total}`;
+    order.qrString?.trim() ||
+    order.paymentUrl?.trim() ||
+    '';
 
   useEffect(() => {
+    if (!hasRealQrPayload || !qrPayload) {
+      setQrDataUrl(null);
+      return;
+    }
     let cancelled = false;
     QRCode.toDataURL(qrPayload, {
       width: 240,
@@ -108,7 +113,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [qrPayload]);
+  }, [hasRealQrPayload, qrPayload]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -287,6 +292,16 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
                 </p>
                 <p className="text-xs text-[var(--color-text-secondary)]">
                   Batas waktu pembayaran habis. Silakan buat pesanan baru.
+                </p>
+              </div>
+            ) : !hasRealQrPayload ? (
+              <div className="text-center px-3 space-y-1.5" role="alert">
+                <p className="text-sm font-bold text-[var(--color-warning)]">
+                  QRIS Belum Tersedia
+                </p>
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  Gateway pembayaran belum mengembalikan kode QR. Muat ulang
+                  status pesanan atau hubungi admin via WhatsApp.
                 </p>
               </div>
             ) : qrDataUrl ? (

@@ -92,4 +92,9 @@ describe('profile & address validators', () => {
       addressIdSchema.safeParse('550e8400-e29b-41d4-a716-446655440000').success,
     ).toBe(true);
   });
+
+  it('rejects empty PATCH bodies for profile and address updates', () => {
+    expect(updateProfileInputSchema.safeParse({}).success).toBe(false);
+    expect(updateAddressInputSchema.safeParse({}).success).toBe(false);
+  });
 });

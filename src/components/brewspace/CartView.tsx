@@ -18,6 +18,7 @@ import {
   X,
   PencilSimple,
 } from '@phosphor-icons/react';
+import { STORE_ADDRESS } from '@/lib/config/brand';
 import {
   useBrewSpace,
   type BrewCustomerInfo,
@@ -78,12 +79,17 @@ const COURIER_OPTIONS: {
   {
     id: 'pickup',
     label: 'Pick Up di Outlet Purwokerto Utara',
-    desc: 'Gratis ongkir · Perum Puri Intan No 91 Pabuaran',
+    desc: `Gratis ongkir · ${STORE_ADDRESS}`,
     icon: Storefront,
   },
 ];
 
-export const CartView: React.FC = () => {
+export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
+  turnstileEnabled,
+}) => {
+  const isTurnstileActive =
+    (turnstileEnabled ?? Boolean(TURNSTILE_SITE_KEY)) &&
+    Boolean(TURNSTILE_SITE_KEY);
   const {
     cart,
     updateCartItemQty,
@@ -161,6 +167,40 @@ export const CartView: React.FC = () => {
   const [savePhoneToProfile, setSavePhoneToProfile] = useState(true);
   const courierPrefilledRef = useRef(false);
   const addrPrefilledRef = useRef(false);
+  const lastUserIdRef = useRef<string | null>(currentUser?.id ?? null);
+
+  // Reset one-time prefill latches whenever the signed-in user changes.
+  useEffect(() => {
+    const nextUserId = currentUser?.id ?? null;
+    if (lastUserIdRef.current !== nextUserId) {
+      lastUserIdRef.current = nextUserId;
+      courierPrefilledRef.current = false;
+      addrPrefilledRef.current = false;
+      setSelectedAddressId(null);
+    }
+  }, [currentUser?.id]);
+
+  // Keep selectedAddressId in sync with draft address (e.g., after reorder).
+  useEffect(() => {
+    if (!isLoggedIn || addresses.length === 0 || selectedAddressId) return;
+    const trimmedAddr = checkoutDraft.address.trim().toLowerCase();
+    const trimmedCity = checkoutDraft.destCity.trim().toLowerCase();
+    if (!trimmedAddr) return;
+    const matched = addresses.find(
+      (a) =>
+        a.address.trim().toLowerCase() === trimmedAddr &&
+        a.city.trim().toLowerCase() === trimmedCity,
+    );
+    if (matched) {
+      setSelectedAddressId(matched.id);
+    }
+  }, [
+    isLoggedIn,
+    addresses,
+    selectedAddressId,
+    checkoutDraft.address,
+    checkoutDraft.destCity,
+  ]);
 
   // Ensure logged-in user defaults to non-guest seamlessly.
   useEffect(() => {
@@ -197,6 +237,7 @@ export const CartView: React.FC = () => {
             address: defaultAddr.address,
             destCity: defaultAddr.city,
             postalCode: defaultAddr.postalCode,
+            note: defaultAddr.deliveryNote || prev.note,
             phone:
               prev.phone ||
               (defaultAddr.recipientWa.startsWith('628')
@@ -327,7 +368,7 @@ export const CartView: React.FC = () => {
   useEffect(() => {
     if (
       checkoutStep !== 2 ||
-      !TURNSTILE_SITE_KEY ||
+      !isTurnstileActive ||
       typeof window === 'undefined' ||
       cart.length === 0
     ) {
@@ -393,6 +434,11 @@ export const CartView: React.FC = () => {
     };
   }, [checkoutStep, cart.length]);
 
+  const selectedSavedAddress =
+    isLoggedIn && selectedAddressId
+      ? (addresses.find((a) => a.id === selectedAddressId) ?? null)
+      : null;
+
   const resolvedCustomerInfo: BrewCustomerInfo =
     isGuestCheckout || !currentUser
       ? {
@@ -404,9 +450,15 @@ export const CartView: React.FC = () => {
           postalCode: checkoutDraft.postalCode.trim(),
         }
       : {
-          name: currentUser.fullName || currentUser.email.split('@')[0],
+          name:
+            selectedSavedAddress && deliveryType === 'delivery'
+              ? selectedSavedAddress.recipientName
+              : currentUser.fullName || currentUser.email.split('@')[0],
           email: currentUser.email,
-          phone: currentUser.phoneWa || checkoutDraft.phone.trim(),
+          phone:
+            selectedSavedAddress && deliveryType === 'delivery'
+              ? selectedSavedAddress.recipientWa
+              : currentUser.phoneWa || checkoutDraft.phone.trim(),
           isGuest: false,
           destinationCity: checkoutDraft.destCity.trim(),
           postalCode: checkoutDraft.postalCode.trim(),
@@ -461,7 +513,7 @@ export const CartView: React.FC = () => {
         quoteError ||
         'Ongkos kirim belum tersedia. Periksa area pengiriman atau pilih Self Pick-up.';
     }
-    if (TURNSTILE_SITE_KEY && !turnstileToken.trim()) {
+    if (isTurnstileActive && !turnstileToken.trim()) {
       errors.turnstile =
         'Selesaikan verifikasi keamanan Turnstile terlebih dahulu.';
       setTurnstileError(errors.turnstile);
@@ -491,7 +543,8 @@ export const CartView: React.FC = () => {
         address: checkoutDraft.address.trim(),
         customerInfo: resolvedCustomerInfo,
         courierService,
-        ...(TURNSTILE_SITE_KEY
+        deliveryNote: deliveryType === 'delivery' ? checkoutDraft.note.trim() : '',
+        ...(isTurnstileActive
           ? { turnstileToken: turnstileToken.trim() }
           : {}),
         idempotencyKey: idempotencyRef.current.key,
@@ -524,7 +577,7 @@ export const CartView: React.FC = () => {
 
       setPendingOrder(created);
     } catch (err) {
-      if (TURNSTILE_SITE_KEY) {
+      if (isTurnstileActive) {
         setTurnstileToken('');
         const win = window as TurnstileWindow;
         if (turnstileWidgetIdRef.current && win.turnstile?.reset) {
@@ -1148,6 +1201,7 @@ export const CartView: React.FC = () => {
                                 address: addr.address,
                                 destCity: addr.city,
                                 postalCode: addr.postalCode,
+                                note: addr.deliveryNote || '',
                                 ...(isGuestCheckout
                                   ? {
                                       customerName: addr.recipientName,
@@ -1463,6 +1517,7 @@ export const CartView: React.FC = () => {
           }}
           onClose={() => {
             setPendingOrder(null);
+            resetCheckoutDraft();
             showToast(
               'Pesanan menunggu pembayaran tersimpan di tab Pesanan Anda.',
             );

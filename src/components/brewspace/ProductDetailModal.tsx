@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Coffee,
@@ -144,6 +144,13 @@ const ProductDetailModalContent: React.FC<{
     useState<BrewPackageWeight>(firstInStockWeight);
   const [selectedGrind, setSelectedGrind] =
     useState<BrewGrindProfile>(preferredGrind);
+  const grindTouchedRef = useRef(false);
+
+  useEffect(() => {
+    if (!grindTouchedRef.current && currentUser?.defaultGrind) {
+      setSelectedGrind(preferredGrind);
+    }
+  }, [currentUser?.defaultGrind, preferredGrind]);
   const [quantity, setQuantity] = useState(1);
   const [customNotes, setCustomNotes] = useState('');
 
@@ -243,7 +250,7 @@ const ProductDetailModalContent: React.FC<{
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="ptw-product-modal-title"
+        aria-labelledby="ptw-product-modal-title-desktop ptw-product-modal-title"
         className="w-full max-w-[480px] md:max-w-[780px] bg-[var(--color-bg-soft)] rounded-t-[28px] md:rounded-[28px] max-h-[90dvh] flex flex-col overflow-hidden ptw-surface-modal font-sans touch-auto ptw-sheet-in md:ptw-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
@@ -348,7 +355,10 @@ const ProductDetailModalContent: React.FC<{
                 <p className="text-xs font-semibold text-[var(--color-text-muted)]">
                   {product.region} · {product.altitude}
                 </p>
-                <h2 className="font-serif lining-nums text-2xl font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-tight mt-0.5">
+                <h2
+                  id="ptw-product-modal-title-desktop"
+                  className="font-serif lining-nums text-2xl font-bold text-[var(--color-text-primary)] tracking-[-0.01em] leading-tight mt-0.5"
+                >
                   {formatProductDisplayName(product.name)}
                 </h2>
                 <div className="flex items-baseline gap-2 mt-1 flex-wrap">
@@ -550,7 +560,10 @@ const ProductDetailModalContent: React.FC<{
                         key={g.id}
                         type="button"
                         aria-pressed={isSelected}
-                        onClick={() => setSelectedGrind(g.id)}
+                        onClick={() => {
+                          grindTouchedRef.current = true;
+                          setSelectedGrind(g.id);
+                        }}
                         className={`w-full min-h-[56px] text-left flex items-start gap-3 p-3 rounded-[14px] border transition-colors ${
                           isSelected
                             ? 'bg-[#FDF6F0] border-2 border-[var(--color-accent)]'

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { AuthError } from '@/lib/auth/guards';
 import { assertRuntimeConfig } from '@/lib/config/env';
+import { enforceRateLimit } from '@/lib/services/request-context';
 import {
   deleteMyAddress,
   MemberServiceError,
@@ -14,6 +15,13 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   assertRuntimeConfig();
+
+  const limited = await enforceRateLimit(request, {
+    prefix: 'me-addr-write',
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
 
   try {
     const { id } = await context.params;
@@ -42,6 +50,13 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   assertRuntimeConfig();
+
+  const limited = await enforceRateLimit(request, {
+    prefix: 'me-addr-write',
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
 
   try {
     const { id } = await context.params;

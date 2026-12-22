@@ -227,6 +227,7 @@ async function fetchExistingOrderByIdempotencyKey(
   sql: postgres.Sql,
   idempotencyKey: string,
   actor: AuthActor | null,
+  expectedCustomerWa?: string,
 ): Promise<PlaceOrderResult | null> {
   const rows = await sql<OrderRow[]>`
     SELECT
@@ -249,6 +250,15 @@ async function fetchExistingOrderByIdempotencyKey(
   }
 
   if ((existing.user_id ?? null) !== (actor?.userId ?? null)) {
+    throw new CheckoutError(409, 'Idempotency-Key sudah digunakan.');
+  }
+
+  // Prevent unauthenticated guest replay with a mismatched WhatsApp number from leaking PII/PIN.
+  if (
+    existing.user_id === null &&
+    expectedCustomerWa !== undefined &&
+    existing.customer_wa !== expectedCustomerWa
+  ) {
     throw new CheckoutError(409, 'Idempotency-Key sudah digunakan.');
   }
 
@@ -322,6 +332,7 @@ export async function placeOrderAtomic(
     sql,
     idempotencyKey,
     actor,
+    data.customerWa,
   );
   if (existingBeforeTx) {
     return existingBeforeTx;

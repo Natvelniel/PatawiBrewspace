@@ -22,7 +22,7 @@ Aplikasi menggunakan pola adapter berbasis environment variable (`src/lib/config
 ## 2. Setup Database & Storage di Supabase (Wajib Urut!)
 
 1. Buat project Supabase baru di region **`ap-southeast-1` (Singapore)**.
-2. Buka **SQL Editor**, jalankan **seluruh 8 file migrasi secara berurutan**:
+2. Buka **SQL Editor**, jalankan **seluruh 9 file migrasi secara berurutan**:
    1. `supabase/migrations/001_commercial_schema.sql`
    2. `supabase/migrations/002_seed_catalog.sql`
    3. `supabase/migrations/003_brewspace_commercial.sql`
@@ -31,6 +31,7 @@ Aplikasi menggunakan pola adapter berbasis environment variable (`src/lib/config
    6. `supabase/migrations/006_handoff_security_rls.sql`
    7. `supabase/migrations/007_product_images_storage.sql` *(membuat bucket publik **`product-images`** + RLS admin)*
    8. `supabase/migrations/008_production_cleanup.sql` *(menonaktifkan voucher demo Jakarta, nonaktifkan JNE, perbaiki RLS `product_variants`, dan seed `store_contact`)*
+   9. `supabase/migrations/009_user_addresses_and_prefs.sql` *(menambah kolom `default_grind`, `default_courier` di `user_profiles` dan tabel `user_addresses` dengan RLS ketat — **wajib** sebelum login/admin jalan)*
 3. Aktifkan keamanan Auth di **Authentication → Providers → Email**:
    - **Confirm email:** `ON`
    - **Minimum password length:** `8` karakter
@@ -53,7 +54,7 @@ Aplikasi menggunakan pola adapter berbasis environment variable (`src/lib/config
        approved_at = now()
    where email = 'email-owner@domain-anda.id';
    ```
-3. Logout lalu login kembali, kemudian buka `/admin` dan **`/admin/settings`** untuk mengatur jam buka, alamat pickup, tarif Kurir In-House, dan durasi kedaluwarsa QRIS langsung dari dashboard.
+3. Logout lalu login kembali, kemudian buka `/admin` dan **`/admin/settings`** untuk mengatur status buka/tutup toko, alamat pickup, tarif Kurir In-House, COD pickup, dan durasi kedaluwarsa QRIS langsung dari dashboard.
 
 *(Untuk menambah akun admin lain, jalankan query yang sama dengan `role = 'admin'`.)*
 
@@ -73,7 +74,8 @@ DATABASE_URL=postgresql://postgres.PROJECTREF:PASSWORD@aws-0-ap-southeast-1.pool
 
 PAYMENT_DRIVER=midtrans
 MIDTRANS_SERVER_KEY=Mid-server-LIVE-KEY
-NEXT_PUBLIC_MIDTRANS_CLIENT_KEY=Mid-client-LIVE-KEY
+# Opsional (hanya jika mengaktifkan Midtrans Snap di sisi klien):
+# NEXT_PUBLIC_MIDTRANS_CLIENT_KEY=Mid-client-LIVE-KEY
 MIDTRANS_IS_PRODUCTION=true
 
 WHATSAPP_DRIVER=fonnte
@@ -163,7 +165,7 @@ Ubah `schedule` di `vercel.json` menjadi `"*/5 * * * *"`.
 ---
 
 ## 8. Checklist Akhir Sebelum Go-Live
-- [ ] Seluruh migrasi `001` sampai `008` berhasil dijalankan tanpa error.
+- [ ] Seluruh migrasi `001` sampai `009` berhasil dijalankan tanpa error.
 - [ ] Akun `owner` aktif & dapat membuka `/admin` serta `/admin/settings`.
 - [ ] Uji 1 transaksi QRIS asli nominal kecil → status berubah otomatis ke `Baru` via webhook.
 - [ ] Uji upload foto produk di `/admin/products` (bucket `product-images`).

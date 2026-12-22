@@ -297,7 +297,9 @@ export async function submitMemberRequest(
     WHERE id = ${profile.id}::uuid
       AND member_status IN ('none', 'pending')
     RETURNING
-      id, email, full_name, phone_wa, role, member_status, member_tier, business_name
+      id, email, full_name, phone_wa, role, member_status, member_tier, business_name,
+      loyalty_points, avatar_url, default_grind, default_courier,
+      courier_vehicle, courier_plate, courier_status
   `;
 
   const updated = updatedRows[0];
@@ -392,14 +394,20 @@ export async function updateMyProfile(
   const d = parsed.data;
   const sql = deps?.sql ?? getSql();
 
+  const hasFullName = d.fullName !== undefined;
+  const hasPhoneWa = d.phoneWa !== undefined;
+  const hasBusinessName = d.businessName !== undefined;
+  const hasDefaultGrind = d.defaultGrind !== undefined;
+  const hasDefaultCourier = d.defaultCourier !== undefined;
+
   const updatedRows = await sql<UserProfileRow[]>`
     UPDATE public.user_profiles
     SET
-      full_name = ${d.fullName !== undefined ? d.fullName : profile.fullName},
-      phone_wa = ${d.phoneWa !== undefined ? d.phoneWa : profile.phoneWa},
-      business_name = ${d.businessName !== undefined ? d.businessName : profile.businessName},
-      default_grind = ${d.defaultGrind !== undefined ? d.defaultGrind : (profile.defaultGrind ?? null)}::text,
-      default_courier = ${d.defaultCourier !== undefined ? d.defaultCourier : (profile.defaultCourier ?? null)}::text
+      full_name = CASE WHEN ${hasFullName} THEN ${d.fullName ?? ''} ELSE full_name END,
+      phone_wa = CASE WHEN ${hasPhoneWa} THEN ${d.phoneWa ?? null} ELSE phone_wa END,
+      business_name = CASE WHEN ${hasBusinessName} THEN ${d.businessName ?? null} ELSE business_name END,
+      default_grind = CASE WHEN ${hasDefaultGrind} THEN ${d.defaultGrind ?? null}::text ELSE default_grind END,
+      default_courier = CASE WHEN ${hasDefaultCourier} THEN ${d.defaultCourier ?? null}::text ELSE default_courier END
     WHERE id = ${profile.id}::uuid
     RETURNING
       id, email, full_name, phone_wa, role, member_status, member_tier, business_name,
@@ -580,6 +588,27 @@ export async function updateMyAddress(
       `;
     }
 
+    let nextIsDefault =
+      d.isDefault !== undefined ? d.isDefault : existing.is_default;
+    if (d.isDefault === false && existing.is_default) {
+      // Prevent leaving the user with zero default addresses if others exist.
+      const otherRows = await tx<{ id: string }[]>`
+        SELECT id FROM public.user_addresses
+        WHERE user_id = ${profile.id}::uuid AND id <> ${addressId}::uuid
+        ORDER BY updated_at DESC, created_at DESC
+        LIMIT 1
+      `;
+      if (otherRows[0]) {
+        await tx`
+          UPDATE public.user_addresses
+          SET is_default = true
+          WHERE id = ${otherRows[0].id}::uuid AND user_id = ${profile.id}::uuid
+        `;
+      } else {
+        nextIsDefault = true;
+      }
+    }
+
     const updatedRows = await tx<UserAddressRow[]>`
       UPDATE public.user_addresses
       SET
@@ -590,7 +619,7 @@ export async function updateMyAddress(
         city = ${d.city ?? existing.city},
         postal_code = ${d.postalCode ?? existing.postal_code},
         delivery_note = ${d.deliveryNote ?? existing.delivery_note},
-        is_default = ${d.isDefault !== undefined ? d.isDefault : existing.is_default}
+        is_default = ${nextIsDefault}
       WHERE id = ${addressId}::uuid AND user_id = ${profile.id}::uuid
       RETURNING
         id, user_id, label, recipient_name, recipient_wa, address, city,

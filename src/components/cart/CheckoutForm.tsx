@@ -693,8 +693,10 @@ export function CheckoutForm({
 
       const paymentUrl = body.order?.paymentUrl;
       const paymentProvider = body.order?.paymentProvider;
+      const hasInlineQr = Boolean(body.order?.qrString);
 
-      if (isExternalPaymentRedirect(paymentUrl, paymentProvider)) {
+      // Avoid redirecting off-site to a raw Midtrans Core API QR PNG image; render it on /orders/[id].
+      if (!hasInlineQr && isExternalPaymentRedirect(paymentUrl, paymentProvider)) {
         if (onExternalRedirect) {
           onExternalRedirect(paymentUrl!);
         } else {

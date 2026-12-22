@@ -32,7 +32,11 @@ export const updateProfileInputSchema = z
     defaultGrind: grindProfileSchema.nullable().optional(),
     defaultCourier: z.enum(DEFAULT_COURIERS).nullable().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (obj) => Object.keys(obj).length > 0,
+    'Minimal satu data profil harus diisi untuk diperbarui.',
+  );
 
 export const createAddressInputSchema = z
   .object({
@@ -112,7 +116,11 @@ export const updateAddressInputSchema = z
       .optional(),
     isDefault: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (obj) => Object.keys(obj).length > 0,
+    'Minimal satu data alamat harus diisi untuk diperbarui.',
+  );
 
 export const addressIdSchema = z
   .string()

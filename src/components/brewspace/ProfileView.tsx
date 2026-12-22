@@ -196,6 +196,11 @@ export const ProfileView: React.FC = () => {
       setAddressError('Nama penerima minimal 2 karakter.');
       return;
     }
+    const waDigits = addressForm.recipientWa.replace(/[^\d+]/g, '');
+    if (!/^(?:\+?62|0)8\d{8,14}$/.test(waDigits)) {
+      setAddressError('Nomor WhatsApp penerima tidak valid (format 08... atau 628...).');
+      return;
+    }
     if (addressForm.address.trim().length < 5) {
       setAddressError('Alamat lengkap minimal 5 karakter.');
       return;
@@ -262,6 +267,11 @@ export const ProfileView: React.FC = () => {
     setB2bError(null);
     if (b2bBusinessName.trim().length < 2) {
       setB2bError('Nama usaha/kedai minimal 2 karakter.');
+      return;
+    }
+    const b2bWaDigits = b2bPhoneWa.replace(/[^\d+]/g, '');
+    if (!/^(?:\+?62|0)8\d{8,14}$/.test(b2bWaDigits)) {
+      setB2bError('Nomor WhatsApp bisnis tidak valid (format 08... atau 628...).');
       return;
     }
     setB2bSaving(true);
@@ -333,9 +343,16 @@ export const ProfileView: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setProfileError(null);
+                  if (editingProfile && currentUser) {
+                    setProfileFullName(currentUser.fullName || '');
+                    setProfilePhoneWa(formatWaDisplay(currentUser.phoneWa));
+                    setProfileBusinessName(currentUser.businessName || '');
+                    setProfileGrind(currentUser.defaultGrind || '');
+                    setProfileCourier(currentUser.defaultCourier || '');
+                  }
                   setEditingProfile((v) => !v);
                 }}
-                className="min-h-[40px] px-3.5 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                className="min-h-[44px] px-3.5 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
               >
                 {editingProfile ? (
                   <>
@@ -420,8 +437,9 @@ export const ProfileView: React.FC = () => {
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
+                        aria-pressed={profileGrind === ''}
                         onClick={() => setProfileGrind('')}
-                        className={`min-h-[36px] px-3 rounded-full text-xs font-semibold border transition-colors ${
+                        className={`min-h-[40px] px-3.5 rounded-full text-xs font-semibold border transition-colors ${
                           profileGrind === ''
                             ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)] border-[var(--color-bg-anchor)]'
                             : 'bg-white text-[var(--color-text-secondary)] border-[var(--color-border-strong)] hover:border-[var(--color-accent)]'
@@ -433,8 +451,9 @@ export const ProfileView: React.FC = () => {
                         <button
                           key={g}
                           type="button"
+                          aria-pressed={profileGrind === g}
                           onClick={() => setProfileGrind(g)}
-                          className={`min-h-[36px] px-3 rounded-full text-xs font-semibold border transition-colors ${
+                          className={`min-h-[40px] px-3.5 rounded-full text-xs font-semibold border transition-colors ${
                             profileGrind === g
                               ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)] border-[var(--color-bg-anchor)]'
                               : 'bg-white text-[var(--color-text-secondary)] border-[var(--color-border-strong)] hover:border-[var(--color-accent)]'
@@ -447,14 +466,14 @@ export const ProfileView: React.FC = () => {
                   </div>
                   <div>
                     <span className="block text-[11px] font-semibold text-[var(--color-text-muted)] mb-1.5">
-                      Metode Pengiriman Default saat Checkout
+                      Metode Penerimaan Default saat Checkout
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {(
                         [
                           { id: '', label: 'Fleksibel', icon: null },
-                          { id: 'gosend', label: 'Kurir In-House', icon: Lightning },
-                          { id: 'pickup', label: 'Self Pick-up', icon: Storefront },
+                          { id: 'gosend', label: 'Diantar Kurir', icon: Lightning },
+                          { id: 'pickup', label: 'Ambil di Outlet', icon: Storefront },
                         ] as const
                       ).map((opt) => {
                         const Icon = opt.icon;
@@ -462,8 +481,9 @@ export const ProfileView: React.FC = () => {
                           <button
                             key={opt.id || 'none'}
                             type="button"
+                            aria-pressed={profileCourier === opt.id}
                             onClick={() => setProfileCourier(opt.id)}
-                            className={`min-h-[36px] px-3 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                            className={`min-h-[40px] px-3.5 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
                               profileCourier === opt.id
                                 ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)] border-[var(--color-bg-anchor)]'
                                 : 'bg-white text-[var(--color-text-secondary)] border-[var(--color-border-strong)] hover:border-[var(--color-accent)]'
@@ -479,7 +499,7 @@ export const ProfileView: React.FC = () => {
                 </div>
 
                 {profileError && (
-                  <p className="text-xs font-medium text-[var(--color-danger)] bg-[var(--color-danger-bg)] px-3 py-2 rounded-[10px]">
+                  <p role="alert" className="text-xs font-medium text-[var(--color-danger)] bg-[var(--color-danger-bg)] px-3 py-2 rounded-[10px]">
                     {profileError}
                   </p>
                 )}
@@ -496,6 +516,13 @@ export const ProfileView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
+                      if (currentUser) {
+                        setProfileFullName(currentUser.fullName || '');
+                        setProfilePhoneWa(formatWaDisplay(currentUser.phoneWa));
+                        setProfileBusinessName(currentUser.businessName || '');
+                        setProfileGrind(currentUser.defaultGrind || '');
+                        setProfileCourier(currentUser.defaultCourier || '');
+                      }
                       setEditingProfile(false);
                       setProfileError(null);
                     }}
@@ -599,7 +626,7 @@ export const ProfileView: React.FC = () => {
                       setAddressError(null);
                     }}
                     aria-label="Tutup form alamat"
-                    className="w-8 h-8 rounded-full hover:bg-[var(--color-bg-soft)] flex items-center justify-center text-[var(--color-text-muted)]"
+                    className="min-w-[44px] min-h-[44px] rounded-full hover:bg-[var(--color-bg-soft)] flex items-center justify-center text-[var(--color-text-muted)]"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -767,7 +794,7 @@ export const ProfileView: React.FC = () => {
                 </label>
 
                 {addressError && (
-                  <p className="text-xs font-medium text-[var(--color-danger)] bg-[var(--color-danger-bg)] px-3 py-2 rounded-[10px]">
+                  <p role="alert" className="text-xs font-medium text-[var(--color-danger)] bg-[var(--color-danger-bg)] px-3 py-2 rounded-[10px]">
                     {addressError}
                   </p>
                 )}
@@ -996,7 +1023,7 @@ export const ProfileView: React.FC = () => {
                   </div>
                 </div>
                 {b2bError && (
-                  <p className="text-xs font-medium text-[var(--color-danger)] bg-[var(--color-danger-bg)] px-3 py-2 rounded-[10px]">
+                  <p role="alert" className="text-xs font-medium text-[var(--color-danger)] bg-[var(--color-danger-bg)] px-3 py-2 rounded-[10px]">
                     {b2bError}
                   </p>
                 )}

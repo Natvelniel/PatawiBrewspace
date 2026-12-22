@@ -34,6 +34,6 @@ Platform pemesanan biji kopi sangrai segar dan konsol operasional admin untuk **
 
 ## Panduan Go-Live & Serah Terima (Client)
 
-Lihat panduan lengkap langkah demi langkah (migrasi database `001`–`008`, setup Midtrans QRIS, Resend, Turnstile, Upstash, cron 5 menit untuk Vercel Hobby via Supabase `pg_cron` / Upstash QStash, maupun deploy VPS Docker) di:
+Lihat panduan lengkap langkah demi langkah (migrasi database `001`–`009`, setup Midtrans QRIS, Resend, Turnstile, Upstash, cron 5 menit untuk Vercel Hobby via Supabase `pg_cron` / Upstash QStash, maupun deploy VPS Docker) di:
 
 **[docs/HANDOVER.md](./docs/HANDOVER.md)**

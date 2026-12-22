@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { AuthError } from '@/lib/auth/guards';
 import { assertRuntimeConfig } from '@/lib/config/env';
+import { enforceRateLimit } from '@/lib/services/request-context';
 import {
   createMyAddress,
   listMyAddresses,
@@ -11,6 +12,13 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   assertRuntimeConfig();
+
+  const limited = await enforceRateLimit(request, {
+    prefix: 'me-addr-read',
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
 
   try {
     const addresses = await listMyAddresses(request);
@@ -35,6 +43,13 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   assertRuntimeConfig();
+
+  const limited = await enforceRateLimit(request, {
+    prefix: 'me-addr-write',
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
 
   try {
     const created = await createMyAddress(request);

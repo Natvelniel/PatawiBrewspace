@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { AuthError } from '@/lib/auth/guards';
 import { assertRuntimeConfig } from '@/lib/config/env';
+import { enforceRateLimit } from '@/lib/services/request-context';
 import {
   getMyProfile,
   MemberServiceError,
@@ -11,6 +12,13 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   assertRuntimeConfig();
+
+  const limited = await enforceRateLimit(request, {
+    prefix: 'me-read',
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
 
   try {
     const profile = await getMyProfile(request);
@@ -35,6 +43,13 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   assertRuntimeConfig();
+
+  const limited = await enforceRateLimit(request, {
+    prefix: 'me-write',
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
 
   try {
     const profile = await updateMyProfile(request);

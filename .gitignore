@@ -23,6 +23,7 @@ test-results/
 # Local tooling & SDD scratch
 .superpowers/
 .worktrees/
+.impeccable/
 graphify-out/
 *.tsbuildinfo
 next-env.d.ts

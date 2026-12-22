@@ -1092,9 +1092,19 @@ export async function processPaymentWebhook(
     }
 
     if (verified.outcome === 'refunded' && order.payment_status !== 'refunded') {
+      const shouldCancel =
+        order.status === 'Menunggu Pembayaran' ||
+        order.status === 'Baru' ||
+        order.status === 'Diproses';
+      const nextStatus: OrderStatus = shouldCancel ? 'Dibatalkan' : order.status;
       const refundedRows = await tx<OrderRow[]>`
         UPDATE public.orders
         SET payment_status = 'refunded',
+            status = ${nextStatus},
+            cancel_reason = CASE
+              WHEN ${shouldCancel} THEN COALESCE(cancel_reason, ${`Pembayaran di-refund via ${verified.provider}`})
+              ELSE cancel_reason
+            END,
             updated_at = now()
         WHERE id = ${order.id}
         RETURNING
@@ -1109,7 +1119,7 @@ export async function processPaymentWebhook(
       `;
       await tx`
         INSERT INTO public.order_status_logs (order_id, from_status, to_status, actor_id, note)
-        VALUES (${order.id}, ${order.status}, ${order.status}, NULL, ${`Pembayaran di-refund via ${verified.provider}`})
+        VALUES (${order.id}, ${order.status}, ${nextStatus}, NULL, ${`Pembayaran di-refund via ${verified.provider}`})
       `;
       const { items, statusLogs } = await fetchOrderRelations(
         tx as unknown as postgres.Sql,
@@ -1119,7 +1129,7 @@ export async function processPaymentWebhook(
         duplicate: false,
         updated: true,
         fromStatus: order.status,
-        toStatus: order.status,
+        toStatus: nextStatus,
         detail: mapOrderDetail(refundedRows[0] ?? order, items, statusLogs, deps?.env),
       };
     }

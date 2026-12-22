@@ -17,7 +17,9 @@ import { AuthModal } from './AuthModal';
 import { FilterModal } from './FilterModal';
 import { BrewSpaceIntroLoader } from './BrewSpaceIntroLoader';
 
-export const BrewSpaceCustomerApp: React.FC = () => {
+export const BrewSpaceCustomerApp: React.FC<{
+  turnstileEnabled?: boolean;
+}> = ({ turnstileEnabled }) => {
   const {
     activeTab,
     toastMessage,
@@ -63,7 +65,9 @@ export const BrewSpaceCustomerApp: React.FC = () => {
           <div key={activeTab} className="ptw-tab-enter min-h-full">
             {activeTab === 'home' && <HomeView />}
             {activeTab === 'catalog' && <CatalogView />}
-            {activeTab === 'cart' && <CartView />}
+            {activeTab === 'cart' && (
+              <CartView turnstileEnabled={turnstileEnabled} />
+            )}
             {activeTab === 'tracking' && <TrackingView />}
             {activeTab === 'profile' && <ProfileView />}
           </div>
@@ -83,7 +87,7 @@ export const BrewSpaceCustomerApp: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 left-1/2 z-[60] ptw-surface-espresso text-[var(--color-text-on-anchor)] px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 ptw-toast-in max-w-[92%]"
+          className="fixed top-20 left-1/2 z-[120] ptw-surface-espresso text-[var(--color-text-on-anchor)] px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 ptw-toast-in max-w-[92%]"
         >
           <CheckCircle
             size={18}

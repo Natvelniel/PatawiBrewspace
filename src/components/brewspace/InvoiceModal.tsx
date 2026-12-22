@@ -13,6 +13,7 @@ import {
   useBrewSpace,
   type BrewOrderView,
 } from '@/context/BrewSpaceProvider';
+import { STORE_ADDRESS, STORE_WHATSAPP_DISPLAY } from '@/lib/config/brand';
 import {
   useDialogFocusRestore,
   useDialogKeyTrap,
@@ -125,10 +126,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 Patawi Coffee Roastery
               </span>
               <p className="text-xs text-[var(--color-text-secondary)] mt-1.5 leading-relaxed max-w-[260px]">
-                Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab.
-                Banyumas, Jawa Tengah 53171
+                {STORE_ADDRESS}
                 <br />
-                WA: +62 813 2755 9999
+                WA: {STORE_WHATSAPP_DISPLAY}
                 {storeNpwp && (
                   <>
                     <br />

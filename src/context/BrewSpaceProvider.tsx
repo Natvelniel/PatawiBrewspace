@@ -10,7 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { usePathname } from 'next/navigation';
-import { STORE_ADDRESS } from '@/lib/config/brand';
+import { STORE_ADDRESS, STORE_WHATSAPP_DISPLAY } from '@/lib/config/brand';
 import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser';
 import type {
   BrewSpaceOrderStepDto,
@@ -167,7 +167,7 @@ const DEFAULT_CHECKOUT_DRAFT: BrewCheckoutDraft = {
   isGuest: true,
   courierService: 'gosend',
   address: '',
-  destCity: 'Purwokerto',
+  destCity: '',
   postalCode: '',
   note: '',
 };
@@ -454,9 +454,8 @@ function mapOrderDetailToBrew(
       type === 'pickup'
         ? {
             name: 'Patawi Coffee Roastery',
-            address:
-              'Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171',
-            hours: 'Free sampling di toko · WA +62 813 2755 9999',
+            address: STORE_ADDRESS,
+            hours: `Free sampling di toko · WA ${STORE_WHATSAPP_DISPLAY}`,
           }
         : undefined,
     raw: o,
@@ -559,6 +558,7 @@ interface BrewSpaceContextValue {
     address: string;
     customerInfo: BrewCustomerInfo;
     courierService: CourierService;
+    deliveryNote?: string;
     turnstileToken?: string;
     idempotencyKey?: string;
   }) => Promise<{ order: BrewOrderView; token: string | null }>;
@@ -999,6 +999,18 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       setCurrentUser(null);
       setAddresses([]);
       setIsMemberActive(false);
+      setCheckoutDraft(DEFAULT_CHECKOUT_DRAFT);
+      if (typeof window !== 'undefined') {
+        try {
+          sessionStorage.removeItem(CHECKOUT_DRAFT_STORAGE_KEY);
+          const savedFavs = localStorage.getItem(GUEST_FAV_STORAGE_KEY);
+          setFavorites(savedFavs ? JSON.parse(savedFavs) : []);
+        } catch {
+          setFavorites([]);
+        }
+      } else {
+        setFavorites([]);
+      }
       showToast('Anda telah keluar dari akun.');
     }
   };
@@ -1396,6 +1408,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
           order.raw.shippingMethod === 'self_pickup' ? 'pickup' : 'gosend';
         setCheckoutDraft((prev) => ({
           ...prev,
+          step: 'cart',
           courierService: prevCourier,
           address:
             prevCourier === 'pickup'
@@ -1472,6 +1485,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     address,
     customerInfo,
     courierService,
+    deliveryNote,
     turnstileToken,
     idempotencyKey: providedIdempotencyKey,
   }) => {
@@ -1486,11 +1500,11 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
           ? 'in_house'
           : 'expedition';
 
-    const notesSummary = cart
-      .map((c) => c.notes?.trim())
-      .filter(Boolean)
-      .join(' | ')
-      .slice(0, 480);
+    const noteParts = [
+      deliveryNote?.trim() ? `Kurir: ${deliveryNote.trim()}` : '',
+      ...cart.map((c) => c.notes?.trim() || ''),
+    ].filter(Boolean);
+    const notesSummary = noteParts.join(' | ').slice(0, 480);
 
     const idempotencyKey =
       providedIdempotencyKey ||
@@ -1545,7 +1559,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       throw new Error(json.error || 'Gagal membuat pesanan.');
     }
 
-    if (typeof window !== 'undefined' && customerInfo.isGuest) {
+    if (typeof window !== 'undefined' && !currentUser && customerInfo.isGuest) {
       try {
         const nextGuestAddr: GuestSavedAddress = {
           customerName: customerInfo.name,

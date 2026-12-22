@@ -40,35 +40,21 @@ create trigger user_addresses_set_updated_at
   for each row
   execute function private.set_updated_at();
 
--- 3) Strict RLS: users can only read/manage their own addresses; anon has no access.
+-- 3) Strict RLS: direct PostgREST writes are revoked so all mutations go through server APIs
+--    (enforcing the 5-address cap and atomic default-address switching). Matches user_profiles (006).
 alter table public.user_addresses enable row level security;
 
-revoke all on public.user_addresses from public, anon;
-grant select, insert, update, delete on public.user_addresses to authenticated;
+revoke all on public.user_addresses from public, anon, authenticated;
+grant select on public.user_addresses to authenticated;
 
 drop policy if exists "user_addresses_select_own" on public.user_addresses;
 create policy "user_addresses_select_own"
   on public.user_addresses for select
   to authenticated
-  using (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "user_addresses_insert_own" on public.user_addresses;
-create policy "user_addresses_insert_own"
-  on public.user_addresses for insert
-  to authenticated
-  with check (auth.uid() = user_id);
-
 drop policy if exists "user_addresses_update_own" on public.user_addresses;
-create policy "user_addresses_update_own"
-  on public.user_addresses for update
-  to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
 drop policy if exists "user_addresses_delete_own" on public.user_addresses;
-create policy "user_addresses_delete_own"
-  on public.user_addresses for delete
-  to authenticated
-  using (auth.uid() = user_id);
 
 commit;

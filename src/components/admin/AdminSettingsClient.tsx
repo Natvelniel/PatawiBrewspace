@@ -390,7 +390,16 @@ export function AdminSettingsClient({
           </div>
         </section>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {!savedSettings && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex min-h-[46px] items-center justify-center rounded-[10px] border border-[var(--card-border)] bg-[var(--color-bg-surface)] px-5 text-sm font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-bg-canvas)]"
+            >
+              Muat Ulang Halaman
+            </button>
+          )}
           <button
             type="submit"
             disabled={isSaving || !savedSettings}
