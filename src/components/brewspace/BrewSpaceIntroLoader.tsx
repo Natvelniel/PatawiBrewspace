@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 type IntroPhase = 'playing' | 'exit' | 'done';
 
@@ -44,7 +44,8 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
     };
   }, [phase]);
 
-  useEffect(() => {
+  // Dismiss synchronously before paint on repeat visits in the same session to avoid dark flashes.
+  useLayoutEffect(() => {
     if (typeof window === 'undefined') return;
 
     const alreadySeen = (() => {
@@ -59,13 +60,23 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
       alreadySeen ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      const t = window.setTimeout(() => {
-        triggerRevealOnce();
-        setPhase('done');
-      }, 0);
-      timersRef.current.push(t);
-      return () => window.clearTimeout(t);
+      triggerRevealOnce();
+      setPhase('done');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || phase === 'done') return;
+
+    const alreadySeen = (() => {
+      try {
+        return sessionStorage.getItem('ptw_intro_seen_v1') === '1';
+      } catch {
+        return false;
+      }
+    })();
+    if (alreadySeen) return;
 
     try {
       sessionStorage.setItem('ptw_intro_seen_v1', '1');

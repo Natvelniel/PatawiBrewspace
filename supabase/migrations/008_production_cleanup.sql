@@ -12,7 +12,7 @@ where code in ('SENOPATI10', 'PATAWIFRESH', 'BEANS20');
 -- 2) Deactivate unused legacy roast levels (2026 catalog uses Medium & Medium-Dark only).
 update public.roast_levels
 set is_active = false
-where slug in ('light', 'light-med');
+where id in ('light', 'light-med');
 
 -- 3) Align shipping_config: disable JNE/expedition presets and include 'purwokerto'
 --    in in_house areas so default Purwokerto checkouts always pass area validation.

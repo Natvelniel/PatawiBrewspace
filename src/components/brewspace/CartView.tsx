@@ -105,6 +105,11 @@ export const CartView: React.FC = () => {
     setCheckoutDraft,
     resetCheckoutDraft,
     storeStatus,
+    addresses,
+    guestLastAddress,
+    clearGuestLastAddress,
+    createAddress,
+    updateProfile,
   } = useBrewSpace();
   const isStoreClosed = storeStatus !== null && !storeStatus.is_open;
   const clearFieldError = (key: string) =>
@@ -148,6 +153,14 @@ export const CartView: React.FC = () => {
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [tempNote, setTempNote] = useState('');
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
+    null,
+  );
+  const [saveNewAddress, setSaveNewAddress] = useState(false);
+  const [newAddressLabel, setNewAddressLabel] = useState('Rumah');
+  const [savePhoneToProfile, setSavePhoneToProfile] = useState(true);
+  const courierPrefilledRef = useRef(false);
+  const addrPrefilledRef = useRef(false);
 
   // Ensure logged-in user defaults to non-guest seamlessly.
   useEffect(() => {
@@ -155,6 +168,77 @@ export const CartView: React.FC = () => {
       setCheckoutDraft((prev) => ({ ...prev, isGuest: false }));
     }
   }, [isLoggedIn, checkoutDraft.isGuest, checkoutDraft.customerName, setCheckoutDraft]);
+
+  // Auto-fill checkout once from default saved address (logged-in) or last guest address.
+  useEffect(() => {
+    if (checkoutStep !== 2) return;
+
+    if (isLoggedIn && currentUser) {
+      if (!courierPrefilledRef.current && currentUser.defaultCourier) {
+        courierPrefilledRef.current = true;
+        setCheckoutDraft((prev) => ({
+          ...prev,
+          courierService: currentUser.defaultCourier!,
+        }));
+      }
+
+      if (!addrPrefilledRef.current && addresses.length > 0) {
+        addrPrefilledRef.current = true;
+        const defaultAddr =
+          addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
+        if (
+          defaultAddr &&
+          !checkoutDraft.address.trim() &&
+          !checkoutDraft.destCity.trim()
+        ) {
+          setSelectedAddressId(defaultAddr.id);
+          setCheckoutDraft((prev) => ({
+            ...prev,
+            address: defaultAddr.address,
+            destCity: defaultAddr.city,
+            postalCode: defaultAddr.postalCode,
+            phone:
+              prev.phone ||
+              (defaultAddr.recipientWa.startsWith('628')
+                ? `0${defaultAddr.recipientWa.slice(2)}`
+                : defaultAddr.recipientWa),
+          }));
+        }
+      }
+      return;
+    }
+
+    if (!isLoggedIn && guestLastAddress && !addrPrefilledRef.current) {
+      addrPrefilledRef.current = true;
+      const shouldFill =
+        !checkoutDraft.customerName.trim() &&
+        !checkoutDraft.phone.trim() &&
+        !checkoutDraft.address.trim();
+      if (shouldFill) {
+        setCheckoutDraft((prev) => ({
+          ...prev,
+          customerName: guestLastAddress.customerName || prev.customerName,
+          email: guestLastAddress.email || prev.email,
+          phone: guestLastAddress.phone || prev.phone,
+          address: guestLastAddress.address || prev.address,
+          destCity: guestLastAddress.destCity || prev.destCity,
+          postalCode: guestLastAddress.postalCode || prev.postalCode,
+          courierService: guestLastAddress.courierService || prev.courierService,
+        }));
+      }
+    }
+  }, [
+    checkoutStep,
+    isLoggedIn,
+    currentUser,
+    addresses,
+    guestLastAddress,
+    checkoutDraft.address,
+    checkoutDraft.destCity,
+    checkoutDraft.customerName,
+    checkoutDraft.phone,
+    setCheckoutDraft,
+  ]);
 
   // Live server-side shipping quote via POST /api/shipping/quote
   const quotePayloadKey = useMemo(
@@ -368,6 +452,10 @@ export const CartView: React.FC = () => {
     if (deliveryType === 'delivery' && checkoutDraft.address.trim().length < 5) {
       errors.address = 'Alamat lengkap pengantaran minimal 5 karakter.';
     }
+    if (deliveryType === 'delivery' && checkoutDraft.destCity.trim().length < 3) {
+      errors.destCity =
+        'Kota / Kecamatan pengantaran wajib diisi (minimal 3 karakter).';
+    }
     if (deliveryType === 'delivery' && (quoteError || !quote)) {
       errors.submit =
         quoteError ||
@@ -410,6 +498,30 @@ export const CartView: React.FC = () => {
       });
       idempotencyRef.current = null;
       setTurnstileToken('');
+
+      // Persist optional phone/address improvements without blocking order confirmation.
+      if (isLoggedIn && currentUser) {
+        if (!currentUser.phoneWa && savePhoneToProfile && checkoutDraft.phone.trim()) {
+          void updateProfile({ phoneWa: checkoutDraft.phone.trim() });
+        }
+        if (
+          deliveryType === 'delivery' &&
+          !selectedAddressId &&
+          saveNewAddress &&
+          addresses.length < 5
+        ) {
+          void createAddress({
+            label: newAddressLabel.trim() || 'Alamat Pengiriman',
+            recipientName: resolvedCustomerInfo.name,
+            recipientWa: resolvedCustomerInfo.phone,
+            address: checkoutDraft.address.trim(),
+            city: checkoutDraft.destCity.trim(),
+            postalCode: checkoutDraft.postalCode.trim(),
+            isDefault: addresses.length === 0,
+          });
+        }
+      }
+
       setPendingOrder(created);
     } catch (err) {
       if (TURNSTILE_SITE_KEY) {
@@ -936,6 +1048,15 @@ export const CartView: React.FC = () => {
                       {fieldErrors.phone}
                     </p>
                   )}
+                  <label className="mt-2 inline-flex items-center gap-2 text-xs text-[var(--color-text-secondary)] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={savePhoneToProfile}
+                      onChange={(e) => setSavePhoneToProfile(e.target.checked)}
+                      className="w-4 h-4 accent-[var(--color-accent)] rounded"
+                    />
+                    <span>Simpan nomor WA ini ke profil saya</span>
+                  </label>
                 </div>
               )}
             </section>
@@ -1006,6 +1127,96 @@ export const CartView: React.FC = () => {
                   />
                   <span>Alamat Pengantaran</span>
                 </h2>
+
+                {isLoggedIn && addresses.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-semibold text-[var(--color-text-muted)]">
+                      Pilih dari alamat tersimpan:
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {addresses.map((addr) => {
+                        const active = selectedAddressId === addr.id;
+                        return (
+                          <button
+                            key={addr.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedAddressId(addr.id);
+                              setSaveNewAddress(false);
+                              setCheckoutDraft((prev) => ({
+                                ...prev,
+                                address: addr.address,
+                                destCity: addr.city,
+                                postalCode: addr.postalCode,
+                                ...(isGuestCheckout
+                                  ? {
+                                      customerName: addr.recipientName,
+                                      phone: addr.recipientWa.startsWith('628')
+                                        ? `0${addr.recipientWa.slice(2)}`
+                                        : addr.recipientWa,
+                                    }
+                                  : {}),
+                              }));
+                              clearFieldError('address');
+                              clearFieldError('destCity');
+                            }}
+                            className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold border transition-colors ${
+                              active
+                                ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)] border-[var(--color-bg-anchor)]'
+                                : 'bg-white text-[var(--color-text-secondary)] border-[var(--color-border-strong)] hover:border-[var(--color-accent)]'
+                            }`}
+                          >
+                            {addr.label}
+                            {addr.isDefault ? ' (Utama)' : ''}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedAddressId(null);
+                          setCheckoutDraft((prev) => ({
+                            ...prev,
+                            address: '',
+                            destCity: '',
+                            postalCode: '',
+                          }));
+                        }}
+                        className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold border transition-colors ${
+                          selectedAddressId === null
+                            ? 'bg-[#FDF4EA] text-[var(--color-text-accent)] border-[var(--color-accent)]'
+                            : 'bg-white text-[var(--color-text-secondary)] border-[var(--color-border-strong)] hover:border-[var(--color-accent)]'
+                        }`}
+                      >
+                        + Alamat Baru
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!isLoggedIn && guestLastAddress?.address && (
+                  <div className="flex items-center justify-between gap-2 bg-[var(--color-bg-soft)] border border-[var(--color-border)] rounded-[12px] px-3 py-2 text-xs">
+                    <span className="text-[var(--color-text-secondary)] truncate">
+                      Alamat terakhir dari perangkat ini dimuat otomatis.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearGuestLastAddress();
+                        setCheckoutDraft((prev) => ({
+                          ...prev,
+                          address: '',
+                          destCity: '',
+                          postalCode: '',
+                        }));
+                      }}
+                      className="font-semibold text-[var(--color-danger)] hover:underline shrink-0"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                )}
+
                 <div>
                   <label
                     htmlFor="checkout-address"
@@ -1018,6 +1229,7 @@ export const CartView: React.FC = () => {
                     rows={3}
                     value={checkoutDraft.address}
                     onChange={(e) => {
+                      setSelectedAddressId(null);
                       setCheckoutDraft((prev) => ({
                         ...prev,
                         address: e.target.value,
@@ -1046,15 +1258,22 @@ export const CartView: React.FC = () => {
                       id="checkout-city"
                       type="text"
                       value={checkoutDraft.destCity}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        setSelectedAddressId(null);
                         setCheckoutDraft((prev) => ({
                           ...prev,
                           destCity: e.target.value,
-                        }))
-                      }
-                      placeholder="Contoh: Purwokerto Utara / Jateng"
+                        }));
+                        clearFieldError('destCity');
+                      }}
+                      placeholder="Contoh: Purwokerto Utara / Sokaraja"
                       className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                     />
+                    {fieldErrors.destCity && (
+                      <p className="text-xs text-[var(--color-danger)] mt-1">
+                        {fieldErrors.destCity}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label
@@ -1067,17 +1286,51 @@ export const CartView: React.FC = () => {
                       id="checkout-postal"
                       type="text"
                       value={checkoutDraft.postalCode}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        setSelectedAddressId(null);
                         setCheckoutDraft((prev) => ({
                           ...prev,
                           postalCode: e.target.value,
-                        }))
-                      }
+                        }));
+                      }}
                       placeholder="Contoh: 53171"
                       className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                     />
                   </div>
                 </div>
+
+                {isLoggedIn && !selectedAddressId && addresses.length < 5 && (
+                  <div className="pt-2 border-t border-[var(--color-border)] space-y-2">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--color-text-primary)] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={saveNewAddress}
+                        onChange={(e) => setSaveNewAddress(e.target.checked)}
+                        className="w-4 h-4 accent-[var(--color-accent)] rounded"
+                      />
+                      <span>Simpan alamat ini ke Buku Alamat</span>
+                    </label>
+                    {saveNewAddress && (
+                      <div className="flex items-center gap-2">
+                        <label
+                          htmlFor="checkout-addr-label"
+                          className="text-xs text-[var(--color-text-muted)] shrink-0"
+                        >
+                          Label:
+                        </label>
+                        <input
+                          id="checkout-addr-label"
+                          type="text"
+                          value={newAddressLabel}
+                          onChange={(e) => setNewAddressLabel(e.target.value)}
+                          placeholder="Rumah / Kantor / Kedai"
+                          maxLength={40}
+                          className="flex-1 min-h-[38px] bg-white border border-[var(--color-border-strong)] rounded-[10px] px-3 text-xs text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
               </section>
             )}
           </div>

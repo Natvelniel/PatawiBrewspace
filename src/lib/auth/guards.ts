@@ -2,7 +2,12 @@ import type postgres from 'postgres';
 import { getVerifiedAuthActor } from '@/lib/auth/supabase-server';
 import { getSql } from '@/lib/db/client';
 import type { AuthActor } from '@/lib/services/request-context';
-import type { MemberStatus, UserProfileDto, UserRole } from '@/lib/types/domain';
+import type {
+  GrindProfile,
+  MemberStatus,
+  UserProfileDto,
+  UserRole,
+} from '@/lib/types/domain';
 
 export class AuthError extends Error {
   readonly statusCode: number;
@@ -30,6 +35,8 @@ export interface UserProfileRow {
   business_name: string | null;
   loyalty_points?: number;
   avatar_url?: string | null;
+  default_grind?: GrindProfile | null;
+  default_courier?: 'gosend' | 'pickup' | null;
   courier_vehicle?: string | null;
   courier_plate?: string | null;
   courier_status?: 'available' | 'busy' | 'offline';
@@ -53,6 +60,12 @@ export function mapUserProfileRow(
       ? { loyaltyPoints: Number(row.loyalty_points) }
       : {}),
     ...(row.avatar_url !== undefined ? { avatarUrl: row.avatar_url } : {}),
+    ...(row.default_grind !== undefined
+      ? { defaultGrind: row.default_grind }
+      : {}),
+    ...(row.default_courier !== undefined
+      ? { defaultCourier: row.default_courier }
+      : {}),
     ...(row.courier_vehicle !== undefined
       ? { courierVehicle: row.courier_vehicle }
       : {}),
@@ -92,7 +105,8 @@ export async function requireUser(
   const rows = await sql<UserProfileRow[]>`
     SELECT
       id, email, full_name, phone_wa, role, member_status, member_tier, business_name,
-      loyalty_points, avatar_url, courier_vehicle, courier_plate, courier_status
+      loyalty_points, avatar_url, default_grind, default_courier,
+      courier_vehicle, courier_plate, courier_status
     FROM public.user_profiles
     WHERE id = ${actor.userId}::uuid
     LIMIT 1

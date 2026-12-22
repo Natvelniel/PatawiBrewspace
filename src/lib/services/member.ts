@@ -13,12 +13,22 @@ import {
 } from '@/lib/services/order-state';
 import { parseJsonBody } from '@/lib/services/request-context';
 import type {
+  GrindProfile,
   OrderDetail,
   OrderItemDetail,
+  UserAddressDto,
   UserProfileDto,
 } from '@/lib/types/domain';
 import { memberRequestInputSchema } from '@/lib/validators/checkout';
+import {
+  addressIdSchema,
+  createAddressInputSchema,
+  updateAddressInputSchema,
+  updateProfileInputSchema,
+} from '@/lib/validators/profile';
 import type { z } from 'zod';
+
+const MAX_SAVED_ADDRESSES = 5;
 
 const DEFAULT_ORDERS_LIMIT = 10;
 const MAX_ORDERS_LIMIT = 50;
@@ -316,4 +326,337 @@ export async function submitMemberRequest(
   }
 
   return mapUserProfileRow(updated, true);
+}
+
+interface UserAddressRow {
+  id: string;
+  user_id: string;
+  label: string;
+  recipient_name: string;
+  recipient_wa: string;
+  address: string;
+  city: string;
+  postal_code: string;
+  delivery_note: string;
+  is_default: boolean;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+function mapUserAddressRow(row: UserAddressRow): UserAddressDto {
+  return {
+    id: row.id,
+    label: row.label,
+    recipientName: row.recipient_name,
+    recipientWa: row.recipient_wa,
+    address: row.address,
+    city: row.city,
+    postalCode: row.postal_code ?? '',
+    deliveryNote: row.delivery_note ?? '',
+    isDefault: Boolean(row.is_default),
+    createdAt:
+      row.created_at instanceof Date
+        ? row.created_at.toISOString()
+        : String(row.created_at),
+    updatedAt:
+      row.updated_at instanceof Date
+        ? row.updated_at.toISOString()
+        : String(row.updated_at),
+  };
+}
+
+/**
+ * Update editable fields on the authenticated user's own profile.
+ * Never modifies role, email, member_status, or member_tier.
+ */
+export async function updateMyProfile(
+  request: Request,
+  deps?: MemberServiceDeps,
+): Promise<UserProfileDto> {
+  const profile = await requireUser(request, deps);
+
+  const body = await parseJsonBody(request);
+  if (!body.ok) {
+    throw new MemberServiceError(400, body.error);
+  }
+
+  const parsed = updateProfileInputSchema.safeParse(body.data);
+  if (!parsed.success) {
+    throw new MemberServiceError(
+      400,
+      parsed.error.issues[0]?.message ?? 'Data profil tidak valid.',
+      parsed.error.issues,
+    );
+  }
+
+  const d = parsed.data;
+  const sql = deps?.sql ?? getSql();
+
+  const updatedRows = await sql<UserProfileRow[]>`
+    UPDATE public.user_profiles
+    SET
+      full_name = ${d.fullName !== undefined ? d.fullName : profile.fullName},
+      phone_wa = ${d.phoneWa !== undefined ? d.phoneWa : profile.phoneWa},
+      business_name = ${d.businessName !== undefined ? d.businessName : profile.businessName},
+      default_grind = ${d.defaultGrind !== undefined ? d.defaultGrind : (profile.defaultGrind ?? null)}::text,
+      default_courier = ${d.defaultCourier !== undefined ? d.defaultCourier : (profile.defaultCourier ?? null)}::text
+    WHERE id = ${profile.id}::uuid
+    RETURNING
+      id, email, full_name, phone_wa, role, member_status, member_tier, business_name,
+      loyalty_points, avatar_url, default_grind, default_courier,
+      courier_vehicle, courier_plate, courier_status
+  `;
+
+  const updated = updatedRows[0];
+  if (!updated) {
+    throw new MemberServiceError(404, 'Profil pengguna tidak ditemukan.');
+  }
+
+  return mapUserProfileRow(updated, true);
+}
+
+/**
+ * List saved delivery addresses for the authenticated user (default first).
+ */
+export async function listMyAddresses(
+  request: Request,
+  deps?: MemberServiceDeps,
+): Promise<UserAddressDto[]> {
+  const profile = await requireUser(request, deps);
+  const sql = deps?.sql ?? getSql();
+
+  const rows = await sql<UserAddressRow[]>`
+    SELECT
+      id, user_id, label, recipient_name, recipient_wa, address, city,
+      postal_code, delivery_note, is_default, created_at, updated_at
+    FROM public.user_addresses
+    WHERE user_id = ${profile.id}::uuid
+    ORDER BY is_default DESC, updated_at DESC, created_at DESC
+  `;
+
+  return rows.map(mapUserAddressRow);
+}
+
+/**
+ * Create a new saved address (up to MAX_SAVED_ADDRESSES per user).
+ * Serialized on the user's profile row so max count and single-default index stay atomic.
+ */
+export async function createMyAddress(
+  request: Request,
+  deps?: MemberServiceDeps,
+): Promise<UserAddressDto> {
+  const profile = await requireUser(request, deps);
+
+  const body = await parseJsonBody(request);
+  if (!body.ok) {
+    throw new MemberServiceError(400, body.error);
+  }
+
+  const parsed = createAddressInputSchema.safeParse(body.data);
+  if (!parsed.success) {
+    throw new MemberServiceError(
+      400,
+      parsed.error.issues[0]?.message ?? 'Data alamat tidak valid.',
+      parsed.error.issues,
+    );
+  }
+
+  const d = parsed.data;
+  const sql = deps?.sql ?? getSql();
+
+  return sql.begin(async (rawTx) => {
+    const tx = rawTx as unknown as typeof sql;
+    await tx`
+      SELECT id FROM public.user_profiles
+      WHERE id = ${profile.id}::uuid
+      FOR UPDATE
+    `;
+
+    const countRows = await tx<{ cnt: string | number }[]>`
+      SELECT count(*)::int AS cnt
+      FROM public.user_addresses
+      WHERE user_id = ${profile.id}::uuid
+    `;
+    const count = Number(countRows[0]?.cnt ?? 0);
+    if (count >= MAX_SAVED_ADDRESSES) {
+      throw new MemberServiceError(
+        400,
+        `Maksimal ${MAX_SAVED_ADDRESSES} alamat tersimpan per akun. Hapus salah satu alamat terlebih dahulu.`,
+      );
+    }
+
+    const shouldBeDefault = count === 0 || Boolean(d.isDefault);
+    if (shouldBeDefault) {
+      await tx`
+        UPDATE public.user_addresses
+        SET is_default = false
+        WHERE user_id = ${profile.id}::uuid AND is_default = true
+      `;
+    }
+
+    const insertedRows = await tx<UserAddressRow[]>`
+      INSERT INTO public.user_addresses (
+        user_id, label, recipient_name, recipient_wa, address, city,
+        postal_code, delivery_note, is_default
+      ) VALUES (
+        ${profile.id}::uuid,
+        ${d.label},
+        ${d.recipientName},
+        ${d.recipientWa},
+        ${d.address},
+        ${d.city},
+        ${d.postalCode},
+        ${d.deliveryNote},
+        ${shouldBeDefault}
+      )
+      RETURNING
+        id, user_id, label, recipient_name, recipient_wa, address, city,
+        postal_code, delivery_note, is_default, created_at, updated_at
+    `;
+
+    return mapUserAddressRow(insertedRows[0]);
+  });
+}
+
+/**
+ * Update one of the authenticated user's saved addresses.
+ */
+export async function updateMyAddress(
+  request: Request,
+  rawId: string,
+  deps?: MemberServiceDeps,
+): Promise<UserAddressDto> {
+  const profile = await requireUser(request, deps);
+
+  const idParsed = addressIdSchema.safeParse(rawId);
+  if (!idParsed.success) {
+    throw new MemberServiceError(400, 'ID alamat tidak valid.');
+  }
+  const addressId = idParsed.data;
+
+  const body = await parseJsonBody(request);
+  if (!body.ok) {
+    throw new MemberServiceError(400, body.error);
+  }
+
+  const parsed = updateAddressInputSchema.safeParse(body.data);
+  if (!parsed.success) {
+    throw new MemberServiceError(
+      400,
+      parsed.error.issues[0]?.message ?? 'Data alamat tidak valid.',
+      parsed.error.issues,
+    );
+  }
+
+  const d = parsed.data;
+  const sql = deps?.sql ?? getSql();
+
+  return sql.begin(async (rawTx) => {
+    const tx = rawTx as unknown as typeof sql;
+    await tx`
+      SELECT id FROM public.user_profiles
+      WHERE id = ${profile.id}::uuid
+      FOR UPDATE
+    `;
+
+    const existingRows = await tx<UserAddressRow[]>`
+      SELECT
+        id, user_id, label, recipient_name, recipient_wa, address, city,
+        postal_code, delivery_note, is_default, created_at, updated_at
+      FROM public.user_addresses
+      WHERE id = ${addressId}::uuid AND user_id = ${profile.id}::uuid
+      LIMIT 1
+    `;
+    const existing = existingRows[0];
+    if (!existing) {
+      throw new MemberServiceError(404, 'Alamat tidak ditemukan.');
+    }
+
+    if (d.isDefault === true && !existing.is_default) {
+      await tx`
+        UPDATE public.user_addresses
+        SET is_default = false
+        WHERE user_id = ${profile.id}::uuid AND is_default = true
+      `;
+    }
+
+    const updatedRows = await tx<UserAddressRow[]>`
+      UPDATE public.user_addresses
+      SET
+        label = ${d.label ?? existing.label},
+        recipient_name = ${d.recipientName ?? existing.recipient_name},
+        recipient_wa = ${d.recipientWa ?? existing.recipient_wa},
+        address = ${d.address ?? existing.address},
+        city = ${d.city ?? existing.city},
+        postal_code = ${d.postalCode ?? existing.postal_code},
+        delivery_note = ${d.deliveryNote ?? existing.delivery_note},
+        is_default = ${d.isDefault !== undefined ? d.isDefault : existing.is_default}
+      WHERE id = ${addressId}::uuid AND user_id = ${profile.id}::uuid
+      RETURNING
+        id, user_id, label, recipient_name, recipient_wa, address, city,
+        postal_code, delivery_note, is_default, created_at, updated_at
+    `;
+
+    return mapUserAddressRow(updatedRows[0]);
+  });
+}
+
+/**
+ * Delete one of the authenticated user's saved addresses.
+ * Promotes the most recent remaining address to default if the deleted row was default.
+ */
+export async function deleteMyAddress(
+  request: Request,
+  rawId: string,
+  deps?: MemberServiceDeps,
+): Promise<{ deletedId: string; promotedDefaultId: string | null }> {
+  const profile = await requireUser(request, deps);
+
+  const idParsed = addressIdSchema.safeParse(rawId);
+  if (!idParsed.success) {
+    throw new MemberServiceError(400, 'ID alamat tidak valid.');
+  }
+  const addressId = idParsed.data;
+  const sql = deps?.sql ?? getSql();
+
+  return sql.begin(async (rawTx) => {
+    const tx = rawTx as unknown as typeof sql;
+    await tx`
+      SELECT id FROM public.user_profiles
+      WHERE id = ${profile.id}::uuid
+      FOR UPDATE
+    `;
+
+    const deletedRows = await tx<{ id: string; is_default: boolean }[]>`
+      DELETE FROM public.user_addresses
+      WHERE id = ${addressId}::uuid AND user_id = ${profile.id}::uuid
+      RETURNING id, is_default
+    `;
+    const deleted = deletedRows[0];
+    if (!deleted) {
+      throw new MemberServiceError(404, 'Alamat tidak ditemukan.');
+    }
+
+    let promotedDefaultId: string | null = null;
+    if (deleted.is_default) {
+      const nextRows = await tx<{ id: string }[]>`
+        SELECT id
+        FROM public.user_addresses
+        WHERE user_id = ${profile.id}::uuid
+        ORDER BY updated_at DESC, created_at DESC
+        LIMIT 1
+      `;
+      const next = nextRows[0];
+      if (next) {
+        await tx`
+          UPDATE public.user_addresses
+          SET is_default = true
+          WHERE id = ${next.id}::uuid AND user_id = ${profile.id}::uuid
+        `;
+        promotedDefaultId = next.id;
+      }
+    }
+
+    return { deletedId: deleted.id, promotedDefaultId };
+  });
 }

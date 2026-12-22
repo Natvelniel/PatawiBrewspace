@@ -1030,6 +1030,7 @@ export async function processPaymentWebhook(
     // Late-paid / no-op safety: provider reports paid but order is no longer in a holding status.
     // Do NOT resurrect/cancel-restock-reverse; record audit log for operator.
     if (verified.outcome === 'paid' && !STOCK_HOLDING_STATUSES.has(order.status)) {
+      let shouldAlertLatePaid = false;
       if (order.payment_status !== 'paid') {
         console.warn('[payment-webhook] paid event received for non-holding order; no transition applied', {
           eventId: verified.eventId,
@@ -1048,24 +1049,7 @@ export async function processPaymentWebhook(
             INSERT INTO public.order_status_logs (order_id, from_status, to_status, actor_id, note)
             VALUES (${order.id}, ${order.status}, ${order.status}, NULL, ${'webhook:late_paid_ignored:' + verified.eventId})
           `;
-        }
-        try {
-          await tx`
-            INSERT INTO public.notification_logs (
-              order_id, channel, driver, recipient, template_key, message_body, status, metadata
-            ) VALUES (
-              ${order.id},
-              ${'system'},
-              ${'webhook'},
-              ${'admin'},
-              ${'late_payment_alert'},
-              ${`Pembayaran masuk terlambat untuk pesanan ${order.id} (status ${order.status}). Perlu tindak lanjut refund atau pemenuhan manual.`},
-              ${'pending'},
-              ${tx.json({ eventId: verified.eventId, provider: verified.provider, currentStatus: order.status })}
-            )
-          `;
-        } catch {
-          // Keep webhook audit resilient even in lightweight test DB simulators.
+          shouldAlertLatePaid = true;
         }
       }
       const { items, statusLogs } = await fetchOrderRelations(tx as unknown as postgres.Sql, order.id);
@@ -1075,6 +1059,14 @@ export async function processPaymentWebhook(
         fromStatus: order.status,
         toStatus: order.status,
         detail: mapOrderDetail(order, items, statusLogs, deps?.env),
+        latePaidAlert: shouldAlertLatePaid
+          ? {
+              orderId: order.id,
+              eventId: verified.eventId,
+              provider: verified.provider,
+              status: order.status,
+            }
+          : null,
       };
     }
 
@@ -1169,7 +1161,35 @@ export async function processPaymentWebhook(
     };
   });
 
-  if (txOutcome.updated && !txOutcome.duplicate) {
+  // Insert late-paid alert post-commit so it can never abort the webhook transaction.
+  const latePaidAlert =
+    'latePaidAlert' in txOutcome ? txOutcome.latePaidAlert : null;
+  if (latePaidAlert && !txOutcome.duplicate) {
+    try {
+      await sql`
+        INSERT INTO public.notification_logs (
+          order_id, channel, driver, recipient, template_key, message_body, status, metadata
+        ) VALUES (
+          ${latePaidAlert.orderId},
+          ${'email'},
+          ${'webhook'},
+          ${'admin'},
+          ${'late_payment_alert'},
+          ${`Pembayaran masuk terlambat untuk pesanan ${latePaidAlert.orderId} (status ${latePaidAlert.status}). Perlu tindak lanjut refund atau pemenuhan manual.`},
+          ${'queued'},
+          ${sql.json({ eventId: latePaidAlert.eventId, provider: latePaidAlert.provider, currentStatus: latePaidAlert.status })}
+        )
+      `;
+    } catch {
+      // Best-effort operator alert; primary webhook audit is already committed.
+    }
+  }
+
+  if (
+    txOutcome.updated &&
+    !txOutcome.duplicate &&
+    txOutcome.fromStatus !== txOutcome.toStatus
+  ) {
     await dispatchPostCommitNotification(
       sql,
       txOutcome.detail,

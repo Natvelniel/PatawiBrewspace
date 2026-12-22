@@ -356,9 +356,25 @@ export interface UserProfileDto {
   emailConfirmed?: boolean;
   loyaltyPoints?: number;
   avatarUrl?: string | null;
+  defaultGrind?: GrindProfile | null;
+  defaultCourier?: 'gosend' | 'pickup' | null;
   courierVehicle?: string | null;
   courierPlate?: string | null;
   courierStatus?: 'available' | 'busy' | 'offline';
+}
+
+export interface UserAddressDto {
+  id: string;
+  label: string;
+  recipientName: string;
+  recipientWa: string;
+  address: string;
+  city: string;
+  postalCode: string;
+  deliveryNote: string;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface StockMovementDto {

@@ -29,7 +29,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
 }) => {
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const captureOpener = useDialogFocusRestore(!showInvoiceModal);
+  const captureOpener = useDialogFocusRestore(true);
 
   useDialogKeyTrap({
     dialogRef,

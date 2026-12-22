@@ -49,7 +49,7 @@ Aplikasi menggunakan pola adapter berbasis environment variable (`src/lib/config
    update public.user_profiles
    set role = 'owner',
        member_status = 'active',
-       member_tier = 'b2b',
+       member_tier = 'wholesale',
        approved_at = now()
    where email = 'email-owner@domain-anda.id';
    ```
@@ -147,7 +147,22 @@ Ubah `schedule` di `vercel.json` menjadi `"*/5 * * * *"`.
 
 ---
 
-## 7. Checklist Akhir Sebelum Go-Live
+## 7. Opsi Deploy Mandiri di VPS Ubuntu (Docker + Caddy SSL)
+
+1. Arahkan DNS `A` record domain ke IP VPS dan buka port `80` & `443`.
+2. Salin `.env.example` menjadi `.env`, isi seluruh variabel produksi termasuk `APP_DOMAIN=domain-anda.id`.
+3. Build dan jalankan container:
+   ```bash
+   docker compose up -d --build
+   ```
+4. Pasang cron Linux (`crontab -e`) untuk kedaluwarsa pesanan tiap 5 menit:
+   ```cron
+   */5 * * * * curl -fsS -H "Authorization: Bearer GANTI_DENGAN_CRON_SECRET" https://domain-anda.id/api/cron/expire-orders > /dev/null
+   ```
+
+---
+
+## 8. Checklist Akhir Sebelum Go-Live
 - [ ] Seluruh migrasi `001` sampai `008` berhasil dijalankan tanpa error.
 - [ ] Akun `owner` aktif & dapat membuka `/admin` serta `/admin/settings`.
 - [ ] Uji 1 transaksi QRIS asli nominal kecil → status berubah otomatis ke `Baru` via webhook.

@@ -737,7 +737,16 @@ export function AdminVouchersClient({
                   <button
                     type="button"
                     disabled={isBusy}
-                    onClick={() => void handleToggleActive(voucher)}
+                    onClick={(event) => {
+                      if (voucher.isActive) {
+                        setDisableTarget({
+                          voucher,
+                          triggerElement: event.currentTarget,
+                        });
+                      } else {
+                        void handleToggleActive(voucher);
+                      }
+                    }}
                     className="ptw-btn-surface inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--ptw-radius-md)] px-3.5 text-xs font-semibold text-[var(--color-text-primary)]"
                   >
                     {voucher.isActive ? (

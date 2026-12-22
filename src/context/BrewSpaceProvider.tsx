@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { usePathname } from 'next/navigation';
+import { STORE_ADDRESS } from '@/lib/config/brand';
 import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser';
 import type {
   BrewSpaceOrderStepDto,
@@ -20,6 +21,7 @@ import type {
   OrderStatus,
   ProductDto,
   StoreStatusDto,
+  UserAddressDto,
   UserProfileDto,
   VoucherDto,
 } from '@/lib/types/domain';
@@ -174,6 +176,36 @@ const CART_STORAGE_KEY = 'patawi_brewspace_cart_v1';
 const CHECKOUT_DRAFT_STORAGE_KEY = 'patawi_brewspace_checkout_draft_v1';
 const GUEST_ORDERS_STORAGE_KEY = 'patawi_brewspace_guest_orders_v1';
 const GUEST_FAV_STORAGE_KEY = 'patawi_brewspace_guest_favs_v1';
+const GUEST_ADDRESS_STORAGE_KEY = 'patawi_brewspace_guest_address_v1';
+
+export interface GuestSavedAddress {
+  customerName: string;
+  email: string;
+  phone: string;
+  address: string;
+  destCity: string;
+  postalCode: string;
+  courierService: 'gosend' | 'pickup';
+}
+
+export interface UpdateProfilePayload {
+  fullName?: string;
+  phoneWa?: string | null;
+  businessName?: string | null;
+  defaultGrind?: DomainGrindProfile | null;
+  defaultCourier?: 'gosend' | 'pickup' | null;
+}
+
+export interface UpsertAddressPayload {
+  label: string;
+  recipientName: string;
+  recipientWa: string;
+  address: string;
+  city: string;
+  postalCode?: string;
+  deliveryNote?: string;
+  isDefault?: boolean;
+}
 
 const GRIND_TO_DOMAIN: Record<BrewGrindProfile, DomainGrindProfile> = {
   whole: 'Biji Utuh',
@@ -473,6 +505,15 @@ interface BrewSpaceContextValue {
     password: string,
   ) => Promise<{ ok: boolean; needsEmailConfirmation?: boolean; error?: string }>;
   logout: () => Promise<void>;
+  addresses: UserAddressDto[];
+  guestLastAddress: GuestSavedAddress | null;
+  refreshAddresses: () => Promise<void>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<{ ok: boolean; error?: string; profile?: UserProfileDto }>;
+  createAddress: (payload: UpsertAddressPayload) => Promise<{ ok: boolean; error?: string; address?: UserAddressDto }>;
+  updateAddress: (id: string, payload: Partial<UpsertAddressPayload>) => Promise<{ ok: boolean; error?: string; address?: UserAddressDto }>;
+  deleteAddress: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  submitMemberRequest: (payload: { fullName?: string; phoneWa: string; businessName: string }) => Promise<{ ok: boolean; error?: string }>;
+  clearGuestLastAddress: () => void;
 
   // Catalog & Favorites
   products: BrewCoffeeProduct[];
@@ -557,6 +598,8 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [currentUser, setCurrentUser] = useState<UserProfileDto | null>(null);
+  const [addresses, setAddresses] = useState<UserAddressDto[]>([]);
+  const [guestLastAddress, setGuestLastAddress] = useState<GuestSavedAddress | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   const [rawProducts, setRawProducts] = useState<ProductDto[]>([]);
@@ -590,6 +633,12 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       setToastMessage((prev) => (prev === msg ? null : prev));
       toastTimerRef.current = null;
     }, 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
   const products = useMemo(
@@ -649,20 +698,38 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       try {
         const rawGuest = localStorage.getItem(GUEST_ORDERS_STORAGE_KEY);
         const guestRefs: GuestOrderRef[] = rawGuest ? JSON.parse(rawGuest) : [];
-        for (const ref of guestRefs.slice(0, 8)) {
-          if (seenIds.has(ref.orderId)) continue;
-          const res = await fetch(
-            `/api/orders/${encodeURIComponent(ref.orderId)}?token=${encodeURIComponent(ref.token)}`,
-            { cache: 'no-store' },
-          );
-          if (res.ok) {
-            const payload = (await res.json()) as { order?: OrderDetail };
-            if (payload.order) {
-              seenIds.add(payload.order.id);
-              nextOrders.push(
-                mapOrderDetailToBrew(payload.order, productsById, ref.token),
+        const activeRefs = guestRefs.slice(0, 8).filter((r) => !seenIds.has(r.orderId));
+        if (activeRefs.length > 0) {
+          const results = await Promise.allSettled(
+            activeRefs.map(async (ref) => {
+              const res = await fetch(
+                `/api/orders/${encodeURIComponent(ref.orderId)}?token=${encodeURIComponent(ref.token)}`,
+                { cache: 'no-store' },
               );
+              return { ref, res };
+            }),
+          );
+          const staleIds = new Set<string>();
+          for (const outcome of results) {
+            if (outcome.status !== 'fulfilled') continue;
+            const { ref, res } = outcome.value;
+            if (res.status === 404 || res.status === 403) {
+              staleIds.add(ref.orderId);
+              continue;
             }
+            if (res.ok) {
+              const payload = (await res.json()) as { order?: OrderDetail };
+              if (payload.order) {
+                seenIds.add(payload.order.id);
+                nextOrders.push(
+                  mapOrderDetailToBrew(payload.order, productsById, ref.token),
+                );
+              }
+            }
+          }
+          if (staleIds.size > 0) {
+            const pruned = guestRefs.filter((r) => !staleIds.has(r.orderId));
+            localStorage.setItem(GUEST_ORDERS_STORAGE_KEY, JSON.stringify(pruned));
           }
         }
       } catch {
@@ -677,6 +744,18 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     setOrders(nextOrders);
   }, [currentUser, productsById]);
 
+  const refreshAddresses = useCallback(async () => {
+    try {
+      const res = await fetch('/api/me/addresses', { cache: 'no-store' });
+      if (res.ok) {
+        const json = (await res.json()) as { items?: UserAddressDto[] };
+        setAddresses(json.items ?? []);
+      }
+    } catch {
+      // Keep previous list on transient error.
+    }
+  }, []);
+
   const refreshSessionAndFavorites = useCallback(async () => {
     try {
       const meRes = await fetch('/api/me', { cache: 'no-store' });
@@ -685,13 +764,21 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         setCurrentUser(profile);
         setIsMemberActive(profile.memberStatus === 'active');
 
-        const favRes = await fetch('/api/favorites', { cache: 'no-store' });
+        const [favRes, addrRes] = await Promise.all([
+          fetch('/api/favorites', { cache: 'no-store' }),
+          fetch('/api/me/addresses', { cache: 'no-store' }),
+        ]);
         if (favRes.ok) {
           const favJson = (await favRes.json()) as { favorites?: string[] };
           setFavorites(favJson.favorites ?? []);
         }
+        if (addrRes.ok) {
+          const addrJson = (await addrRes.json()) as { items?: UserAddressDto[] };
+          setAddresses(addrJson.items ?? []);
+        }
       } else {
         setCurrentUser(null);
+        setAddresses([]);
         setIsMemberActive(false);
         if (typeof window !== 'undefined') {
           const savedFavs = localStorage.getItem(GUEST_FAV_STORAGE_KEY);
@@ -700,6 +787,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {
       setCurrentUser(null);
+      setAddresses([]);
     }
   }, []);
 
@@ -727,6 +815,10 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
               ...parsed,
               courierService: nextCourier,
             }));
+          }
+          const rawGuestAddr = localStorage.getItem(GUEST_ADDRESS_STORAGE_KEY);
+          if (rawGuestAddr) {
+            setGuestLastAddress(JSON.parse(rawGuestAddr) as GuestSavedAddress);
           }
         } catch {
           // Ignore invalid cart or draft cache.
@@ -905,10 +997,166 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       await supabase.auth.signOut();
     } finally {
       setCurrentUser(null);
+      setAddresses([]);
       setIsMemberActive(false);
       showToast('Anda telah keluar dari akun.');
     }
   };
+
+  const updateProfile = useCallback(
+    async (payload: UpdateProfilePayload) => {
+      try {
+        const res = await fetch('/api/me', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = (await res.json().catch(() => ({}))) as
+          | UserProfileDto
+          | { error?: string };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error:
+              'error' in json && json.error
+                ? json.error
+                : 'Gagal memperbarui profil.',
+          };
+        }
+        const updated = json as UserProfileDto;
+        setCurrentUser(updated);
+        setIsMemberActive(updated.memberStatus === 'active');
+        return { ok: true, profile: updated };
+      } catch {
+        return { ok: false, error: 'Gagal menghubungi server.' };
+      }
+    },
+    [],
+  );
+
+  const createAddress = useCallback(
+    async (payload: UpsertAddressPayload) => {
+      try {
+        const res = await fetch('/api/me/addresses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = (await res.json().catch(() => ({}))) as
+          | UserAddressDto
+          | { error?: string };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error:
+              'error' in json && json.error
+                ? json.error
+                : 'Gagal menyimpan alamat.',
+          };
+        }
+        await refreshAddresses();
+        return { ok: true, address: json as UserAddressDto };
+      } catch {
+        return { ok: false, error: 'Gagal menghubungi server.' };
+      }
+    },
+    [refreshAddresses],
+  );
+
+  const updateAddress = useCallback(
+    async (id: string, payload: Partial<UpsertAddressPayload>) => {
+      try {
+        const res = await fetch(`/api/me/addresses/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = (await res.json().catch(() => ({}))) as
+          | UserAddressDto
+          | { error?: string };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error:
+              'error' in json && json.error
+                ? json.error
+                : 'Gagal memperbarui alamat.',
+          };
+        }
+        await refreshAddresses();
+        return { ok: true, address: json as UserAddressDto };
+      } catch {
+        return { ok: false, error: 'Gagal menghubungi server.' };
+      }
+    },
+    [refreshAddresses],
+  );
+
+  const deleteAddress = useCallback(
+    async (id: string) => {
+      try {
+        const res = await fetch(`/api/me/addresses/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error: json.error || 'Gagal menghapus alamat.',
+          };
+        }
+        await refreshAddresses();
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Gagal menghubungi server.' };
+      }
+    },
+    [refreshAddresses],
+  );
+
+  const submitMemberRequest = useCallback(
+    async (payload: {
+      fullName?: string;
+      phoneWa: string;
+      businessName: string;
+    }) => {
+      try {
+        const res = await fetch('/api/me/member-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const json = (await res.json().catch(() => ({}))) as
+          | UserProfileDto
+          | { error?: string };
+        if (!res.ok) {
+          return {
+            ok: false,
+            error:
+              'error' in json && json.error
+                ? json.error
+                : 'Gagal mengirim pengajuan member B2B.',
+          };
+        }
+        setCurrentUser(json as UserProfileDto);
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Gagal menghubungi server.' };
+      }
+    },
+    [],
+  );
+
+  const clearGuestLastAddress = useCallback(() => {
+    setGuestLastAddress(null);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(GUEST_ADDRESS_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+  }, []);
 
   const toggleFavorite = async (productId: string) => {
     if (currentUser) {
@@ -964,14 +1212,11 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   }, [checkoutDraft, draftHydrated]);
 
   const resetCheckoutDraft = useCallback(() => {
-    setCheckoutDraft(DEFAULT_CHECKOUT_DRAFT);
-    if (typeof window !== 'undefined') {
-      try {
-        sessionStorage.removeItem(CHECKOUT_DRAFT_STORAGE_KEY);
-      } catch {
-        // Ignore storage errors.
-      }
-    }
+    // Keep recipient & address intact so repeat orders do not require re-typing.
+    setCheckoutDraft((prev) => ({
+      ...prev,
+      step: 'cart',
+    }));
   }, []);
 
   const getVariantQtyInCart = useCallback(
@@ -1146,6 +1391,20 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
 
     if (added > 0) {
       setStoredCart(nextRows);
+      if (order.raw) {
+        const prevCourier: 'gosend' | 'pickup' =
+          order.raw.shippingMethod === 'self_pickup' ? 'pickup' : 'gosend';
+        setCheckoutDraft((prev) => ({
+          ...prev,
+          courierService: prevCourier,
+          address:
+            prevCourier === 'pickup'
+              ? prev.address
+              : order.raw.shippingAddress || prev.address,
+          destCity: order.raw.destinationCity || prev.destCity,
+          postalCode: order.raw.postalCode || prev.postalCode,
+        }));
+      }
       setActiveTab('cart');
       showToast(
         skipped.length > 0
@@ -1251,7 +1510,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         shippingMethod,
         shippingAddress:
           type === 'pickup'
-            ? 'Patawi Coffee Roastery, Perum Puri Intan No 91 Pabuaran, Purwokerto Utara, Kab. Banyumas, Jawa Tengah 53171'
+            ? `Patawi Coffee Roastery, ${STORE_ADDRESS}`
             : address,
         shippingAreaCode:
           courierService === 'pickup'
@@ -1284,6 +1543,33 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     };
     if (!res.ok || !json.order) {
       throw new Error(json.error || 'Gagal membuat pesanan.');
+    }
+
+    if (typeof window !== 'undefined' && customerInfo.isGuest) {
+      try {
+        const nextGuestAddr: GuestSavedAddress = {
+          customerName: customerInfo.name,
+          email: customerInfo.email,
+          phone: customerInfo.phone,
+          address: type === 'pickup' ? (guestLastAddress?.address ?? '') : address,
+          destCity:
+            type === 'pickup'
+              ? (guestLastAddress?.destCity ?? '')
+              : (customerInfo.destinationCity || ''),
+          postalCode:
+            type === 'pickup'
+              ? (guestLastAddress?.postalCode ?? '')
+              : (customerInfo.postalCode || ''),
+          courierService: type === 'pickup' ? 'pickup' : 'gosend',
+        };
+        setGuestLastAddress(nextGuestAddr);
+        localStorage.setItem(
+          GUEST_ADDRESS_STORAGE_KEY,
+          JSON.stringify(nextGuestAddr),
+        );
+      } catch {
+        // Ignore storage errors.
+      }
     }
 
     if (json.token && typeof window !== 'undefined') {
@@ -1410,6 +1696,15 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
         signInWithPassword,
         signUpWithEmail,
         logout,
+        addresses,
+        guestLastAddress,
+        refreshAddresses,
+        updateProfile,
+        createAddress,
+        updateAddress,
+        deleteAddress,
+        submitMemberRequest,
+        clearGuestLastAddress,
         products,
         catalogLoading,
         catalogError,

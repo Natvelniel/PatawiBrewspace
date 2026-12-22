@@ -64,8 +64,9 @@ export function computeShippingFromConfig(
       ? config.methods.in_house.areas.map((a) => a.trim().toLowerCase()).filter(Boolean)
       : [];
     if (!areaKey || allowedAreas.length === 0) return;
+    // Match exact area or full allowed phrase inside user input (never reverse substring!).
     const isCovered = allowedAreas.some(
-      (allowed) => areaKey === allowed || areaKey.includes(allowed) || allowed.includes(areaKey),
+      (allowed) => areaKey === allowed || areaKey.includes(allowed),
     );
     if (!isCovered) {
       throw new ShippingError(
@@ -134,12 +135,7 @@ export function computeShippingFromConfig(
       ? methodCfg.areas.map((a) => a.trim().toLowerCase()).filter(Boolean)
       : [];
 
-    if (areaKey && allowedAreas.length > 0 && !allowedAreas.includes(areaKey)) {
-      throw new ShippingError(
-        400,
-        'Area tidak terjangkau Kurir In-House. Pilih Ekspedisi atau Self Pick-up.',
-      );
-    }
+    validateInHouseArea();
 
     return {
       shippingMethod,

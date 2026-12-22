@@ -127,14 +127,22 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     return () => clearInterval(timer);
   }, [order.raw.expiresAt]);
 
+  const onSuccessRef = useRef(onSuccess);
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
+  const settledRef = useRef(false);
+
   useEffect(() => {
     if (isExpired) return;
     const interval = setInterval(async () => {
+      if (settledRef.current) return;
       const latest = await refreshSingleOrder(order.id, accessToken);
-      if (!latest) return;
+      if (!latest || settledRef.current) return;
       if (latest.isPaymentVerified) {
+        settledRef.current = true;
         showToast('Pembayaran terverifikasi otomatis.');
-        onSuccess(latest);
+        onSuccessRef.current(latest);
       } else if (
         latest.dbStatus === 'Kedaluwarsa' ||
         latest.dbStatus === 'Dibatalkan'
@@ -143,7 +151,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
       }
     }, 4000);
     return () => clearInterval(interval);
-  }, [order.id, accessToken, refreshSingleOrder, onSuccess, showToast, isExpired]);
+  }, [order.id, accessToken, refreshSingleOrder, showToast, isExpired]);
 
   const formatTimer = (s: number) => {
     const mins = Math.floor(s / 60);
@@ -220,12 +228,14 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
   };
 
   const handleSimulatePayment = async () => {
+    if (isExpired || settledRef.current) return;
     setIsProcessing(true);
     try {
       const paid = await simulateOrderPayment(order.id, accessToken);
-      if (paid) {
+      if (paid && !settledRef.current) {
+        settledRef.current = true;
         showToast('Pembayaran terverifikasi.');
-        onSuccess(paid);
+        onSuccessRef.current(paid);
       }
     } finally {
       setIsProcessing(false);
@@ -311,14 +321,24 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
             </span>
           </div>
 
-          <div className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-accent)] bg-white px-3 py-1.5 rounded-full border border-[var(--color-border)] tabular-nums">
+          <div
+            className={`mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border tabular-nums ${
+              isExpired
+                ? 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger)]/35'
+                : 'text-[var(--color-text-accent)] bg-white border-[var(--color-border)]'
+            }`}
+          >
             <Timer className="w-4 h-4" aria-hidden="true" />
-            <span>Selesaikan dalam {formatTimer(secondsLeft)}</span>
+            <span>
+              {isExpired
+                ? 'Pembayaran kedaluwarsa'
+                : `Selesaikan dalam ${formatTimer(secondsLeft)}`}
+            </span>
           </div>
         </div>
 
         <div className="space-y-2.5">
-          {order.canSimulate && (
+          {order.canSimulate && !isExpired && (
             <button
               type="button"
               disabled={isProcessing}

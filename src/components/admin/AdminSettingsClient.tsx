@@ -35,7 +35,9 @@ export function AdminSettingsClient({
     String(initialSettings?.paymentConfig.payment_expiry_minutes ?? 30),
   );
 
-  const existingShipping = initialSettings?.shippingConfig;
+  const [savedSettings, setSavedSettings] =
+    useState<AdminSettingsResponse | null>(initialSettings);
+  const existingShipping = savedSettings?.shippingConfig;
   const [originCity, setOriginCity] = useState(
     existingShipping?.origin_city ?? 'Purwokerto Utara, Banyumas',
   );
@@ -117,41 +119,63 @@ export function AdminSettingsClient({
           flat_fee: parsedInHouseFee,
           areas: areaList.length > 0 ? areaList : ['purwokerto'],
         },
-        expedition: existingShipping?.methods.expedition ?? {
-          enabled: false,
-          label: 'Ekspedisi',
-          base_per_kg: 22000,
-          area_rates_per_kg: { jateng: 22000 },
-        },
+        expedition: existingShipping?.methods.expedition
+          ? {
+              enabled: Boolean(existingShipping.methods.expedition.enabled),
+              label: String(existingShipping.methods.expedition.label || 'Ekspedisi'),
+              base_per_kg: Math.max(
+                0,
+                Math.round(Number(existingShipping.methods.expedition.base_per_kg ?? 22000)),
+              ),
+              area_rates_per_kg:
+                existingShipping.methods.expedition.area_rates_per_kg ?? {
+                  jateng: 22000,
+                },
+            }
+          : {
+              enabled: false,
+              label: 'Ekspedisi',
+              base_per_kg: 22000,
+              area_rates_per_kg: { jateng: 22000 },
+            },
       },
       couriers: {
+        ...(existingShipping?.couriers ?? {}),
         gosend: {
+          ...(existingShipping?.couriers?.gosend ?? {}),
           enabled: inHouseEnabled,
-          label: 'Kurir In-House (Area Purwokerto)',
+          label:
+            existingShipping?.couriers?.gosend?.label ||
+            'Kurir In-House (Area Purwokerto)',
           flat_fee: parsedInHouseFee,
-          eta: 'Kilat 25-60 Menit (Area Purwokerto)',
+          eta:
+            existingShipping?.couriers?.gosend?.eta ||
+            'Kilat 25-60 Menit (Area Purwokerto)',
         },
-        jne_reg: {
+        jne_reg: existingShipping?.couriers?.jne_reg ?? {
           enabled: false,
           label: 'JNE Regular / SiCepat',
           flat_fee: 22000,
           eta: 'Estimasi 2-3 Hari',
         },
-        jne_yes: {
+        jne_yes: existingShipping?.couriers?.jne_yes ?? {
           enabled: false,
           label: 'JNE YES (Next Day)',
           flat_fee: 35000,
           eta: 'Besok Sampai (Kota Besar)',
         },
         pickup: {
+          ...(existingShipping?.couriers?.pickup ?? {}),
           enabled: true,
-          label: 'Pick Up di Outlet (Purwokerto)',
+          label:
+            existingShipping?.couriers?.pickup?.label ||
+            'Pick Up di Outlet (Purwokerto)',
           flat_fee: 0,
           address: pickupAddress.trim() || STORE_ADDRESS,
-          eta: 'Ambil di outlet',
+          eta: existingShipping?.couriers?.pickup?.eta || 'Ambil di outlet',
         },
       },
-    } as ShippingConfigDto;
+    };
 
     setIsSaving(true);
     try {
@@ -171,6 +195,7 @@ export function AdminSettingsClient({
         );
         return;
       }
+      setSavedSettings(json as AdminSettingsResponse);
       setSuccessMsg('Pengaturan toko berhasil disimpan.');
     } catch {
       setErrorMsg('Koneksi bermasalah saat menyimpan pengaturan.');
@@ -263,15 +288,18 @@ export function AdminSettingsClient({
               />
             </div>
 
-            <label className="flex min-h-[44px] items-center gap-3 self-end cursor-pointer">
+            <label className="flex min-h-[44px] items-start gap-3 self-end cursor-pointer">
               <input
                 type="checkbox"
                 checked={allowCodPickup}
                 onChange={(e) => setAllowCodPickup(e.target.checked)}
-                className="h-5 w-5 accent-[var(--color-accent)]"
+                className="mt-0.5 h-5 w-5 accent-[var(--color-accent)]"
               />
               <span className="text-sm font-medium text-[var(--color-text-primary)]">
                 Izinkan Bayar di Outlet (COD Pick-up)
+                <span className="block text-xs font-normal text-[var(--color-text-muted)]">
+                  Aktif pada halaman checkout langsung (/checkout).
+                </span>
               </span>
             </label>
           </div>
@@ -365,7 +393,7 @@ export function AdminSettingsClient({
         <div className="flex justify-end">
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || !savedSettings}
             className="ptw-btn-press inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-6 text-sm font-semibold text-white hover:bg-[var(--color-accent-hover)] disabled:opacity-55"
           >
             <FloppyDisk size={18} weight="bold" aria-hidden="true" />

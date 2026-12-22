@@ -104,8 +104,21 @@ const ProductDetailModalContent: React.FC<{
     getVariantQtyInCart,
     setShowGrindGuide,
     storeStatus,
+    currentUser,
   } = useBrewSpace();
   const isStoreClosed = storeStatus !== null && !storeStatus.is_open;
+  const preferredGrind: BrewGrindProfile = (() => {
+    switch (currentUser?.defaultGrind) {
+      case 'Giling Kasar':
+        return 'coarse';
+      case 'Giling Medium':
+        return 'medium';
+      case 'Giling Halus':
+        return 'fine';
+      default:
+        return 'whole';
+    }
+  })();
 
   const availableWeights = useMemo(
     () => getAvailableWeights(product.variants),
@@ -129,7 +142,8 @@ const ProductDetailModalContent: React.FC<{
 
   const [selectedWeight, setSelectedWeight] =
     useState<BrewPackageWeight>(firstInStockWeight);
-  const [selectedGrind, setSelectedGrind] = useState<BrewGrindProfile>('whole');
+  const [selectedGrind, setSelectedGrind] =
+    useState<BrewGrindProfile>(preferredGrind);
   const [quantity, setQuantity] = useState(1);
   const [customNotes, setCustomNotes] = useState('');
 
