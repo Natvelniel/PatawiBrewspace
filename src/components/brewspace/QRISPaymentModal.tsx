@@ -28,16 +28,29 @@ interface QRISPaymentModalProps {
   onClose: () => void;
 }
 
-function isSafePaymentHref(url: string | null | undefined): url is string {
+function isSafeExternalPaymentHref(url: string | null | undefined): url is string {
   if (!url) return false;
-  if (url.startsWith('/') && !url.startsWith('//')) return true;
+  if (url.startsWith('/')) return false;
   try {
     const parsed = new URL(url);
-    return (
-      parsed.protocol === 'https:' ||
-      (parsed.protocol === 'http:' &&
-        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))
-    );
+    if (
+      parsed.protocol !== 'https:' &&
+      !(
+        parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+      )
+    ) {
+      return false;
+    }
+    // Hide links pointing back to the app's own internal /orders/... page so users stay inside BrewSpace SPA.
+    if (
+      typeof window !== 'undefined' &&
+      parsed.origin === window.location.origin &&
+      parsed.pathname.startsWith('/orders/')
+    ) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -321,7 +334,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
             </button>
           )}
 
-          {isSafePaymentHref(order.paymentUrl) && !order.canSimulate && !isExpired && (
+          {isSafeExternalPaymentHref(order.paymentUrl) && !order.canSimulate && !isExpired && (
             <a
               href={order.paymentUrl}
               target="_blank"

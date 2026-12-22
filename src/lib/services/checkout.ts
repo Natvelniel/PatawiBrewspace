@@ -11,6 +11,7 @@ import {
 import type { AuthActor } from '@/lib/services/request-context';
 import {
   buildBrewSpaceOrderSteps,
+  resolveCanSimulate,
   type OrderRow as BaseOrderRow,
 } from '@/lib/services/order-state';
 import {
@@ -190,6 +191,7 @@ function mapOrderRow(row: OrderRow, items: OrderItemDetail[]): OrderDetail {
     ppnAmount: Number(row.ppn_amount ?? 0),
     courierCommission: Number(row.courier_commission ?? 0),
     qrString: row.qr_string ?? null,
+    canSimulate: resolveCanSimulate(row.status),
     steps: buildBrewSpaceOrderSteps({
       status: row.status,
       paymentStatus: row.payment_status,

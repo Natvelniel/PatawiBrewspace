@@ -223,7 +223,7 @@ function readHeader(
   return undefined;
 }
 
-function resolveCanSimulate(status: OrderStatus, envOverride?: ServerEnv): boolean {
+export function resolveCanSimulate(status: OrderStatus, envOverride?: ServerEnv): boolean {
   if (status !== 'Menunggu Pembayaran') return false;
   try {
     const env = envOverride ?? getServerEnv();
