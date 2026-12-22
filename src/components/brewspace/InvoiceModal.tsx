@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
   X,
@@ -85,7 +86,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   const storeNpwp = (process.env.NEXT_PUBLIC_STORE_NPWP || '').trim();
   const ppnAmount = order.ppnAmount > 0 ? order.ppnAmount : 0;
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
       onClick={onClose}
@@ -303,6 +306,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

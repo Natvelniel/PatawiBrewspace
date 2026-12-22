@@ -207,8 +207,6 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-    filter: blur(0px);
   }
 }
 
@@ -680,7 +678,7 @@
     animation: ptw-shimmer 1.4s linear infinite;
   }
   .ptw-tab-enter {
-    animation: ptw-tab-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: ptw-tab-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   /* Cinematic Widescreen Brand Intro (seamless dark espresso film frame) */
@@ -807,8 +805,8 @@
   .ptw-reveal[data-reveal='shown'],
   .ptw-reveal[data-reveal='idle'] {
     opacity: 1;
-    transform: translateY(0);
-    filter: blur(0px);
+    transform: none;
+    filter: none;
   }
 
   /* Product card staggered enter */

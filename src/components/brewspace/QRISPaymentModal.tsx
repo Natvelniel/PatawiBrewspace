@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
   X,
@@ -210,7 +211,9 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     }
   };
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
       onClick={onClose}
@@ -319,6 +322,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
           </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CheckCircle,
   FileText,
@@ -47,12 +48,15 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
 
   const customerEmail = order.customerInfo.email.trim();
 
+  if (typeof document === 'undefined') return null;
+
   return (
     <>
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
-        onClick={onTrack}
-      >
+      {createPortal(
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
+          onClick={onTrack}
+        >
         <div
           ref={dialogRef}
           role="dialog"
@@ -161,7 +165,9 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
+      </div>,
+        document.body,
+      )}
 
       {showInvoiceModal && (
         <InvoiceModal
