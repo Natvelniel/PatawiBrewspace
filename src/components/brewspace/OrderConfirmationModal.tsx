@@ -54,7 +54,7 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
     <>
       {createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#160C07]/65 overscroll-contain ptw-backdrop-in"
+          className="fixed inset-0 z-[100] h-[100dvh] w-screen flex items-center justify-center p-4 bg-[#160C07]/70 backdrop-blur-[2px] overscroll-contain ptw-backdrop-in"
           onClick={onTrack}
         >
         <div

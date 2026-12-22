@@ -99,7 +99,7 @@ export const BrewSpaceHeader: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-[var(--color-bg-canvas)]/92 backdrop-blur-md border-b border-[var(--color-border-strong)]/80 px-4 sm:px-6 py-2.5 shrink-0 shadow-[0_1px_0_rgba(255,255,255,0.55),0_6px_18px_-14px_rgba(32,19,12,0.28)]">
+    <header className="sticky top-0 z-30 bg-[var(--color-bg-canvas)]/95 backdrop-blur-md border-b border-[rgba(38,22,15,0.18)] px-4 sm:px-6 py-2.5 shrink-0 shadow-[0_1px_0_rgba(255,255,255,0.65),0_8px_20px_-14px_rgba(22,12,7,0.34)]">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
         <button
           type="button"

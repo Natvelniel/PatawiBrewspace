@@ -960,10 +960,10 @@ export const CartView: React.FC = () => {
                   return (
                     <label
                       key={opt.id}
-                      className={`flex items-start gap-3 p-3.5 rounded-[14px] border cursor-pointer transition-colors ${
+                      className={`flex items-start gap-3 p-3.5 rounded-[14px] border cursor-pointer transition-[background-color,border-color,box-shadow] duration-150 ${
                         checked
-                          ? 'bg-[#FDF6F0] border-2 border-[var(--color-accent)]'
-                          : 'bg-white border-[var(--color-border)] hover:border-[#C7B7A6]'
+                          ? 'bg-[#FDF4EA] border-[var(--color-accent)] ring-1 ring-[var(--color-accent)] shadow-[0_6px_16px_-8px_rgba(158,75,20,0.36),0_1px_2px_rgba(22,12,7,0.08)]'
+                          : 'bg-white border-[rgba(38,22,15,0.18)] shadow-[0_1px_2px_rgba(22,12,7,0.06)] hover:border-[rgba(158,75,20,0.45)]'
                       }`}
                     >
                       <input
