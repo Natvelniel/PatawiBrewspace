@@ -3,6 +3,7 @@ import { assertRuntimeConfig } from '@/lib/config/env';
 import { updateAdminMemberStatus } from '@/lib/services/admin-orders';
 import {
   adminErrorResponse,
+  enforceRateLimit,
   jsonNoStore,
   parseJsonBody,
 } from '@/lib/services/request-context';
@@ -16,6 +17,12 @@ export async function PATCH(
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'admin-write',
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
     const admin = await requireAdmin(request);
     const body = await parseJsonBody(request);
     if (!body.ok) {

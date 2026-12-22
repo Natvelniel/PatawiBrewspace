@@ -1092,17 +1092,52 @@ export async function processPaymentWebhook(
     }
 
     if (verified.outcome === 'refunded' && order.payment_status !== 'refunded') {
-      const shouldCancel =
+      const refundNote = `Pembayaran di-refund via ${verified.provider}`;
+      if (
         order.status === 'Menunggu Pembayaran' ||
         order.status === 'Baru' ||
-        order.status === 'Diproses';
-      const nextStatus: OrderStatus = shouldCancel ? 'Dibatalkan' : order.status;
+        order.status === 'Diproses'
+      ) {
+        const detail = await applyOrderTransitionTx(
+          tx,
+          order,
+          {
+            toStatus: 'Dibatalkan',
+            actorId: null,
+            cancelReason: refundNote,
+            paymentStatus: 'refunded',
+            note: refundNote,
+          },
+          deps?.env,
+        );
+        return {
+          duplicate: false,
+          updated: true,
+          fromStatus: order.status,
+          toStatus: 'Dibatalkan' as OrderStatus,
+          detail,
+        };
+      }
+
+      const shouldCancelPickup = order.status === 'Siap Diambil';
+      if (shouldCancelPickup && STOCK_HOLDING_STATUSES.has(order.status)) {
+        await restockOrderItemsTx(
+          tx,
+          order.id,
+          'order_cancel_restock',
+          null,
+          `Restock refund pesanan ${order.id}`,
+        );
+      }
+      const nextStatus: OrderStatus = shouldCancelPickup
+        ? 'Dibatalkan'
+        : order.status;
       const refundedRows = await tx<OrderRow[]>`
         UPDATE public.orders
         SET payment_status = 'refunded',
             status = ${nextStatus},
             cancel_reason = CASE
-              WHEN ${shouldCancel} THEN COALESCE(cancel_reason, ${`Pembayaran di-refund via ${verified.provider}`})
+              WHEN ${shouldCancelPickup} THEN COALESCE(cancel_reason, ${refundNote})
               ELSE cancel_reason
             END,
             updated_at = now()
@@ -1119,7 +1154,7 @@ export async function processPaymentWebhook(
       `;
       await tx`
         INSERT INTO public.order_status_logs (order_id, from_status, to_status, actor_id, note)
-        VALUES (${order.id}, ${order.status}, ${nextStatus}, NULL, ${`Pembayaran di-refund via ${verified.provider}`})
+        VALUES (${order.id}, ${order.status}, ${nextStatus}, NULL, ${refundNote})
       `;
       const { items, statusLogs } = await fetchOrderRelations(
         tx as unknown as postgres.Sql,

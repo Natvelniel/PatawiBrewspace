@@ -44,7 +44,10 @@ function isExternalPaymentUrl(url: string | null): url is string {
   if (!url) return false;
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    const isLocalHttp =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    if (parsed.protocol !== 'https:' && !isLocalHttp) {
       return false;
     }
     return !parsed.pathname.startsWith('/orders/');
@@ -195,15 +198,21 @@ export function OrderDetailView({
             )}
           </div>
 
-          {hasQrString && qrDataUrl && (
+          {hasQrString && (
             <div className="flex flex-col items-center gap-2 rounded-[var(--ptw-radius-md)] border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-4 text-center">
-              <img
-                src={qrDataUrl}
-                alt={`Kode QRIS untuk pesanan ${order.id}`}
-                width={220}
-                height={220}
-                className="rounded-[12px] border border-[var(--color-border)] bg-white p-2"
-              />
+              {qrDataUrl ? (
+                <img
+                  src={qrDataUrl}
+                  alt={`Kode QRIS untuk pesanan ${order.id}`}
+                  width={220}
+                  height={220}
+                  className="rounded-[12px] border border-[var(--color-border)] bg-white p-2"
+                />
+              ) : (
+                <div className="flex h-[220px] w-[220px] items-center justify-center rounded-[12px] border border-[var(--color-border)] bg-white px-4 text-xs text-[var(--color-text-muted)]">
+                  Menyiapkan kode QRIS...
+                </div>
+              )}
               <p className="text-xs text-[var(--color-text-secondary)]">
                 Pindai QRIS di atas dengan m-banking atau e-wallet Anda. Status
                 pesanan terverifikasi otomatis.

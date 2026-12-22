@@ -70,10 +70,19 @@ export function computeShippingFromConfig(
         'Kota / Kecamatan pengantaran wajib diisi untuk Kurir In-House.',
       );
     }
-    // Match exact area or full allowed phrase inside user input (never reverse substring!).
-    const isCovered = allowedAreas.some(
-      (allowed) => areaKey === allowed || areaKey.includes(allowed),
-    );
+    const hasNegation = /\b(bukan|luar|selain|diluar)\b/i.test(areaKey);
+    const segments = areaKey
+      .split(/[,;/]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const isCovered =
+      !hasNegation &&
+      allowedAreas.some((allowed) => {
+        if (areaKey === allowed) return true;
+        if (segments.some((seg) => seg === allowed)) return true;
+        const escaped = allowed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(areaKey);
+      });
     if (!isCovered) {
       throw new ShippingError(
         400,

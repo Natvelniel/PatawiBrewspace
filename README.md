@@ -25,6 +25,7 @@ Platform pemesanan biji kopi sangrai segar dan konsol operasional admin untuk **
    npm install
    npm run dev
    ```
+   *(Untuk pengembangan lokal, set `APP_BASE_URL=http://localhost:3000` di `.env.local` dan pastikan migrasi Supabase `001`–`009` sudah dijalankan.)*
 4. Verifikasi sebelum deploy:
    ```bash
    npm run typecheck

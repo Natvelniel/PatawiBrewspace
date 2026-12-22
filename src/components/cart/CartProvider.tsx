@@ -193,6 +193,12 @@ function commitCartSnapshot(nextItems: CartItem[]): void {
     try {
       window.localStorage.setItem(CART_STORAGE_KEY, serialized);
       storageWritable = true;
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: CART_STORAGE_KEY,
+          newValue: serialized,
+        }),
+      );
     } catch {
       storageWritable = false;
     }

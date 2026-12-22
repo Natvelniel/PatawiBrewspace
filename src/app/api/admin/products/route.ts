@@ -7,6 +7,7 @@ import {
 } from '@/lib/services/inventory';
 import {
   adminErrorResponse,
+  enforceRateLimit,
   jsonNoStore,
   parseJsonBody,
 } from '@/lib/services/request-context';
@@ -17,6 +18,12 @@ export async function GET(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'admin-read',
+      limit: 120,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
     const admin = await requireAdmin(request);
     const url = new URL(request.url);
     const includeDeleted = url.searchParams.get('includeDeleted') === 'true';
@@ -35,6 +42,12 @@ export async function POST(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'admin-write',
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
     const admin = await requireAdmin(request);
     const body = await parseJsonBody(request);
     if (!body.ok) {
@@ -56,6 +69,12 @@ export async function PUT(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'admin-write',
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
     const admin = await requireAdmin(request);
     const body = await parseJsonBody(request);
     if (!body.ok) {

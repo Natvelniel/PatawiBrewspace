@@ -432,7 +432,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
       turnstileWidgetIdRef.current = null;
       setTurnstileToken('');
     };
-  }, [checkoutStep, cart.length]);
+  }, [checkoutStep, cart.length, isTurnstileActive]);
 
   const selectedSavedAddress =
     isLoggedIn && selectedAddressId
@@ -1074,7 +1074,10 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                 </div>
               )}
 
-              {!isGuestCheckout && currentUser && !currentUser.phoneWa && (
+              {!isGuestCheckout &&
+                currentUser &&
+                !currentUser.phoneWa &&
+                !(selectedSavedAddress && deliveryType === 'delivery') && (
                 <div>
                   <label
                     htmlFor="checkout-member-phone"
@@ -1458,7 +1461,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
               </p>
             )}
 
-            {TURNSTILE_SITE_KEY && (
+            {isTurnstileActive && (
               <div className="space-y-1.5 pt-1">
                 <div
                   ref={turnstileContainerRef}

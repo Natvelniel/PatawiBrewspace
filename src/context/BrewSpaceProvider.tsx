@@ -173,6 +173,7 @@ const DEFAULT_CHECKOUT_DRAFT: BrewCheckoutDraft = {
 };
 
 const CART_STORAGE_KEY = 'patawi_brewspace_cart_v1';
+const LEGACY_CART_STORAGE_KEY = 'patawi_cart_v1';
 const CHECKOUT_DRAFT_STORAGE_KEY = 'patawi_brewspace_checkout_draft_v1';
 const GUEST_ORDERS_STORAGE_KEY = 'patawi_brewspace_guest_orders_v1';
 const GUEST_FAV_STORAGE_KEY = 'patawi_brewspace_guest_favs_v1';
@@ -802,8 +803,61 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== 'undefined') {
         try {
           const rawCart = localStorage.getItem(CART_STORAGE_KEY);
-          if (rawCart) {
-            setStoredCart(JSON.parse(rawCart));
+          const parsedBrewCart = rawCart
+            ? (JSON.parse(rawCart) as StoredCartRow[])
+            : null;
+          if (Array.isArray(parsedBrewCart) && parsedBrewCart.length > 0) {
+            setStoredCart(parsedBrewCart);
+          } else {
+            // Seed from legacy CartProvider storage so items added on /menu carry over to /.
+            const rawLegacy = localStorage.getItem(LEGACY_CART_STORAGE_KEY);
+            if (rawLegacy) {
+              const legacyParsed = JSON.parse(rawLegacy) as {
+                version?: number;
+                items?: Array<{
+                  productId?: string;
+                  variantId?: string;
+                  sizeGrams?: number;
+                  grindProfile?: DomainGrindProfile;
+                  qty?: number;
+                }>;
+              };
+              const grindMap: Record<string, BrewGrindProfile> = {
+                'Biji Utuh': 'whole',
+                'Giling Kasar': 'coarse',
+                'Giling Medium': 'medium',
+                'Giling Halus': 'fine',
+              };
+              if (Array.isArray(legacyParsed?.items) && legacyParsed.items.length > 0) {
+                const seeded: StoredCartRow[] = legacyParsed.items
+                  .filter(
+                    (it) =>
+                      typeof it.productId === 'string' &&
+                      typeof it.variantId === 'string' &&
+                      typeof it.qty === 'number' &&
+                      it.qty > 0,
+                  )
+                  .map((it) => {
+                    const grams = Number(it.sizeGrams ?? 200);
+                    const weight: BrewPackageWeight =
+                      grams >= 1000 ? '1kg' : grams >= 500 ? '500g' : '200g';
+                    const grind: BrewGrindProfile =
+                      (it.grindProfile && grindMap[it.grindProfile]) || 'whole';
+                    return {
+                      id: `${it.variantId}-${grind}`,
+                      productId: it.productId!,
+                      variantId: it.variantId!,
+                      weight,
+                      grind,
+                      quantity: Math.floor(it.qty!),
+                      notes: '',
+                    };
+                  });
+                if (seeded.length > 0) {
+                  setStoredCart(seeded);
+                }
+              }
+            }
           }
           const rawDraft = sessionStorage.getItem(CHECKOUT_DRAFT_STORAGE_KEY);
           if (rawDraft) {
@@ -850,7 +904,11 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!cartHydrated) return;
     if (typeof window !== 'undefined') {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(storedCart));
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(storedCart));
+      } catch {
+        // Ignore storage quota or restricted-mode errors.
+      }
     }
   }, [storedCart, cartHydrated]);
 
@@ -1440,7 +1498,133 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const clearCart = () => setStoredCart([]);
+  const lastMirroredLegacyRef = useRef<string | null>(null);
+
+  // Listen to legacy CartProvider updates (e.g. /checkout clearCart) to avoid cart resurrection.
+  useEffect(() => {
+    if (isStaffRoute || !cartHydrated || typeof window === 'undefined') return;
+    const onLegacyStorage = (event: StorageEvent) => {
+      if (event.key !== LEGACY_CART_STORAGE_KEY) return;
+      const raw = event.newValue ?? localStorage.getItem(LEGACY_CART_STORAGE_KEY);
+      if (raw === lastMirroredLegacyRef.current) return;
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw) as {
+          items?: Array<{
+            productId?: string;
+            variantId?: string;
+            sizeGrams?: number;
+            grindProfile?: DomainGrindProfile;
+            qty?: number;
+          }>;
+        };
+        if (!Array.isArray(parsed?.items)) return;
+        const grindMap: Record<string, BrewGrindProfile> = {
+          'Biji Utuh': 'whole',
+          'Giling Kasar': 'coarse',
+          'Giling Medium': 'medium',
+          'Giling Halus': 'fine',
+        };
+        const synced: StoredCartRow[] = parsed.items
+          .filter(
+            (it) =>
+              typeof it.productId === 'string' &&
+              typeof it.variantId === 'string' &&
+              typeof it.qty === 'number' &&
+              it.qty > 0,
+          )
+          .map((it) => {
+            const grams = Number(it.sizeGrams ?? 200);
+            const weight: BrewPackageWeight =
+              grams >= 1000 ? '1kg' : grams >= 500 ? '500g' : '200g';
+            const grind: BrewGrindProfile =
+              (it.grindProfile && grindMap[it.grindProfile]) || 'whole';
+            return {
+              id: `${it.variantId}-${grind}`,
+              productId: it.productId!,
+              variantId: it.variantId!,
+              weight,
+              grind,
+              quantity: Math.floor(it.qty!),
+              notes: '',
+            };
+          });
+        lastMirroredLegacyRef.current = raw;
+        setStoredCart(synced);
+      } catch {
+        // Ignore malformed legacy payload.
+      }
+    };
+    window.addEventListener('storage', onLegacyStorage);
+    return () => window.removeEventListener('storage', onLegacyStorage);
+  }, [cartHydrated, isStaffRoute]);
+
+  // Mirror hydrated BrewSpace cart to legacy CartProvider storage so /cart & /checkout stay synced.
+  // Never overwrite patawi_cart_v1 when catalog failed to load or is empty.
+  useEffect(() => {
+    if (
+      isStaffRoute ||
+      !cartHydrated ||
+      catalogLoading ||
+      catalogError ||
+      rawProducts.length === 0 ||
+      typeof window === 'undefined'
+    ) {
+      return;
+    }
+    try {
+      const legacyItems = cart.map((item) => {
+        const variant = item.product.variants.find((v) => v.id === item.variantId);
+        const grindProfile = GRIND_TO_DOMAIN[item.grind];
+        return {
+          key: `${item.variantId}:${grindProfile}`,
+          productId: item.product.id,
+          productName: item.product.name,
+          imageUrl: item.product.image,
+          variantId: item.variantId,
+          sku: variant?.sku ?? '',
+          sizeGrams: variant?.sizeGrams ?? WEIGHT_TO_GRAMS[item.weight],
+          weightGrams: variant?.weightGrams ?? WEIGHT_TO_GRAMS[item.weight],
+          grindProfile,
+          priceRegular: variant?.priceRegular ?? item.price,
+          priceMember: variant?.priceMember ?? item.price,
+          stock: variant?.stock ?? item.quantity,
+          qty: item.quantity,
+        };
+      });
+      const serialized = JSON.stringify({ version: 1, items: legacyItems });
+      if (serialized === lastMirroredLegacyRef.current) return;
+      lastMirroredLegacyRef.current = serialized;
+      localStorage.setItem(LEGACY_CART_STORAGE_KEY, serialized);
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: LEGACY_CART_STORAGE_KEY,
+          newValue: serialized,
+        }),
+      );
+    } catch {
+      // Ignore storage quota issues.
+    }
+  }, [cart, cartHydrated, catalogLoading, catalogError, rawProducts.length, isStaffRoute]);
+
+  const clearCart = () => {
+    setStoredCart([]);
+    if (typeof window !== 'undefined') {
+      try {
+        const serialized = JSON.stringify({ version: 1, items: [] });
+        lastMirroredLegacyRef.current = serialized;
+        localStorage.setItem(LEGACY_CART_STORAGE_KEY, serialized);
+        window.dispatchEvent(
+          new StorageEvent('storage', {
+            key: LEGACY_CART_STORAGE_KEY,
+            newValue: serialized,
+          }),
+        );
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+  };
 
   const applyVoucher = async (code: string) => {
     const trimmed = code.trim().toUpperCase();

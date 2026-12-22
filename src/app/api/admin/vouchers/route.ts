@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { assertRuntimeConfig } from '@/lib/config/env';
 import {
   adminErrorResponse,
+  enforceRateLimit,
   jsonNoStore,
   parseJsonBody,
 } from '@/lib/services/request-context';
@@ -16,6 +17,12 @@ export async function GET(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'admin-read',
+      limit: 120,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
     const admin = await requireAdmin(request);
     const vouchers = await listAdminVouchers({ actor: admin });
     return jsonNoStore({ vouchers }, 200);
@@ -32,6 +39,12 @@ export async function POST(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'admin-write',
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
     const admin = await requireAdmin(request);
     const body = await parseJsonBody(request);
     if (!body.ok) {

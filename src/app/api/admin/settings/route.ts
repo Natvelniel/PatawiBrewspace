@@ -6,6 +6,7 @@ import {
 } from '@/lib/services/admin-orders';
 import {
   adminErrorResponse,
+  enforceRateLimit,
   jsonNoStore,
   parseJsonBody,
 } from '@/lib/services/request-context';
@@ -16,6 +17,12 @@ export async function GET(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'admin-read',
+      limit: 120,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
     const admin = await requireAdmin(request);
     const settings = await getAdminSettings({ actor: admin });
     return jsonNoStore(settings, 200);
@@ -31,6 +38,12 @@ export async function GET(request: Request) {
 async function handleUpdate(request: Request) {
   assertRuntimeConfig();
 
+  const limited = await enforceRateLimit(request, {
+    prefix: 'admin-write',
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
   const admin = await requireAdmin(request);
   const body = await parseJsonBody(request);
   if (!body.ok) {
