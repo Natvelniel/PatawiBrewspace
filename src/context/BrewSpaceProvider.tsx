@@ -611,7 +611,10 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       'profile',
     ];
     if (rawTab && validTabs.includes(rawTab as BrewActiveTab)) {
-      setActiveTabState(rawTab as BrewActiveTab);
+      const timer = window.setTimeout(() => {
+        setActiveTabState(rawTab as BrewActiveTab);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
   }, [isStaffRoute, pathname]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -823,8 +826,10 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   // Initial hydration + localStorage cart restore + Supabase auth listener.
   useEffect(() => {
     if (isStaffRoute) {
-      setCatalogLoading(false);
-      return;
+      const timer = window.setTimeout(() => {
+        setCatalogLoading(false);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
 
     const timer = setTimeout(() => {

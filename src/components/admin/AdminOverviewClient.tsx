@@ -457,7 +457,7 @@ export function AdminOverviewClient({
                                     height: `${Math.min(heightPct, 100)}%`,
                                   }}
                                 >
-                                  <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold tabular-nums text-[var(--color-text-secondary)] transition-colors group-hover:text-[var(--color-text-primary)] sm:block">
+                                  <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold tabular-nums text-[var(--color-text-secondary)] transition-colors group-hover:text-[var(--color-text-primary)] md:block lg:text-[11px]">
                                     {formatCompactRupiah(day.revenue)}
                                   </span>
                                 </div>

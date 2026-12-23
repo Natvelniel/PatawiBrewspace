@@ -45,10 +45,12 @@ export const TrackingView: React.FC = () => {
     const prefillOrderId = new URLSearchParams(window.location.search).get(
       'orderId',
     );
-    if (prefillOrderId?.trim()) {
+    if (!prefillOrderId?.trim()) return;
+    const timer = window.setTimeout(() => {
       setLookupOrderId(prefillOrderId.trim());
       setShowLookup(true);
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const handleLookupSubmit = async (e: React.FormEvent) => {

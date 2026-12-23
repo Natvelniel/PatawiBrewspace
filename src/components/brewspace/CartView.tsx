@@ -192,7 +192,10 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
         a.city.trim().toLowerCase() === trimmedCity,
     );
     if (matched) {
-      setSelectedAddressId(matched.id);
+      const timer = window.setTimeout(() => {
+        setSelectedAddressId(matched.id);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
   }, [
     isLoggedIn,
@@ -231,19 +234,22 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
           !checkoutDraft.address.trim() &&
           !checkoutDraft.destCity.trim()
         ) {
-          setSelectedAddressId(defaultAddr.id);
-          setCheckoutDraft((prev) => ({
-            ...prev,
-            address: defaultAddr.address,
-            destCity: defaultAddr.city,
-            postalCode: defaultAddr.postalCode,
-            note: defaultAddr.deliveryNote || prev.note,
-            phone:
-              prev.phone ||
-              (defaultAddr.recipientWa.startsWith('628')
-                ? `0${defaultAddr.recipientWa.slice(2)}`
-                : defaultAddr.recipientWa),
-          }));
+          const timer = window.setTimeout(() => {
+            setSelectedAddressId(defaultAddr.id);
+            setCheckoutDraft((prev) => ({
+              ...prev,
+              address: defaultAddr.address,
+              destCity: defaultAddr.city,
+              postalCode: defaultAddr.postalCode,
+              note: defaultAddr.deliveryNote || prev.note,
+              phone:
+                prev.phone ||
+                (defaultAddr.recipientWa.startsWith('628')
+                  ? `0${defaultAddr.recipientWa.slice(2)}`
+                  : defaultAddr.recipientWa),
+            }));
+          }, 0);
+          return () => window.clearTimeout(timer);
         }
       }
       return;
@@ -298,9 +304,11 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
       cart.length === 0 ||
       (deliveryType === 'delivery' && checkoutDraft.destCity.trim().length < 3)
     ) {
-      setQuote(null);
-      setQuoteError(null);
-      return;
+      const clearTimer = window.setTimeout(() => {
+        setQuote(null);
+        setQuoteError(null);
+      }, 0);
+      return () => window.clearTimeout(clearTimer);
     }
 
     const controller = new AbortController();

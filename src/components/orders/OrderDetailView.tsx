@@ -79,7 +79,6 @@ export function OrderDetailView({
 
   useEffect(() => {
     if (!hasQrString || !order.qrString) {
-      setQrDataUrl(null);
       return;
     }
     let cancelled = false;

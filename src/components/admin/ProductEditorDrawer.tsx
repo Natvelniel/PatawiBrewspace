@@ -972,9 +972,18 @@ export function ProductEditorDrawer({
   onReloadRequested,
 }: ProductEditorDrawerProps) {
   const captureOpener = useDialogFocusRestore(open, triggerElement);
+  const [prevOpen, setPrevOpen] = useState(open);
   const [mounted, setMounted] = useState(open);
   const [snapshot, setSnapshot] = useState<ProductDto | null>(product);
   const closeTimerRef = useRef<number | null>(null);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setSnapshot(product);
+      setMounted(true);
+    }
+  }
 
   useEffect(() => {
     if (open) {
@@ -982,9 +991,9 @@ export function ProductEditorDrawer({
         window.clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
       }
-      setSnapshot(product);
-      setMounted(true);
-    } else if (mounted) {
+      return;
+    }
+    if (mounted) {
       closeTimerRef.current = window.setTimeout(() => {
         setMounted(false);
         closeTimerRef.current = null;
@@ -995,7 +1004,7 @@ export function ProductEditorDrawer({
         window.clearTimeout(closeTimerRef.current);
       }
     };
-  }, [open, product, mounted]);
+  }, [open, mounted]);
 
   if (!mounted) {
     return null;

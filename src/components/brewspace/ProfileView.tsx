@@ -103,11 +103,14 @@ export const ProfileView: React.FC = () => {
 
   useEffect(() => {
     if (!currentUser) return;
-    setProfileFullName(currentUser.fullName || '');
-    setProfilePhoneWa(formatWaDisplay(currentUser.phoneWa));
-    setProfileBusinessName(currentUser.businessName || '');
-    setProfileGrind(currentUser.defaultGrind || '');
-    setProfileCourier(currentUser.defaultCourier || '');
+    const timer = window.setTimeout(() => {
+      setProfileFullName(currentUser.fullName || '');
+      setProfilePhoneWa(formatWaDisplay(currentUser.phoneWa));
+      setProfileBusinessName(currentUser.businessName || '');
+      setProfileGrind(currentUser.defaultGrind || '');
+      setProfileCourier(currentUser.defaultCourier || '');
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [currentUser]);
 
   // Saved addresses state
@@ -129,8 +132,11 @@ export const ProfileView: React.FC = () => {
 
   useEffect(() => {
     if (!currentUser) return;
-    setB2bBusinessName(currentUser.businessName || '');
-    setB2bPhoneWa(formatWaDisplay(currentUser.phoneWa));
+    const timer = window.setTimeout(() => {
+      setB2bBusinessName(currentUser.businessName || '');
+      setB2bPhoneWa(formatWaDisplay(currentUser.phoneWa));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [currentUser]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {

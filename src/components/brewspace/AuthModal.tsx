@@ -35,11 +35,13 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [pwAnimMode, setPwAnimMode] = useState<'reveal' | 'hide' | null>(null);
   const [pwAnimSeed, setPwAnimSeed] = useState(0);
+  const [pwScrollLeft, setPwScrollLeft] = useState(0);
   const [eyeWinkSeed, setEyeWinkSeed] = useState(0);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const pwAnimTimerRef = useRef<number | null>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const captureOpener = useDialogFocusRestore(true);
@@ -91,6 +93,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const charDurationMs = nextShow ? 380 : 280;
     const totalMs = Math.max(chars.length - 1, 0) * staggerMs + charDurationMs + 40;
 
+    setPwScrollLeft(passwordInputRef.current?.scrollLeft ?? 0);
     setPwAnimMode(nextShow ? 'reveal' : 'hide');
     setPwAnimSeed((s) => s + 1);
     pwAnimTimerRef.current = window.setTimeout(() => {
@@ -113,6 +116,10 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-sm text-[var(--color-text-primary)]"
       >
+        <span
+          className="inline-flex items-center"
+          style={pwScrollLeft > 0 ? { transform: `translateX(-${pwScrollLeft}px)` } : undefined}
+        >
         {chars.map((ch, idx) => {
           const orderIdx = isReveal ? idx : chars.length - 1 - idx;
           const delayMs = orderIdx * staggerMs;
@@ -143,6 +150,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </span>
           );
         })}
+        </span>
       </span>
     );
   };
@@ -157,6 +165,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    cancelPwAnim();
     setErrorMsg(null);
     setInfoMsg(null);
     if (!email.trim() || !password) return;
@@ -319,6 +328,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     onClick={() => {
                       setAuthMode('login');
                       setErrorMsg(null);
+                      setInfoMsg(null);
                     }}
                     className={`relative z-10 min-h-[44px] rounded-[10px] font-semibold transition-colors duration-[260ms] ${
                       authMode === 'login'
@@ -334,6 +344,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     onClick={() => {
                       setAuthMode('register');
                       setErrorMsg(null);
+                      setInfoMsg(null);
                     }}
                     className={`relative z-10 min-h-[44px] rounded-[10px] font-semibold transition-colors duration-[260ms] ${
                       authMode === 'register'
@@ -369,7 +380,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   className={`grid transition-[grid-template-rows,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     authMode === 'register'
                       ? 'grid-rows-[1fr] translate-y-0 opacity-100'
-                      : 'pointer-events-none !-mt-0 grid-rows-[0fr] -translate-y-2 opacity-0'
+                      : 'pointer-events-none mb-0! grid-rows-[0fr] -translate-y-2 opacity-0'
                   }`}
                 >
                   <div className="overflow-hidden">
@@ -384,6 +395,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                       <input
                         id="auth-full-name"
                         type="text"
+                        autoComplete="name"
                         tabIndex={authMode === 'register' ? 0 : -1}
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
@@ -428,6 +440,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     <Lock className="w-4 h-4 text-[var(--color-text-accent)] shrink-0" aria-hidden="true" />
                     <div className="relative flex flex-1 min-w-0 items-center">
                       <input
+                        ref={passwordInputRef}
                         id="auth-password"
                         type={showPassword ? 'text' : 'password'}
                         autoComplete={

@@ -95,7 +95,6 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
 
   useEffect(() => {
     if (!hasRealQrPayload || !qrPayload) {
-      setQrDataUrl(null);
       return;
     }
     let cancelled = false;

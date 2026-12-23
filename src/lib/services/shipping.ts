@@ -98,7 +98,17 @@ export function computeShippingFromConfig(
     if (methodCfg && !methodCfg.enabled) {
       throw new ShippingError(400, 'Layanan pengiriman ini sedang tidak tersedia.');
     }
-    const preset = (config as any).couriers?.[courierService];
+    type CourierPreset = {
+      enabled?: boolean;
+      flat_fee?: number;
+      label?: string;
+      eta?: string;
+      address?: string;
+    };
+    const couriers = (
+      config as typeof config & { couriers?: Record<string, CourierPreset | undefined> }
+    ).couriers;
+    const preset = couriers?.[courierService];
     if (preset) {
       if (preset.enabled === false) {
         throw new ShippingError(400, 'Layanan pengiriman ini sedang tidak tersedia.');
@@ -131,7 +141,15 @@ export function computeShippingFromConfig(
 
   if (shippingMethod === 'self_pickup') {
     const methodCfg = config.methods.self_pickup;
-    const pickupPreset = (config as any).couriers?.pickup;
+    const couriers = (
+      config as typeof config & {
+        couriers?: Record<
+          string,
+          { flat_fee?: number; label?: string; eta?: string; address?: string } | undefined
+        >;
+      }
+    ).couriers;
+    const pickupPreset = couriers?.pickup;
     if (!methodCfg?.enabled) {
       throw new ShippingError(400, 'Metode Self Pick-up sedang tidak tersedia.');
     }
