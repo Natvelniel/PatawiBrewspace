@@ -630,7 +630,11 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   });
 
   const [currentUser, setCurrentUser] = useState<UserProfileDto | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [addresses, setAddresses] = useState<UserAddressDto[]>([]);
+  const lastUserIdRef = useRef<string | null>(null);
+  const sessionReqSeqRef = useRef(0);
+  const ordersReqSeqRef = useRef(0);
   const [guestLastAddress, setGuestLastAddress] = useState<GuestSavedAddress | null>(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -706,6 +710,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshOrders = useCallback(async () => {
+    const reqSeq = ++ordersReqSeqRef.current;
     const nextOrders: BrewOrderView[] = [];
     const seenIds = new Set<string>();
 
@@ -773,6 +778,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       (a, b) =>
         new Date(b.raw.createdAt).getTime() - new Date(a.raw.createdAt).getTime(),
     );
+    if (reqSeq !== ordersReqSeqRef.current) return;
     setOrders(nextOrders);
   }, [currentUser, productsById]);
 
@@ -789,37 +795,79 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshSessionAndFavorites = useCallback(async () => {
+    const reqSeq = ++sessionReqSeqRef.current;
+    const clearAccountClientState = (removeGuestOrderTokens: boolean) => {
+      ordersReqSeqRef.current += 1;
+      setOrders([]);
+      setCheckoutDraft(DEFAULT_CHECKOUT_DRAFT);
+      if (typeof window !== 'undefined') {
+        try {
+          sessionStorage.removeItem(CHECKOUT_DRAFT_STORAGE_KEY);
+          if (removeGuestOrderTokens) {
+            localStorage.removeItem(GUEST_ORDERS_STORAGE_KEY);
+          }
+        } catch {
+          // Ignore storage errors.
+        }
+      }
+    };
     try {
       const meRes = await fetch('/api/me', { cache: 'no-store' });
+      if (reqSeq !== sessionReqSeqRef.current) return;
       if (meRes.ok) {
         const profile = (await meRes.json()) as UserProfileDto;
+        if (reqSeq !== sessionReqSeqRef.current) return;
+        const prevUserId = lastUserIdRef.current;
+        if (prevUserId && prevUserId !== profile.id) {
+          clearAccountClientState(true);
+        }
+        lastUserIdRef.current = profile.id;
         setCurrentUser(profile);
         setIsMemberActive(profile.memberStatus === 'active');
 
-        const [favRes, addrRes] = await Promise.all([
-          fetch('/api/favorites', { cache: 'no-store' }),
-          fetch('/api/me/addresses', { cache: 'no-store' }),
-        ]);
-        if (favRes.ok) {
-          const favJson = (await favRes.json()) as { favorites?: string[] };
-          setFavorites(favJson.favorites ?? []);
-        }
-        if (addrRes.ok) {
-          const addrJson = (await addrRes.json()) as { items?: UserAddressDto[] };
-          setAddresses(addrJson.items ?? []);
+        try {
+          const [favRes, addrRes] = await Promise.all([
+            fetch('/api/favorites', { cache: 'no-store' }),
+            fetch('/api/me/addresses', { cache: 'no-store' }),
+          ]);
+          if (reqSeq !== sessionReqSeqRef.current) return;
+          if (favRes.ok) {
+            const favJson = (await favRes.json()) as { favorites?: string[] };
+            setFavorites(favJson.favorites ?? []);
+          }
+          if (addrRes.ok) {
+            const addrJson = (await addrRes.json()) as { items?: UserAddressDto[] };
+            setAddresses(addrJson.items ?? []);
+          }
+        } catch {
+          // Keep verified session state intact on transient favorites/addresses error.
         }
       } else {
+        const wasLoggedIn = lastUserIdRef.current !== null;
+        lastUserIdRef.current = null;
+        if (wasLoggedIn) {
+          clearAccountClientState(true);
+        }
         setCurrentUser(null);
         setAddresses([]);
         setIsMemberActive(false);
         if (typeof window !== 'undefined') {
-          const savedFavs = localStorage.getItem(GUEST_FAV_STORAGE_KEY);
-          setFavorites(savedFavs ? JSON.parse(savedFavs) : []);
+          try {
+            const savedFavs = localStorage.getItem(GUEST_FAV_STORAGE_KEY);
+            setFavorites(savedFavs ? JSON.parse(savedFavs) : []);
+          } catch {
+            setFavorites([]);
+          }
         }
       }
     } catch {
-      setCurrentUser(null);
-      setAddresses([]);
+      // Preserve existing session state on transient /api/me network errors
+      // instead of falling through to guest orders cache.
+      if (reqSeq !== sessionReqSeqRef.current) return;
+    } finally {
+      if (reqSeq === sessionReqSeqRef.current) {
+        setAuthReady(true);
+      }
     }
   }, []);
 
@@ -945,14 +993,14 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [storedCart, cartHydrated]);
 
-  // Refresh orders whenever user or catalog changes.
+  // Refresh orders whenever user or catalog changes, only after auth state is known.
   useEffect(() => {
-    if (isStaffRoute || catalogLoading) return;
+    if (isStaffRoute || catalogLoading || !authReady) return;
     const timer = setTimeout(() => {
       void refreshOrders();
     }, 0);
     return () => clearTimeout(timer);
-  }, [isStaffRoute, catalogLoading, currentUser, refreshOrders]);
+  }, [isStaffRoute, catalogLoading, authReady, currentUser, refreshOrders]);
 
   // Hydrate full cart items from live catalog.
   const cart: BrewCartItem[] = useMemo(() => {
@@ -1087,7 +1135,10 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signOut();
     } finally {
+      sessionReqSeqRef.current += 1;
       setCurrentUser(null);
+      lastUserIdRef.current = null;
+      ordersReqSeqRef.current += 1;
       setAddresses([]);
       setOrders([]);
       setIsMemberActive(false);

@@ -338,7 +338,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
         }
         setQuote(data as ShippingQuoteResult);
       } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
+        if (!controller.signal.aborted && (err as Error).name !== 'AbortError') {
           setQuoteError('Gagal memuat estimasi ongkir. Periksa koneksi Anda.');
         }
       } finally {

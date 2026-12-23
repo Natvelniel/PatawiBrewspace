@@ -74,11 +74,12 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
   const [secondsLeft, setSecondsLeft] = useState<number>(() =>
     parseExpiresSeconds(order.raw.expiresAt),
   );
+  const [forceExpired, setForceExpired] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [qrState, setQrState] = useState<{ payload: string; dataUrl: string } | null>(null);
   const mountedRef = useRef(true);
-  const isExpired = secondsLeft <= 0;
+  const isExpired = forceExpired || secondsLeft <= 0;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -126,21 +127,20 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
   }, [hasRealQrPayload, qrPayload]);
 
   useEffect(() => {
+    if (isExpired) return;
+    const rawExpiresAt = order.raw.expiresAt;
+    const hasValidExpiresAt = Boolean(
+      rawExpiresAt && Number.isFinite(new Date(rawExpiresAt).getTime()),
+    );
     const timer = setInterval(() => {
-      if (order.raw.expiresAt) {
-        const diff = Math.max(
-          0,
-          Math.floor(
-            (new Date(order.raw.expiresAt).getTime() - Date.now()) / 1000,
-          ),
-        );
-        setSecondsLeft(diff);
+      if (hasValidExpiresAt && rawExpiresAt) {
+        setSecondsLeft(parseExpiresSeconds(rawExpiresAt));
       } else {
         setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [order.raw.expiresAt]);
+  }, [order.raw.expiresAt, isExpired]);
 
   const onSuccessRef = useRef(onSuccess);
   useEffect(() => {
@@ -162,6 +162,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
         latest.dbStatus === 'Kedaluwarsa' ||
         latest.dbStatus === 'Dibatalkan'
       ) {
+        setForceExpired(true);
         setSecondsLeft(0);
       }
     }, 4000);

@@ -364,6 +364,53 @@ describe('additional adapter drivers', () => {
     }
   });
 
+  it('maps Xendit FAILED/CANCELLED/REFUNDED statuses and keeps fallback eventId unique per status', () => {
+    const prevToken = process.env.XENDIT_WEBHOOK_TOKEN;
+    process.env.XENDIT_WEBHOOK_TOKEN = 'xen-cb-secret-123';
+    try {
+      const adapter = getPaymentAdapter({
+        ...PROD_ENV,
+        PAYMENT_DRIVER: 'xendit',
+      });
+      const headers = { 'x-callback-token': 'xen-cb-secret-123' };
+
+      const pending = adapter.verifyWebhook(
+        { external_id: 'PTW-1', status: 'PENDING', amount: 50000 },
+        headers,
+      );
+      const paid = adapter.verifyWebhook(
+        { external_id: 'PTW-1', status: 'PAID', paid_amount: 50000 },
+        headers,
+      );
+      const failed = adapter.verifyWebhook(
+        { external_id: 'PTW-1', status: 'FAILED', amount: 50000 },
+        headers,
+      );
+      const cancelled = adapter.verifyWebhook(
+        { external_id: 'PTW-1', status: 'CANCELLED', amount: 50000 },
+        headers,
+      );
+      const refunded = adapter.verifyWebhook(
+        { external_id: 'PTW-1', status: 'REFUNDED', amount: 50000 },
+        headers,
+      );
+
+      expect(pending.outcome).toBe('pending');
+      expect(paid.outcome).toBe('paid');
+      expect(failed.outcome).toBe('failed');
+      expect(cancelled.outcome).toBe('failed');
+      expect(refunded.outcome).toBe('refunded');
+      expect(pending.eventId).not.toBe(paid.eventId);
+      expect(failed.eventId).not.toBe(paid.eventId);
+    } finally {
+      if (prevToken !== undefined) {
+        process.env.XENDIT_WEBHOOK_TOKEN = prevToken;
+      } else {
+        delete process.env.XENDIT_WEBHOOK_TOKEN;
+      }
+    }
+  });
+
   it('formats Bahasa Indonesia WhatsApp templates without em dashes', () => {
     const msg = formatOrderWhatsappMessage('order_shipped', {
       orderId: 'PTW-20261210-000004',

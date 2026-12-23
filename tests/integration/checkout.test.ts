@@ -1735,6 +1735,75 @@ describe('Catalog, Shipping Quote & Atomic Checkout Integration', () => {
       fetchSpy.mockRestore();
     }
   });
+
+  it('isolates failing stock_movements/order_status_logs inserts in savepoints during payment-failure compensation', async () => {
+    let savepointCalls = 0;
+    let throwCount = 0;
+
+    // Wrap sim.sql so tx exposes postgres.js-style savepoint() and optional log inserts throw.
+    const wrappedSql = new Proxy(sim.sql, {
+      get(target, prop, receiver) {
+        if (prop === 'begin') {
+          return async <T>(cb: (tx: unknown) => Promise<T>) =>
+            target.begin(async (rawTx) => {
+              const txWithSavepoint = new Proxy(rawTx, {
+                get(txTarget, txProp, txReceiver) {
+                  if (txProp === 'savepoint') {
+                    return async <R>(spCb: (sp: unknown) => Promise<R>) => {
+                      savepointCalls += 1;
+                      const failingSp = new Proxy(txTarget, {
+                        apply(fnTarget, thisArg, argArray) {
+                          const strings = argArray[0] as TemplateStringsArray | undefined;
+                          const q = Array.isArray(strings) ? strings.join(' ') : '';
+                          if (
+                            q.includes('INSERT INTO public.stock_movements') ||
+                            q.includes('INSERT INTO public.order_status_logs')
+                          ) {
+                            throwCount += 1;
+                            throw new Error('simulated optional audit log failure');
+                          }
+                          return Reflect.apply(fnTarget, thisArg, argArray);
+                        },
+                      });
+                      return spCb(failingSp);
+                    };
+                  }
+                  return Reflect.get(txTarget, txProp, txReceiver);
+                },
+              });
+              return cb(txWithSavepoint);
+            });
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    }) as typeof sim.sql;
+
+    const stockBefore = sim.state.variants.find(
+      (v) => v.id === VARIANT_FIJNE_200,
+    )!.stock;
+    const failingPayment = makeFakePaymentAdapter({
+      async createPayment() {
+        throw new Error('Gateway down');
+      },
+    });
+
+    await expect(
+      placeOrderAtomic(makeBaseCheckoutInput(), null, {
+        idempotencyKey: 'idem-savepoint-comp-1',
+        sql: wrappedSql,
+        paymentAdapter: failingPayment,
+        rateLimiter: allowAllRateLimiter,
+        turnstileVerifier: passTurnstile,
+      }),
+    ).rejects.toMatchObject({ statusCode: 502 });
+
+    expect(savepointCalls).toBeGreaterThanOrEqual(2);
+    expect(throwCount).toBeGreaterThanOrEqual(2);
+    expect(sim.state.orders[0]?.status).toBe('Dibatalkan');
+    expect(
+      sim.state.variants.find((v) => v.id === VARIANT_FIJNE_200)!.stock,
+    ).toBe(stockBefore);
+  });
 });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)(

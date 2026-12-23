@@ -76,7 +76,7 @@ export function OrderDetailView({
   const hasQrString =
     order.status === 'Menunggu Pembayaran' &&
     Boolean(order.qrString && order.qrString.trim());
-  const qrPayload = hasQrString && order.qrString ? order.qrString : '';
+  const qrPayload = hasQrString && order.qrString ? order.qrString.trim() : '';
   const qrDataUrl =
     qrPayload && qrState?.payload === qrPayload ? qrState.dataUrl : null;
 

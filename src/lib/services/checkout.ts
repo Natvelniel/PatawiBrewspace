@@ -755,7 +755,13 @@ export async function placeOrderAtomic(
           ${null},
           ${initialStatus},
           ${actor?.userId ?? null},
-          ${isCod ? 'Pesanan COD / bayar di kedai dibuat' : 'Pesanan dibuat, menunggu pembayaran'}
+          ${
+            isCod
+              ? 'Pesanan COD / bayar di kedai dibuat'
+              : isZeroTotal
+                ? 'Pesanan dibuat dan lunas via voucher'
+                : 'Pesanan dibuat, menunggu pembayaran'
+          }
         )
       `;
 
@@ -882,6 +888,18 @@ export async function placeOrderAtomic(
             );
           }
           const sortedRestockIds = Array.from(restockByVariant.keys()).sort();
+          const runOptionalInSavepoint = async (
+            fn: (db: typeof tx) => Promise<void>,
+          ) => {
+            const maybeSavepoint = tx as unknown as {
+              savepoint?: (cb: (sp: typeof tx) => Promise<unknown>) => Promise<unknown>;
+            };
+            if (typeof maybeSavepoint.savepoint === 'function') {
+              await maybeSavepoint.savepoint(fn);
+            } else {
+              await fn(tx);
+            }
+          };
           for (const variantId of sortedRestockIds) {
             const qty = restockByVariant.get(variantId)!;
             const restored = await tx<{ id: string; stock: number }[]>`
@@ -892,10 +910,7 @@ export async function placeOrderAtomic(
             `;
             const balanceAfter = restored[0] ? Number(restored[0].stock) : 0;
             try {
-              const maybeSavepoint = tx as unknown as {
-                savepoint?: (cb: (sp: typeof tx) => Promise<unknown>) => Promise<unknown>;
-              };
-              const insertMovement = async (db: typeof tx) => {
+              await runOptionalInSavepoint(async (db) => {
                 await db`
                   INSERT INTO public.stock_movements (
                     variant_id, order_id, delta, balance_after, reason, note, actor_id
@@ -909,21 +924,13 @@ export async function placeOrderAtomic(
                     ${null}
                   )
                 `;
-              };
-              if (typeof maybeSavepoint.savepoint === 'function') {
-                await maybeSavepoint.savepoint(insertMovement);
-              } else {
-                await insertMovement(tx);
-              }
+              });
             } catch {
               // Lightweight test simulators may omit full stock_movements insert support.
             }
           }
           try {
-            const maybeSavepoint = tx as unknown as {
-              savepoint?: (cb: (sp: typeof tx) => Promise<unknown>) => Promise<unknown>;
-            };
-            const insertLog = async (db: typeof tx) => {
+            await runOptionalInSavepoint(async (db) => {
               await db`
                 INSERT INTO public.order_status_logs (
                   order_id, from_status, to_status, actor_id, note
@@ -935,12 +942,7 @@ export async function placeOrderAtomic(
                   ${'Pembatalan otomatis: gagal membuat tautan pembayaran'}
                 )
               `;
-            };
-            if (typeof maybeSavepoint.savepoint === 'function') {
-              await maybeSavepoint.savepoint(insertLog);
-            } else {
-              await insertLog(tx);
-            }
+            });
           } catch {
             // Keep compensation resilient without aborting outer transaction.
           }

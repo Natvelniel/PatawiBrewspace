@@ -268,7 +268,11 @@ export function buildBrewSpaceOrderSteps(params: {
   paidAt: string | null;
   createdAt: string;
 }): BrewSpaceOrderStepDto[] {
-  const isPaid = params.paymentStatus === 'paid' || params.status !== 'Menunggu Pembayaran';
+  const isCancelledOrExpired =
+    params.status === 'Dibatalkan' || params.status === 'Kedaluwarsa';
+  const isPaid =
+    params.paymentStatus === 'paid' ||
+    (!isCancelledOrExpired && params.status !== 'Menunggu Pembayaran');
   const isDelivery = params.fulfillmentType === 'delivery';
   const isJne = params.courierService.startsWith('jne');
 
