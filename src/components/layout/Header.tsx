@@ -17,9 +17,8 @@ interface HeaderProps {
 }
 
 const DESKTOP_LINKS = [
-  { href: '/', label: 'Katalog' },
-  { href: '/menu', label: 'QR Menu' },
-  { href: '/account#orders', label: 'Pesanan' },
+  { href: '/?tab=catalog', label: 'Katalog' },
+  { href: '/?tab=tracking', label: 'Pesanan' },
 ] as const;
 
 export function Header({ storeStatus: storeStatusProp }: HeaderProps) {

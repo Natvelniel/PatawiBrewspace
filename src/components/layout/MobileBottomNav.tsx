@@ -27,25 +27,19 @@ export function MobileBottomNav({
 
   const items = [
     {
-      href: '/',
+      href: '/?tab=catalog',
       label: 'Katalog',
       active: pathname === '/',
       icon: CoffeeBean,
     },
     {
-      href: '/menu',
-      label: 'QR Menu',
-      active: pathname.startsWith('/menu'),
-      icon: QrCode,
-    },
-    {
-      href: '/account#orders',
+      href: '/?tab=tracking',
       label: 'Pesanan',
       active: pathname.startsWith('/account') || pathname.startsWith('/orders'),
       icon: Receipt,
     },
     {
-      href: '/cart',
+      href: '/?tab=cart',
       label: 'Keranjang',
       active: pathname.startsWith('/cart') || pathname.startsWith('/checkout'),
       icon: ShoppingBag,

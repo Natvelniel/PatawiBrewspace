@@ -497,6 +497,7 @@ export async function listAdminMembers(
       END ASC,
       updated_at DESC,
       created_at DESC
+    LIMIT 200
   `;
 
   return { items: rows.map(mapAdminMemberRow) };

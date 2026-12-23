@@ -585,7 +585,19 @@ const BrewSpaceContext = createContext<BrewSpaceContextValue | undefined>(undefi
 export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isStaffRoute = Boolean(pathname?.startsWith('/admin'));
-  const [activeTab, setActiveTab] = useState<BrewActiveTab>('home');
+  const [activeTab, setActiveTabState] = useState<BrewActiveTab>('home');
+
+  const setActiveTab = useCallback((tab: BrewActiveTab) => {
+    setActiveTabState(tab);
+    if (typeof window !== 'undefined' && window.location.pathname === '/') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('tab') || url.searchParams.has('orderId')) {
+        url.searchParams.delete('tab');
+        url.searchParams.delete('orderId');
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    }
+  }, []);
 
   // Support deep links such as /?tab=catalog (used by legacy route redirects & soft nav).
   useEffect(() => {
@@ -599,7 +611,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       'profile',
     ];
     if (rawTab && validTabs.includes(rawTab as BrewActiveTab)) {
-      setActiveTab(rawTab as BrewActiveTab);
+      setActiveTabState(rawTab as BrewActiveTab);
     }
   }, [isStaffRoute, pathname]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1835,19 +1847,25 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     return mapped;
   };
 
-  const refreshSingleOrder = async (
-    orderId: string,
-    token?: string | null,
-  ): Promise<BrewOrderView | null> => {
-    const qs = token ? `?token=${encodeURIComponent(token)}` : '';
-    const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}${qs}`, {
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { order?: OrderDetail };
-    if (!json.order) return null;
-    return mapOrderDetailToBrew(json.order, productsById, token);
-  };
+  const refreshSingleOrder = useCallback(
+    async (
+      orderId: string,
+      token?: string | null,
+    ): Promise<BrewOrderView | null> => {
+      const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+      const res = await fetch(
+        `/api/orders/${encodeURIComponent(orderId)}${qs}`,
+        {
+          cache: 'no-store',
+        },
+      );
+      if (!res.ok) return null;
+      const json = (await res.json()) as { order?: OrderDetail };
+      if (!json.order) return null;
+      return mapOrderDetailToBrew(json.order, productsById, token);
+    },
+    [productsById],
+  );
 
   const resendInvoiceEmail = async (
     orderId: string,

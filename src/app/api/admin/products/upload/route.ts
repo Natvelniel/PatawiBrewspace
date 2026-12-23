@@ -62,14 +62,14 @@ export async function POST(request: Request) {
   assertRuntimeConfig();
 
   try {
-    await requireAdmin(request);
-
     const limited = await enforceRateLimit(request, {
       prefix: 'admin-image-upload',
       limit: 20,
       windowMs: 5 * 60_000,
     });
     if (limited) return limited;
+
+    await requireAdmin(request);
 
     const contentType = request.headers.get('content-type') ?? '';
     if (!contentType.toLowerCase().includes('multipart/form-data')) {

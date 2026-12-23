@@ -294,7 +294,10 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
   );
 
   useEffect(() => {
-    if (cart.length === 0) {
+    if (
+      cart.length === 0 ||
+      (deliveryType === 'delivery' && checkoutDraft.destCity.trim().length < 3)
+    ) {
       setQuote(null);
       setQuoteError(null);
       return;
@@ -337,7 +340,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [cart.length, quotePayloadKey]);
+  }, [cart.length, quotePayloadKey, deliveryType, checkoutDraft.destCity]);
 
   const shippingFee = deliveryType === 'pickup' ? 0 : (quote?.shippingCost ?? 0);
   const grandTotal = total + shippingFee;
@@ -1237,6 +1240,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                             address: '',
                             destCity: '',
                             postalCode: '',
+                            note: '',
                           }));
                         }}
                         className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold border transition-colors ${
@@ -1265,6 +1269,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                           address: '',
                           destCity: '',
                           postalCode: '',
+                          note: '',
                         }));
                       }}
                       className="font-semibold text-[var(--color-danger)] hover:underline shrink-0"
@@ -1290,6 +1295,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                       setCheckoutDraft((prev) => ({
                         ...prev,
                         address: e.target.value,
+                        note: selectedAddressId ? '' : prev.note,
                       }));
                       clearFieldError('address');
                     }}
@@ -1354,6 +1360,29 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                       className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="checkout-note"
+                    className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
+                  >
+                    Catatan Kurir (Opsional)
+                  </label>
+                  <input
+                    id="checkout-note"
+                    type="text"
+                    maxLength={200}
+                    value={checkoutDraft.note}
+                    onChange={(e) =>
+                      setCheckoutDraft((prev) => ({
+                        ...prev,
+                        note: e.target.value,
+                      }))
+                    }
+                    placeholder="Contoh: Titip satpam, gerbang hijau..."
+                    className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
+                  />
                 </div>
 
                 {isLoggedIn && !selectedAddressId && addresses.length < 5 && (

@@ -10,6 +10,7 @@ import {
   type Icon as PhosphorIcon,
   List,
   Receipt,
+  SignOut,
   Stack,
   Storefront,
   Tag,
@@ -29,6 +30,7 @@ import {
   useDialogFocusRestore,
   useDialogKeyTrap,
 } from '@/components/admin/dialog-utils';
+import { createSupabaseBrowserClient } from '@/lib/auth/supabase-browser';
 
 export interface AdminShellProps {
   children: ReactNode;
@@ -254,6 +256,28 @@ function NavListContent({
             Lihat Toko
           </span>
         </Link>
+
+        <button
+          type="button"
+          title={collapsed ? 'Keluar' : undefined}
+          onClick={async () => {
+            onNavigate?.();
+            try {
+              const supabase = createSupabaseBrowserClient();
+              await supabase.auth.signOut();
+            } finally {
+              window.location.assign('/');
+            }
+          }}
+          className={`flex w-full min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] border border-red-400/25 bg-[var(--ptw-espresso-950)]/35 px-3 py-2 text-sm font-medium text-red-200 transition-colors duration-150 hover:border-red-300/50 hover:bg-red-950/50 hover:text-red-100 ${
+            collapsed ? 'justify-center px-2' : ''
+          }`}
+        >
+          <SignOut size={19} aria-hidden="true" className="shrink-0" />
+          <span className={collapsed ? 'sr-only' : 'truncate'}>
+            Keluar
+          </span>
+        </button>
 
         {!collapsed && (adminName || adminEmail) && (
           <div className="flex items-center gap-2.5 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-cream-100)]/10 bg-[var(--ptw-espresso-950)]/65 px-3 py-2.5 text-xs shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]">
