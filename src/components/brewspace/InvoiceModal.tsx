@@ -7,6 +7,8 @@ import {
   X,
   DownloadSimple,
   CheckCircle,
+  Clock,
+  XCircle,
   Envelope,
 } from '@phosphor-icons/react';
 import {
@@ -145,16 +147,56 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               <span className="text-xs text-[var(--color-text-muted)] block tabular-nums">
                 {order.date}
               </span>
-              <span
-                className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                  order.isPaymentVerified
-                    ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
-                    : 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]'
-                }`}
-              >
-                <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                {order.isPaymentVerified ? 'LUNAS' : 'MENUNGGU BAYAR'}
-              </span>
+              {(() => {
+                const pStatus = order.raw.paymentStatus;
+                const dStatus = order.dbStatus;
+                if (order.isPaymentVerified) {
+                  return (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--color-success-bg)] text-[var(--color-success)]">
+                      <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      LUNAS
+                    </span>
+                  );
+                }
+                if (pStatus === 'refunded') {
+                  return (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--color-bg-oat)] text-[var(--color-text-secondary)]">
+                      <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      REFUND
+                    </span>
+                  );
+                }
+                if (dStatus === 'Dibatalkan') {
+                  return (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
+                      <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      DIBATALKAN
+                    </span>
+                  );
+                }
+                if (dStatus === 'Kedaluwarsa' || pStatus === 'expired') {
+                  return (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
+                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                      KEDALUWARSA
+                    </span>
+                  );
+                }
+                if (pStatus === 'failed') {
+                  return (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
+                      <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      GAGAL
+                    </span>
+                  );
+                }
+                return (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--color-warning-bg)] text-[var(--color-warning)]">
+                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                    MENUNGGU BAYAR
+                  </span>
+                );
+              })()}
             </div>
           </div>
 

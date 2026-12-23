@@ -928,7 +928,6 @@
   .ptw-admin-sidebar {
     background-color: #1F120C;
     border-right: 1px solid rgba(253, 184, 130, 0.12);
-    transition: width 260ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   .ptw-admin-card {

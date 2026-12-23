@@ -473,8 +473,10 @@ class XenditPaymentAdapter implements PaymentAdapter {
 
     const record = (payload ?? {}) as Record<string, unknown>;
     const orderId = String(record.external_id ?? '');
-    const eventId = String(record.id ?? `xendit:${orderId}`);
     const status = String(record.status ?? '').toUpperCase();
+    const eventId = String(
+      record.id ?? `xendit:${orderId}:${status || 'unknown'}`,
+    );
     if (!orderId) {
       throw new PaymentSignatureError('Invalid Xendit webhook payload');
     }
@@ -484,7 +486,11 @@ class XenditPaymentAdapter implements PaymentAdapter {
         ? 'paid'
         : status === 'EXPIRED'
           ? 'expired'
-          : 'pending';
+          : status === 'FAILED' || status === 'CANCELLED'
+            ? 'failed'
+            : status === 'REFUNDED'
+              ? 'refunded'
+              : 'pending';
 
     const rawAmount = record.paid_amount ?? record.amount;
     const parsedAmount =

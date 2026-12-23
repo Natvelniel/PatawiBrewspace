@@ -726,7 +726,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    if (typeof window !== 'undefined') {
+    if (!currentUser && typeof window !== 'undefined') {
       try {
         const rawGuest = localStorage.getItem(GUEST_ORDERS_STORAGE_KEY);
         const guestRefs: GuestOrderRef[] = rawGuest ? JSON.parse(rawGuest) : [];
@@ -1089,11 +1089,13 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setCurrentUser(null);
       setAddresses([]);
+      setOrders([]);
       setIsMemberActive(false);
       setCheckoutDraft(DEFAULT_CHECKOUT_DRAFT);
       if (typeof window !== 'undefined') {
         try {
           sessionStorage.removeItem(CHECKOUT_DRAFT_STORAGE_KEY);
+          localStorage.removeItem(GUEST_ORDERS_STORAGE_KEY);
           const savedFavs = localStorage.getItem(GUEST_FAV_STORAGE_KEY);
           setFavorites(savedFavs ? JSON.parse(savedFavs) : []);
         } catch {
@@ -1803,7 +1805,7 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    if (json.token && typeof window !== 'undefined') {
+    if (!currentUser && json.token && typeof window !== 'undefined') {
       try {
         const rawGuest = localStorage.getItem(GUEST_ORDERS_STORAGE_KEY);
         const existing: GuestOrderRef[] = rawGuest ? JSON.parse(rawGuest) : [];

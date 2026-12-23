@@ -226,7 +226,6 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
       }
 
       if (!addrPrefilledRef.current && addresses.length > 0) {
-        addrPrefilledRef.current = true;
         const defaultAddr =
           addresses.find((a) => a.isDefault) ?? addresses[0] ?? null;
         if (
@@ -235,6 +234,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
           !checkoutDraft.destCity.trim()
         ) {
           const timer = window.setTimeout(() => {
+            addrPrefilledRef.current = true;
             setSelectedAddressId(defaultAddr.id);
             setCheckoutDraft((prev) => ({
               ...prev,
@@ -251,6 +251,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
           }, 0);
           return () => window.clearTimeout(timer);
         }
+        addrPrefilledRef.current = true;
       }
       return;
     }
@@ -325,6 +326,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
         const data = (await res.json().catch(() => ({}))) as
           | ShippingQuoteResult
           | { error?: string };
+        if (controller.signal.aborted) return;
         if (!res.ok) {
           setQuote(null);
           setQuoteError(
@@ -340,7 +342,9 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
           setQuoteError('Gagal memuat estimasi ongkir. Periksa koneksi Anda.');
         }
       } finally {
-        setQuoteLoading(false);
+        if (!controller.signal.aborted) {
+          setQuoteLoading(false);
+        }
       }
     }, 250);
 
@@ -587,7 +591,11 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
         }
       }
 
-      setPendingOrder(created);
+      if (created.order.isPaymentVerified) {
+        setConfirmedOrder(created.order);
+      } else {
+        setPendingOrder(created);
+      }
     } catch (err) {
       if (isTurnstileActive) {
         setTurnstileToken('');

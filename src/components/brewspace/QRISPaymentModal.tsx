@@ -64,19 +64,28 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
 }) => {
   const { simulateOrderPayment, refreshSingleOrder, showToast } =
     useBrewSpace();
-  const [secondsLeft, setSecondsLeft] = useState<number>(() => {
-    if (order.raw.expiresAt) {
-      return Math.max(
-        0,
-        Math.floor((new Date(order.raw.expiresAt).getTime() - Date.now()) / 1000),
-      );
-    }
-    return 300;
-  });
+  const parseExpiresSeconds = (expiresAt?: string | null): number => {
+    if (!expiresAt) return 300;
+    const ms = new Date(expiresAt).getTime();
+    if (!Number.isFinite(ms)) return 300;
+    return Math.max(0, Math.floor((ms - Date.now()) / 1000));
+  };
+
+  const [secondsLeft, setSecondsLeft] = useState<number>(() =>
+    parseExpiresSeconds(order.raw.expiresAt),
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [qrState, setQrState] = useState<{ payload: string; dataUrl: string } | null>(null);
+  const mountedRef = useRef(true);
   const isExpired = secondsLeft <= 0;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const captureOpener = useDialogFocusRestore(true);
@@ -87,11 +96,13 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
     onClose,
   });
 
-  const hasRealQrPayload = Boolean(order.qrString?.trim() || order.paymentUrl?.trim());
-  const qrPayload =
-    order.qrString?.trim() ||
-    order.paymentUrl?.trim() ||
-    '';
+  // Only encode genuine QRIS strings (never Snap/Xendit redirect URLs) as scannable QRIS images.
+  const qrPayload = order.qrString?.trim() || '';
+  const hasRealQrPayload = Boolean(qrPayload);
+  const qrDataUrl =
+    hasRealQrPayload && qrState?.payload === qrPayload
+      ? qrState.dataUrl
+      : null;
 
   useEffect(() => {
     if (!hasRealQrPayload || !qrPayload) {
@@ -104,10 +115,10 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
       color: { dark: '#26160F', light: '#FFFFFF' },
     })
       .then((url) => {
-        if (!cancelled) setQrDataUrl(url);
+        if (!cancelled) setQrState({ payload: qrPayload, dataUrl: url });
       })
       .catch(() => {
-        if (!cancelled) setQrDataUrl(null);
+        if (!cancelled) setQrState(null);
       });
     return () => {
       cancelled = true;
@@ -217,6 +228,7 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
         downloadUrl = canvas.toDataURL('image/png');
       }
 
+      if (!mountedRef.current) return;
       const link = document.createElement('a');
       link.href = downloadUrl;
       link.download = filename;
@@ -225,9 +237,13 @@ export const QRISPaymentModal: React.FC<QRISPaymentModalProps> = ({
       link.remove();
       showToast('QRIS berhasil diunduh.');
     } catch {
-      showToast('Gagal mengunduh gambar QRIS.');
+      if (mountedRef.current) {
+        showToast('Gagal mengunduh gambar QRIS.');
+      }
     } finally {
-      setIsDownloading(false);
+      if (mountedRef.current) {
+        setIsDownloading(false);
+      }
     }
   };
 

@@ -892,37 +892,57 @@ export async function placeOrderAtomic(
             `;
             const balanceAfter = restored[0] ? Number(restored[0].stock) : 0;
             try {
-              await tx`
-                INSERT INTO public.stock_movements (
-                  variant_id, order_id, delta, balance_after, reason, note, actor_id
-                ) VALUES (
-                  ${variantId}::uuid,
-                  ${txResult.orderId},
-                  ${qty},
-                  ${balanceAfter},
-                  ${'order_cancel_restock'},
-                  ${`Restock otomatis karena gagal membuat tautan pembayaran ${txResult.orderId}`},
-                  ${null}
-                )
-              `;
+              const maybeSavepoint = tx as unknown as {
+                savepoint?: (cb: (sp: typeof tx) => Promise<unknown>) => Promise<unknown>;
+              };
+              const insertMovement = async (db: typeof tx) => {
+                await db`
+                  INSERT INTO public.stock_movements (
+                    variant_id, order_id, delta, balance_after, reason, note, actor_id
+                  ) VALUES (
+                    ${variantId}::uuid,
+                    ${txResult.orderId},
+                    ${qty},
+                    ${balanceAfter},
+                    ${'order_cancel_restock'},
+                    ${`Restock otomatis karena gagal membuat tautan pembayaran ${txResult.orderId}`},
+                    ${null}
+                  )
+                `;
+              };
+              if (typeof maybeSavepoint.savepoint === 'function') {
+                await maybeSavepoint.savepoint(insertMovement);
+              } else {
+                await insertMovement(tx);
+              }
             } catch {
               // Lightweight test simulators may omit full stock_movements insert support.
             }
           }
           try {
-            await tx`
-              INSERT INTO public.order_status_logs (
-                order_id, from_status, to_status, actor_id, note
-              ) VALUES (
-                ${txResult.orderId},
-                ${'Menunggu Pembayaran'},
-                ${'Dibatalkan'},
-                ${null},
-                ${'Pembatalan otomatis: gagal membuat tautan pembayaran'}
-              )
-            `;
+            const maybeSavepoint = tx as unknown as {
+              savepoint?: (cb: (sp: typeof tx) => Promise<unknown>) => Promise<unknown>;
+            };
+            const insertLog = async (db: typeof tx) => {
+              await db`
+                INSERT INTO public.order_status_logs (
+                  order_id, from_status, to_status, actor_id, note
+                ) VALUES (
+                  ${txResult.orderId},
+                  ${'Menunggu Pembayaran'},
+                  ${'Dibatalkan'},
+                  ${null},
+                  ${'Pembatalan otomatis: gagal membuat tautan pembayaran'}
+                )
+              `;
+            };
+            if (typeof maybeSavepoint.savepoint === 'function') {
+              await maybeSavepoint.savepoint(insertLog);
+            } else {
+              await insertLog(tx);
+            }
           } catch {
-            // Keep compensation resilient.
+            // Keep compensation resilient without aborting outer transaction.
           }
           if (cancelled[0].voucher_code) {
             await tx`

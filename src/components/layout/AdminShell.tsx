@@ -485,7 +485,7 @@ export function AdminShell({
 
       <aside
         aria-label="Navigasi Admin"
-        className={`ptw-admin-sidebar hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--ptw-espresso-950)] md:text-[var(--ptw-cream-100)] md:transition-[width] md:duration-[460ms] md:ease-[cubic-bezier(0.22,1,0.36,1)] md:will-change-[width] ${
+        className={`ptw-admin-sidebar hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--ptw-espresso-950)] md:text-[var(--ptw-cream-100)] md:transition-[width] md:duration-[460ms] md:ease-[cubic-bezier(0.22,1,0.36,1)] md:will-change-[width] motion-reduce:transition-none ${
           isCollapsed ? 'md:w-20' : 'md:w-64'
         }`}
       >
@@ -525,7 +525,7 @@ export function AdminShell({
               size={18}
               weight="bold"
               aria-hidden="true"
-              className={`transition-transform duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`transition-transform duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 isCollapsed ? 'rotate-180' : 'rotate-0'
               }`}
             />

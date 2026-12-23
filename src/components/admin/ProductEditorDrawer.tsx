@@ -973,15 +973,22 @@ export function ProductEditorDrawer({
 }: ProductEditorDrawerProps) {
   const captureOpener = useDialogFocusRestore(open, triggerElement);
   const [prevOpen, setPrevOpen] = useState(open);
+  const [prevProduct, setPrevProduct] = useState<ProductDto | null>(product);
+  const [createEpoch, setCreateEpoch] = useState(0);
   const [mounted, setMounted] = useState(open);
   const [snapshot, setSnapshot] = useState<ProductDto | null>(product);
   const closeTimerRef = useRef<number | null>(null);
 
-  if (open !== prevOpen) {
+  if (open !== prevOpen || (open && product !== prevProduct)) {
+    const isReopeningCreate = open && !prevOpen && !product;
     setPrevOpen(open);
+    setPrevProduct(product);
     if (open) {
       setSnapshot(product);
       setMounted(true);
+      if (isReopeningCreate) {
+        setCreateEpoch((e) => e + 1);
+      }
     }
   }
 
@@ -1002,6 +1009,7 @@ export function ProductEditorDrawer({
     return () => {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
       }
     };
   }, [open, mounted]);
@@ -1012,7 +1020,7 @@ export function ProductEditorDrawer({
 
   return (
     <ProductEditorDialog
-      key={snapshot ? `${snapshot.id}-v${snapshot.version}` : 'create-product'}
+      key={snapshot ? snapshot.id : `create-product-${createEpoch}`}
       open={open}
       product={snapshot}
       categories={categories}

@@ -66,7 +66,7 @@ export function OrderDetailView({
     base: OrderDetail;
     next: OrderDetail;
   } | null>(null);
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [qrState, setQrState] = useState<{ payload: string; dataUrl: string } | null>(null);
 
   const order =
     orderOverride && orderOverride.base === initialOrder
@@ -76,27 +76,30 @@ export function OrderDetailView({
   const hasQrString =
     order.status === 'Menunggu Pembayaran' &&
     Boolean(order.qrString && order.qrString.trim());
+  const qrPayload = hasQrString && order.qrString ? order.qrString : '';
+  const qrDataUrl =
+    qrPayload && qrState?.payload === qrPayload ? qrState.dataUrl : null;
 
   useEffect(() => {
-    if (!hasQrString || !order.qrString) {
+    if (!qrPayload) {
       return;
     }
     let cancelled = false;
-    QRCode.toDataURL(order.qrString, {
+    QRCode.toDataURL(qrPayload, {
       width: 240,
       margin: 2,
       color: { dark: '#26160F', light: '#FFFFFF' },
     })
       .then((url) => {
-        if (!cancelled) setQrDataUrl(url);
+        if (!cancelled) setQrState({ payload: qrPayload, dataUrl: url });
       })
       .catch(() => {
-        if (!cancelled) setQrDataUrl(null);
+        if (!cancelled) setQrState(null);
       });
     return () => {
       cancelled = true;
     };
-  }, [hasQrString, order.qrString]);
+  }, [qrPayload]);
 
   const paymentBadgeClasses =
     order.paymentStatus === 'paid'

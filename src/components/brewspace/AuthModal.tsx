@@ -395,7 +395,8 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                       <input
                         id="auth-full-name"
                         type="text"
-                        autoComplete="name"
+                        autoComplete={authMode === 'register' ? 'name' : 'off'}
+                        disabled={authMode !== 'register'}
                         tabIndex={authMode === 'register' ? 0 : -1}
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
@@ -454,6 +455,12 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                         onFocus={() => {
                           if (pwAnimMode) cancelPwAnim();
                         }}
+                        onMouseDown={() => {
+                          if (pwAnimMode) cancelPwAnim();
+                        }}
+                        onClick={() => {
+                          if (pwAnimMode) cancelPwAnim();
+                        }}
                         placeholder={
                           authMode === 'register'
                             ? 'Minimal 8 karakter'
@@ -471,11 +478,10 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     </div>
                     <button
                       type="button"
+                      aria-pressed={showPassword}
                       onClick={handleTogglePassword}
                       className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] active:scale-90 transition-transform duration-150"
-                      aria-label={
-                        showPassword ? 'Sembunyikan password' : 'Tampilkan password'
-                      }
+                      aria-label="Tampilkan password"
                     >
                       <span
                         key={eyeWinkSeed}
