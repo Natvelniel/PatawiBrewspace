@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 type IntroPhase = 'playing' | 'exit' | 'done';
 
@@ -34,9 +34,10 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
     };
   }, [phase]);
 
-  // Dismiss synchronously before paint on repeat visits in the same session.
-  useLayoutEffect(() => {
-    if (typeof window === 'undefined') return;
+  // Combine repeat-visit/reduced-motion bypass and intro playback in one SSR-safe effect.
+  useEffect(() => {
+    if (typeof window === 'undefined' || phase === 'done') return;
+
     const alreadySeen = (() => {
       try {
         return sessionStorage.getItem('ptw_intro_seen_v1') === '1';
@@ -49,23 +50,12 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
       alreadySeen ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      triggerRevealOnce();
-      setPhase('done');
+      const tImmediate = window.setTimeout(() => {
+        triggerRevealOnce();
+        setPhase('done');
+      }, 0);
+      return () => window.clearTimeout(tImmediate);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || phase === 'done') return;
-
-    const alreadySeen = (() => {
-      try {
-        return sessionStorage.getItem('ptw_intro_seen_v1') === '1';
-      } catch {
-        return false;
-      }
-    })();
-    if (alreadySeen) return;
 
     try {
       sessionStorage.setItem('ptw_intro_seen_v1', '1');

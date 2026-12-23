@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   X,
@@ -33,9 +33,13 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [pwAnimMode, setPwAnimMode] = useState<'reveal' | 'hide' | null>(null);
+  const [pwAnimSeed, setPwAnimSeed] = useState(0);
+  const [eyeWinkSeed, setEyeWinkSeed] = useState(0);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const pwAnimTimerRef = useRef<number | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const captureOpener = useDialogFocusRestore(true);
@@ -45,6 +49,103 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     onCaptureOpener: captureOpener,
     onClose,
   });
+
+  useEffect(() => {
+    return () => {
+      if (pwAnimTimerRef.current !== null) {
+        window.clearTimeout(pwAnimTimerRef.current);
+      }
+    };
+  }, []);
+
+  const cancelPwAnim = useCallback(() => {
+    if (pwAnimTimerRef.current !== null) {
+      window.clearTimeout(pwAnimTimerRef.current);
+      pwAnimTimerRef.current = null;
+    }
+    setPwAnimMode(null);
+  }, []);
+
+  const handleTogglePassword = () => {
+    const nextShow = !showPassword;
+    setShowPassword(nextShow);
+    setEyeWinkSeed((s) => s + 1);
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!password || prefersReduced) {
+      cancelPwAnim();
+      return;
+    }
+
+    if (pwAnimTimerRef.current !== null) {
+      window.clearTimeout(pwAnimTimerRef.current);
+    }
+
+    const chars = Array.from(password);
+    const staggerMs = nextShow
+      ? Math.min(46, Math.max(20, Math.round(760 / Math.max(chars.length, 1))))
+      : Math.min(28, Math.max(14, Math.round(420 / Math.max(chars.length, 1))));
+    const charDurationMs = nextShow ? 380 : 280;
+    const totalMs = Math.max(chars.length - 1, 0) * staggerMs + charDurationMs + 40;
+
+    setPwAnimMode(nextShow ? 'reveal' : 'hide');
+    setPwAnimSeed((s) => s + 1);
+    pwAnimTimerRef.current = window.setTimeout(() => {
+      setPwAnimMode(null);
+      pwAnimTimerRef.current = null;
+    }, totalMs);
+  };
+
+  const renderAnimatedPassword = () => {
+    if (!pwAnimMode || !password) return null;
+    const chars = Array.from(password);
+    const isReveal = pwAnimMode === 'reveal';
+    const staggerMs = isReveal
+      ? Math.min(46, Math.max(20, Math.round(760 / Math.max(chars.length, 1))))
+      : Math.min(28, Math.max(14, Math.round(420 / Math.max(chars.length, 1))));
+
+    return (
+      <span
+        key={pwAnimSeed}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-sm text-[var(--color-text-primary)]"
+      >
+        {chars.map((ch, idx) => {
+          const orderIdx = isReveal ? idx : chars.length - 1 - idx;
+          const delayMs = orderIdx * staggerMs;
+          const tilt = idx % 2 === 0 ? -1 : 1;
+          const displayChar = ch === ' ' ? '\u00A0' : ch;
+          return (
+            <span
+              key={idx}
+              className="relative inline-flex items-center justify-center"
+              style={{ ['--ptw-tilt' as string]: tilt }}
+            >
+              <span
+                className={`inline-block ${
+                  isReveal ? 'ptw-pw-char-in' : 'ptw-pw-char-out'
+                }`}
+                style={{ animationDelay: `${delayMs}ms` }}
+              >
+                {displayChar}
+              </span>
+              <span
+                className={`pointer-events-none absolute inset-0 flex items-center justify-center font-bold ${
+                  isReveal ? 'ptw-pw-dot-out' : 'ptw-pw-dot-in'
+                }`}
+                style={{ animationDelay: `${delayMs}ms` }}
+              >
+                •
+              </span>
+            </span>
+          );
+        })}
+      </span>
+    );
+  };
 
   const maskEmail = (em: string) => {
     const parts = em.split('@');
@@ -118,7 +219,8 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             <div>
               <h2
                 id="ptw-auth-modal-title"
-                className="font-serif text-lg font-bold text-[var(--color-text-primary)] leading-tight"
+                key={isLoggedIn ? 'logged-in' : authMode}
+                className="font-serif text-lg font-bold text-[var(--color-text-primary)] leading-tight ptw-auth-copy-in"
               >
                 {isLoggedIn
                   ? 'Akun Patawi Coffee'
@@ -199,37 +301,49 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </div>
           ) : (
             <>
-              <div className="bg-[var(--color-bg-oat)] p-1 rounded-[14px] grid grid-cols-2 gap-1 text-xs">
-                <button
-                  type="button"
-                  aria-pressed={authMode === 'login'}
-                  onClick={() => {
-                    setAuthMode('login');
-                    setErrorMsg(null);
-                  }}
-                  className={`min-h-[44px] rounded-[10px] font-semibold transition-colors ${
-                    authMode === 'login'
-                      ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)]'
-                      : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  Masuk
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={authMode === 'register'}
-                  onClick={() => {
-                    setAuthMode('register');
-                    setErrorMsg(null);
-                  }}
-                  className={`min-h-[44px] rounded-[10px] font-semibold transition-colors ${
-                    authMode === 'register'
-                      ? 'bg-[var(--color-bg-anchor)] text-[var(--ptw-gold-200)]'
-                      : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  Daftar Baru
-                </button>
+              <div className="bg-[var(--color-bg-oat)] p-1 rounded-[14px] text-xs">
+                <div className="relative grid grid-cols-2">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-[10px] bg-[var(--color-bg-anchor)] shadow-[0_6px_14px_-6px_rgba(38,22,15,0.48)] transition-transform duration-[420ms] ease-[cubic-bezier(0.34,1.32,0.64,1)] will-change-transform"
+                    style={{
+                      transform:
+                        authMode === 'register'
+                          ? 'translate3d(100%, 0, 0)'
+                          : 'translate3d(0%, 0, 0)',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={authMode === 'login'}
+                    onClick={() => {
+                      setAuthMode('login');
+                      setErrorMsg(null);
+                    }}
+                    className={`relative z-10 min-h-[44px] rounded-[10px] font-semibold transition-colors duration-[260ms] ${
+                      authMode === 'login'
+                        ? 'text-[var(--ptw-gold-200)]'
+                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                    }`}
+                  >
+                    Masuk
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={authMode === 'register'}
+                    onClick={() => {
+                      setAuthMode('register');
+                      setErrorMsg(null);
+                    }}
+                    className={`relative z-10 min-h-[44px] rounded-[10px] font-semibold transition-colors duration-[260ms] ${
+                      authMode === 'register'
+                        ? 'text-[var(--ptw-gold-200)]'
+                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                    }`}
+                  >
+                    Daftar Baru
+                  </button>
+                </div>
               </div>
 
               {errorMsg && (
@@ -250,8 +364,15 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               )}
 
               <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
-                {authMode === 'register' && (
-                  <div>
+                <div
+                  aria-hidden={authMode !== 'register'}
+                  className={`grid transition-[grid-template-rows,opacity,transform,margin] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    authMode === 'register'
+                      ? 'grid-rows-[1fr] translate-y-0 opacity-100'
+                      : 'pointer-events-none !-mt-0 grid-rows-[0fr] -translate-y-2 opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
                     <label
                       htmlFor="auth-full-name"
                       className="text-xs font-bold text-[var(--color-text-primary)] block mb-1"
@@ -263,15 +384,16 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                       <input
                         id="auth-full-name"
                         type="text"
+                        tabIndex={authMode === 'register' ? 0 : -1}
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Nama lengkap Anda"
-                        required
+                        required={authMode === 'register'}
                         className="w-full bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-hidden"
                       />
                     </div>
                   </div>
-                )}
+                </div>
 
                 <div>
                   <label
@@ -304,36 +426,54 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   </label>
                   <div className="flex items-center gap-2 bg-white border border-[var(--color-border-strong)] rounded-[12px] pl-3 pr-1 min-h-[46px] focus-within:ring-2 focus-within:ring-[var(--color-accent)]">
                     <Lock className="w-4 h-4 text-[var(--color-text-accent)] shrink-0" aria-hidden="true" />
-                    <input
-                      id="auth-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={
-                        authMode === 'login' ? 'current-password' : 'new-password'
-                      }
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={
-                        authMode === 'register'
-                          ? 'Minimal 8 karakter'
-                          : 'Masukkan password'
-                      }
-                      minLength={authMode === 'register' ? 8 : undefined}
-                      required
-                      className="w-full bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-hidden"
-                    />
+                    <div className="relative flex flex-1 min-w-0 items-center">
+                      <input
+                        id="auth-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete={
+                          authMode === 'login' ? 'current-password' : 'new-password'
+                        }
+                        value={password}
+                        onChange={(e) => {
+                          if (pwAnimMode) cancelPwAnim();
+                          setPassword(e.target.value);
+                        }}
+                        onFocus={() => {
+                          if (pwAnimMode) cancelPwAnim();
+                        }}
+                        placeholder={
+                          authMode === 'register'
+                            ? 'Minimal 8 karakter'
+                            : 'Masukkan password'
+                        }
+                        minLength={authMode === 'register' ? 8 : undefined}
+                        required
+                        className={`w-full bg-transparent text-sm placeholder:text-[var(--color-text-muted)] focus:outline-hidden ${
+                          pwAnimMode
+                            ? 'text-transparent caret-transparent select-none'
+                            : 'text-[var(--color-text-primary)]'
+                        }`}
+                      />
+                      {renderAnimatedPassword()}
+                    </div>
                     <button
                       type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+                      onClick={handleTogglePassword}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] active:scale-90 transition-transform duration-150"
                       aria-label={
                         showPassword ? 'Sembunyikan password' : 'Tampilkan password'
                       }
                     >
-                      {showPassword ? (
-                        <EyeSlash className="w-4 h-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="w-4 h-4" aria-hidden="true" />
-                      )}
+                      <span
+                        key={eyeWinkSeed}
+                        className={eyeWinkSeed > 0 ? 'ptw-eye-wink inline-flex' : 'inline-flex'}
+                      >
+                        {showPassword ? (
+                          <EyeSlash className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -343,7 +483,7 @@ const AuthModalContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   disabled={loading}
                   className="w-full min-h-[48px] ptw-btn-espresso rounded-full font-semibold text-sm inline-flex items-center justify-center gap-2"
                 >
-                  <span>
+                  <span key={loading ? 'loading' : authMode} className="ptw-auth-copy-in">
                     {loading
                       ? 'Memproses...'
                       : authMode === 'login'

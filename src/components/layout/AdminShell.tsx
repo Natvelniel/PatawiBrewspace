@@ -199,15 +199,16 @@ function NavListContent({
                     <Link
                       href={item.href}
                       title={collapsed ? item.label : undefined}
+                      aria-label={collapsed ? item.label : undefined}
                       aria-current={active ? 'page' : undefined}
                       onMouseEnter={() => prefetchOnIntent(item.href)}
                       onFocus={() => prefetchOnIntent(item.href)}
                       onClick={onNavigate}
-                      className={`ptw-btn-press relative flex min-h-[44px] items-center gap-2.5 overflow-hidden rounded-[var(--ptw-radius-md)] px-3 py-2 text-sm transition-[background-color,color,box-shadow] duration-150 ease-out ${
+                      className={`ptw-btn-press relative flex min-h-[44px] items-center overflow-hidden rounded-[var(--ptw-radius-md)] px-3 py-2 text-sm transition-[background-color,color,box-shadow,gap] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         active
                           ? 'bg-[var(--ptw-crema-300)]/14 font-semibold text-[var(--ptw-ivory-50)] ring-1 ring-inset ring-[var(--ptw-crema-300)]/25'
                           : 'font-medium text-[var(--ptw-cream-100)]/82 hover:bg-white/[0.06] hover:text-[var(--ptw-ivory-50)]'
-                      } ${collapsed ? 'justify-center px-2' : ''}`}
+                      } ${collapsed ? 'justify-center gap-0 px-2' : 'gap-2.5'}`}
                     >
                       {active && (
                         <span
@@ -226,8 +227,11 @@ function NavListContent({
                         }
                       />
                       <span
-                        className={`truncate whitespace-nowrap transition-[opacity,transform,max-width] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          collapsed ? 'sr-only max-w-0 -translate-x-1 opacity-0' : 'max-w-[180px] translate-x-0 opacity-100'
+                        aria-hidden={collapsed || undefined}
+                        className={`overflow-hidden truncate whitespace-nowrap transition-[opacity,transform,max-width] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          collapsed
+                            ? 'pointer-events-none max-w-0 -translate-x-1 opacity-0'
+                            : 'max-w-[180px] translate-x-0 opacity-100'
                         }`}
                       >
                         {item.label}
@@ -246,13 +250,21 @@ function NavListContent({
         <Link
           href="/"
           title={collapsed ? 'Lihat Toko' : undefined}
+          aria-label={collapsed ? 'Lihat Toko' : undefined}
           onClick={onNavigate}
-          className={`flex min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-crema-300)]/25 bg-[var(--ptw-espresso-950)]/45 px-3 py-2 text-sm font-medium text-[var(--ptw-cream-100)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors duration-150 hover:border-[var(--ptw-crema-300)]/45 hover:bg-[var(--ptw-espresso-950)]/75 hover:text-[var(--ptw-ivory-50)] ${
-            collapsed ? 'justify-center px-2' : ''
+          className={`flex min-h-[44px] items-center overflow-hidden rounded-[var(--ptw-radius-md)] border border-[var(--ptw-crema-300)]/25 bg-[var(--ptw-espresso-950)]/45 px-3 py-2 text-sm font-medium text-[var(--ptw-cream-100)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-[background-color,border-color,color,gap] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--ptw-crema-300)]/45 hover:bg-[var(--ptw-espresso-950)]/75 hover:text-[var(--ptw-ivory-50)] ${
+            collapsed ? 'justify-center gap-0 px-2' : 'gap-2.5'
           }`}
         >
           <Storefront size={19} aria-hidden="true" className="shrink-0 text-[var(--ptw-crema-300)]" />
-          <span className={collapsed ? 'sr-only' : 'truncate'}>
+          <span
+            aria-hidden={collapsed || undefined}
+            className={`overflow-hidden truncate whitespace-nowrap transition-[opacity,transform,max-width] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              collapsed
+                ? 'pointer-events-none max-w-0 -translate-x-1 opacity-0'
+                : 'max-w-[160px] translate-x-0 opacity-100'
+            }`}
+          >
             Lihat Toko
           </span>
         </Link>
@@ -260,6 +272,7 @@ function NavListContent({
         <button
           type="button"
           title={collapsed ? 'Keluar' : undefined}
+          aria-label={collapsed ? 'Keluar' : undefined}
           onClick={async () => {
             onNavigate?.();
             try {
@@ -271,12 +284,19 @@ function NavListContent({
               window.location.href = '/';
             }
           }}
-          className={`flex w-full min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] border border-red-400/25 bg-[var(--ptw-espresso-950)]/35 px-3 py-2 text-sm font-medium text-red-200 transition-colors duration-150 hover:border-red-300/50 hover:bg-red-950/50 hover:text-red-100 ${
-            collapsed ? 'justify-center px-2' : ''
+          className={`flex w-full min-h-[44px] items-center overflow-hidden rounded-[var(--ptw-radius-md)] border border-red-400/25 bg-[var(--ptw-espresso-950)]/35 px-3 py-2 text-sm font-medium text-red-200 transition-[background-color,border-color,color,gap] duration-[300ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-red-300/50 hover:bg-red-950/50 hover:text-red-100 ${
+            collapsed ? 'justify-center gap-0 px-2' : 'gap-2.5'
           }`}
         >
           <SignOut size={19} aria-hidden="true" className="shrink-0" />
-          <span className={collapsed ? 'sr-only' : 'truncate'}>
+          <span
+            aria-hidden={collapsed || undefined}
+            className={`overflow-hidden truncate whitespace-nowrap transition-[opacity,transform,max-width] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              collapsed
+                ? 'pointer-events-none max-w-0 -translate-x-1 opacity-0'
+                : 'max-w-[160px] translate-x-0 opacity-100'
+            }`}
+          >
             Keluar
           </span>
         </button>

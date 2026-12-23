@@ -398,7 +398,7 @@ export function AdminOverviewClient({
                     </div>
                   </dl>
 
-                  <div className="grid grid-cols-[auto_1fr] gap-x-3 pt-2">
+                  <div className="grid grid-cols-[auto_1fr] gap-x-3 pt-6">
                     {/* Y-axis labels pinned mathematically to 100%, 50%, 0% of the exact same h-44 plot box */}
                     <div
                       aria-hidden="true"
@@ -443,26 +443,24 @@ export function AdminOverviewClient({
                           return (
                             <div
                               key={day.dateKey}
-                              className="group relative flex h-full flex-col items-center justify-end"
+                              className="group relative flex h-full items-end justify-center"
                               title={`${day.dayLabel}: ${formatRupiah(day.revenue)} (${day.ordersCount} pesanan)`}
                             >
                               {heightPct > 0 && (
-                                <>
-                                  <span className="mb-1 hidden text-[11px] font-semibold tabular-nums text-[var(--color-text-secondary)] transition-colors group-hover:text-[var(--color-text-primary)] sm:block">
+                                <div
+                                  className={`relative w-full max-w-[34px] rounded-t-[6px] transition-[background-color,transform] duration-200 ease-out ${
+                                    isToday
+                                      ? 'ptw-admin-bar'
+                                      : 'ptw-admin-bar-muted group-hover:bg-[var(--color-accent)]/80'
+                                  }`}
+                                  style={{
+                                    height: `${Math.min(heightPct, 100)}%`,
+                                  }}
+                                >
+                                  <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold tabular-nums text-[var(--color-text-secondary)] transition-colors group-hover:text-[var(--color-text-primary)] sm:block">
                                     {formatCompactRupiah(day.revenue)}
                                   </span>
-                                  <div
-                                    className={`w-full max-w-[34px] rounded-t-[6px] transition-[background-color,transform] duration-200 ease-out ${
-                                      isToday
-                                        ? 'ptw-admin-bar'
-                                        : 'ptw-admin-bar-muted group-hover:bg-[var(--color-accent)]/80'
-                                    }`}
-                                    style={{
-                                      height: `${Math.min(heightPct, 100)}%`,
-                                      maxHeight: '100%',
-                                    }}
-                                  />
-                                </>
+                                </div>
                               )}
                             </div>
                           );
