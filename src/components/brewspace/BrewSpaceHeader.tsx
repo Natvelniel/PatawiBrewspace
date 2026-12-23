@@ -107,6 +107,14 @@ export const BrewSpaceHeader: React.FC = () => {
           className="flex items-center text-left min-h-[44px] group active:scale-[0.98] transition-transform"
           aria-label="Kembali ke Beranda Patawi BrewSpace"
         >
+          <img
+            src="/assets/patawi-logo-dark.png"
+            alt=""
+            aria-hidden="true"
+            width={34}
+            height={34}
+            className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 mr-2.5 transition-transform duration-200 group-hover:scale-105"
+          />
           <div className="flex flex-col">
             <span className="font-serif text-[22px] font-bold text-[var(--color-text-primary)] tracking-tight leading-none group-hover:text-[var(--color-text-accent)] transition-colors">
               Patawi
