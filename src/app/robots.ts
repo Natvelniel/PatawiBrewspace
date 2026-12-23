@@ -17,7 +17,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/menu'],
+        allow: ['/'],
         disallow: [
           '/admin',
           '/admin/',
@@ -25,6 +25,7 @@ export default function robots(): MetadataRoute.Robots {
           '/account',
           '/cart',
           '/checkout',
+          '/menu',
           '/orders/',
         ],
       },

@@ -586,6 +586,22 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isStaffRoute = Boolean(pathname?.startsWith('/admin'));
   const [activeTab, setActiveTab] = useState<BrewActiveTab>('home');
+
+  // Support deep links such as /?tab=catalog (used by legacy route redirects).
+  useEffect(() => {
+    if (isStaffRoute || typeof window === 'undefined') return;
+    const rawTab = new URLSearchParams(window.location.search).get('tab');
+    const validTabs: BrewActiveTab[] = [
+      'home',
+      'catalog',
+      'cart',
+      'tracking',
+      'profile',
+    ];
+    if (rawTab && validTabs.includes(rawTab as BrewActiveTab)) {
+      setActiveTab(rawTab as BrewActiveTab);
+    }
+  }, [isStaffRoute]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoast, setSelectedRoast] = useState<BrewRoastFilter>('Semua');
   const [selectedCategory, setSelectedCategory] = useState('Semua');

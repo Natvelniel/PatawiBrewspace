@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import {
   ArrowSquareOut,
   MapPin,
@@ -115,12 +114,13 @@ export const BrewSpaceFooter: React.FC = () => {
             >
               Profil &amp; Favorit
             </button>
-            <Link
-              href="/menu"
-              className="block py-1.5 min-h-[44px] md:min-h-[36px] text-[#EDE4D8] hover:text-[var(--ptw-gold-200)] transition-colors"
+            <button
+              type="button"
+              onClick={() => setActiveTab('profile')}
+              className="block text-left py-1.5 min-h-[44px] md:min-h-[36px] text-[#EDE4D8] hover:text-[var(--ptw-gold-200)] transition-colors"
             >
-              QR Menu Kedai
-            </Link>
+              Member B2B &amp; Alamat
+            </button>
           </div>
         </nav>
       </div>
