@@ -226,8 +226,8 @@ function NavListContent({
                         }
                       />
                       <span
-                        className={`truncate whitespace-nowrap transition-[opacity,max-width] duration-150 ease-out ${
-                          collapsed ? 'sr-only max-w-0 opacity-0' : 'max-w-[180px] opacity-100'
+                        className={`truncate whitespace-nowrap transition-[opacity,transform,max-width] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          collapsed ? 'sr-only max-w-0 -translate-x-1 opacity-0' : 'max-w-[180px] translate-x-0 opacity-100'
                         }`}
                       >
                         {item.label}
@@ -465,7 +465,7 @@ export function AdminShell({
 
       <aside
         aria-label="Navigasi Admin"
-        className={`ptw-admin-sidebar hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--ptw-espresso-950)] md:text-[var(--ptw-cream-100)] ${
+        className={`ptw-admin-sidebar hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--ptw-espresso-950)] md:text-[var(--ptw-cream-100)] md:transition-[width] md:duration-[460ms] md:ease-[cubic-bezier(0.22,1,0.36,1)] md:will-change-[width] ${
           isCollapsed ? 'md:w-20' : 'md:w-64'
         }`}
       >
@@ -505,7 +505,7 @@ export function AdminShell({
               size={18}
               weight="bold"
               aria-hidden="true"
-              className={`transition-transform duration-200 ease-out ${
+              className={`transition-transform duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 isCollapsed ? 'rotate-180' : 'rotate-0'
               }`}
             />

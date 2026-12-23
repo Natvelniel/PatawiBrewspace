@@ -192,7 +192,7 @@ export function AdminOverviewClient({
 
           <section aria-label="Metrik operasional hari ini">
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
-              <div className="ptw-admin-card grid grid-cols-1 divide-y divide-[var(--color-border)] overflow-hidden rounded-[var(--ptw-radius-lg)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="ptw-admin-card grid grid-cols-1 divide-y divide-[rgba(38,22,15,0.13)] overflow-hidden rounded-[var(--ptw-radius-lg)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 <div className="flex flex-col justify-between gap-4 p-5">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 text-[var(--color-text-secondary)]">
@@ -398,68 +398,98 @@ export function AdminOverviewClient({
                     </div>
                   </dl>
 
-                  <div className="grid grid-cols-[auto_1fr] items-stretch gap-3 pt-1">
+                  <div className="grid grid-cols-[auto_1fr] gap-x-3 pt-2">
+                    {/* Y-axis labels pinned mathematically to 100%, 50%, 0% of the exact same h-44 plot box */}
                     <div
                       aria-hidden="true"
-                      className="flex flex-col justify-between pb-7 text-right font-sans text-xs tabular-nums text-[var(--color-text-muted)]"
+                      className="relative h-44 min-w-[3.25rem] text-right font-sans text-xs tabular-nums text-[var(--color-text-muted)]"
                     >
-                      <span>{formatCompactRupiah(maxDayRevenue)}</span>
-                      <span>{formatCompactRupiah(midDayRevenue)}</span>
-                      <span>0</span>
+                      <span className="absolute right-0 top-0 -translate-y-1/2 leading-none">
+                        {formatCompactRupiah(maxDayRevenue)}
+                      </span>
+                      <span className="absolute right-0 top-1/2 -translate-y-1/2 leading-none">
+                        {formatCompactRupiah(midDayRevenue)}
+                      </span>
+                      <span className="absolute bottom-0 right-0 translate-y-1/2 leading-none">
+                        0
+                      </span>
                     </div>
 
-                    <div className="relative">
-                      <div
+                    {/* Shared plot box: gridlines and bars share identical bottom-0 baseline */}
+                    <div className="relative h-44 w-full">
+                      <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-7 top-2 flex flex-col justify-between"
-                      >
-                        <span className="border-t border-dashed border-[var(--color-border)]" />
-                        <span className="border-t border-dashed border-[var(--color-border)]" />
-                        <span className="border-t border-[var(--color-border-strong)]" />
-                      </div>
-                      <div className="relative z-10 grid grid-cols-7 gap-2">
+                        className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-[rgba(38,22,15,0.14)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-[rgba(38,22,15,0.14)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 border-b border-[rgba(38,22,15,0.28)]"
+                      />
+
+                      <div className="absolute inset-0 z-10 grid grid-cols-7 items-end gap-2">
                         {reports.weeklyRevenue.map((day, idx) => {
                           const isToday = idx === reports.weeklyRevenue.length - 1;
                           const heightPct =
                             maxDayRevenue > 0 && day.revenue > 0
                               ? Math.max(
-                                  6,
+                                  4,
                                   Math.round((day.revenue / maxDayRevenue) * 100),
                                 )
                               : 0;
                           return (
                             <div
                               key={day.dateKey}
-                              className="group flex flex-col items-center gap-2 text-center"
+                              className="group relative flex h-full flex-col items-center justify-end"
                               title={`${day.dayLabel}: ${formatRupiah(day.revenue)} (${day.ordersCount} pesanan)`}
                             >
-                              <div className="flex h-36 w-full items-end justify-center pt-2">
-                                {heightPct > 0 ? (
+                              {heightPct > 0 && (
+                                <>
+                                  <span className="mb-1 hidden text-[11px] font-semibold tabular-nums text-[var(--color-text-secondary)] transition-colors group-hover:text-[var(--color-text-primary)] sm:block">
+                                    {formatCompactRupiah(day.revenue)}
+                                  </span>
                                   <div
-                                    className={`w-full max-w-[32px] rounded-t-[6px] ${
+                                    className={`w-full max-w-[34px] rounded-t-[6px] transition-[background-color,transform] duration-200 ease-out ${
                                       isToday
                                         ? 'ptw-admin-bar'
-                                        : 'ptw-admin-bar-muted group-hover:bg-[var(--color-accent)]/75'
+                                        : 'ptw-admin-bar-muted group-hover:bg-[var(--color-accent)]/80'
                                     }`}
-                                    style={{ height: `${heightPct}%` }}
+                                    style={{
+                                      height: `${Math.min(heightPct, 100)}%`,
+                                      maxHeight: '100%',
+                                    }}
                                   />
-                                ) : (
-                                  <div className="h-[2px] w-full max-w-[32px] rounded-full bg-transparent" />
-                                )}
-                              </div>
-                              <span
-                                className={`text-xs ${
-                                  isToday
-                                    ? 'font-bold text-[var(--color-text-primary)]'
-                                    : 'font-medium text-[var(--color-text-muted)]'
-                                }`}
-                              >
-                                {day.dayLabel}
-                              </span>
+                                </>
+                              )}
                             </div>
                           );
                         })}
                       </div>
+                    </div>
+
+                    {/* Empty corner cell under Y-axis */}
+                    <div aria-hidden="true" />
+
+                    {/* Day labels separated cleanly below baseline */}
+                    <div className="mt-2.5 grid grid-cols-7 gap-2 text-center">
+                      {reports.weeklyRevenue.map((day, idx) => {
+                        const isToday = idx === reports.weeklyRevenue.length - 1;
+                        return (
+                          <span
+                            key={`label-${day.dateKey}`}
+                            className={`text-xs ${
+                              isToday
+                                ? 'font-bold text-[var(--color-text-primary)]'
+                                : 'font-medium text-[var(--color-text-muted)]'
+                            }`}
+                          >
+                            {day.dayLabel}
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
                 </section>
