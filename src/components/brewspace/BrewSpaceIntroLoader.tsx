@@ -5,7 +5,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 type IntroPhase = 'playing' | 'exit' | 'done';
 
 const INTRO_DURATION_MS = 1950;
-const EXIT_DURATION_MS = 680;
+const EXIT_DURATION_MS = 900;
 
 interface BrewSpaceIntroLoaderProps {
   onRevealStart?: () => void;
@@ -75,7 +75,8 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
 
     const tExit = window.setTimeout(() => {
       setPhase('exit');
-      triggerRevealOnce();
+      const tReveal = window.setTimeout(() => triggerRevealOnce(), 110);
+      timersRef.current.push(tReveal);
     }, INTRO_DURATION_MS);
 
     const tDone = window.setTimeout(() => {
@@ -167,12 +168,12 @@ export const BrewSpaceIntroLoader: React.FC<BrewSpaceIntroLoaderProps> = ({
           BrewSpace
         </span>
 
-        {/* Smooth GPU-only hairline sweep */}
+        {/* Smooth GPU-only progress bar */}
         <div
           aria-hidden="true"
-          className="mt-8 w-28 sm:w-32 h-[1px] bg-[#FDB882]/18 overflow-hidden rounded-full"
+          className="mt-8 w-36 sm:w-44 h-[4px] bg-[#FDB882]/20 overflow-hidden rounded-full"
         >
-          <div className="ptw-intro-bar h-full w-full origin-left bg-gradient-to-r from-[#C87A3F] via-[#FDB882] to-[#FFF9F2]" />
+          <div className="ptw-intro-bar h-full w-full origin-left rounded-full bg-gradient-to-r from-[#C87A3F] via-[#FDB882] to-[#FFF9F2]" />
         </div>
       </div>
 

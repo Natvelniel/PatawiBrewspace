@@ -781,21 +781,25 @@
     position: absolute;
     inset: 0;
     background: linear-gradient(180deg, #9E4B14 0%, #D9793B 55%, #FDB882 100%);
-    transform: translateY(0);
-    transition: transform 740ms cubic-bezier(0.77, 0, 0.175, 1) 90ms;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+    backface-visibility: hidden;
+    transition: transform 740ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
   }
   .ptw-cine-wipe-crema.is-exit {
-    transform: translateY(-100%);
+    transform: translate3d(0, -100%, 0);
   }
   .ptw-cine-backdrop {
     position: absolute;
     inset: 0;
     background: linear-gradient(160deg, #1E100A 0%, #140B07 52%, #0E0704 100%);
-    transform: translateY(0);
-    transition: transform 680ms cubic-bezier(0.77, 0, 0.175, 1);
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+    backface-visibility: hidden;
+    transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .ptw-cine-backdrop.is-exit {
-    transform: translateY(-100%);
+    transform: translate3d(0, -100%, 0);
   }
   .ptw-cine-spotlight {
     position: absolute;
