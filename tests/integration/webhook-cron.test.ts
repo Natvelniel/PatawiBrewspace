@@ -1011,7 +1011,7 @@ describe('Order Lookup, Webhook Idempotency, Simulator & Expiry Cron Integration
     const expBody = await expRes.json();
     expect(expBody.updated).toBe(true);
     expect(expBody.order.status).toBe('Kedaluwarsa');
-    expect(expBody.order.paymentStatus).toBe('expired');
+    expect(expBody.order.paymentStatus).toBe('failed');
     expect(sim.state.variants.find((v) => v.id === VARIANT_A)!.stock).toBe(11);
     expect(sim.state.variants.find((v) => v.id === VARIANT_B)!.stock).toBe(10);
 

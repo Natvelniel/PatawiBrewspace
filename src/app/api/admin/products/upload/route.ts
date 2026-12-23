@@ -79,6 +79,20 @@ export async function POST(request: Request) {
       );
     }
 
+    const rawContentLength = request.headers.get('content-length');
+    if (rawContentLength) {
+      const contentLength = Number(rawContentLength);
+      if (
+        Number.isFinite(contentLength) &&
+        contentLength > MAX_UPLOAD_BYTES + 64 * 1024
+      ) {
+        return jsonNoStore(
+          { error: 'Ukuran gambar maksimal 2 MB.' },
+          413,
+        );
+      }
+    }
+
     const formData = await request.formData();
     const file = formData.get('file');
     if (!(file instanceof File)) {

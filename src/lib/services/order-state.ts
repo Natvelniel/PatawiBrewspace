@@ -1183,7 +1183,7 @@ export async function processPaymentWebhook(
         {
           toStatus: 'Kedaluwarsa',
           actorId: null,
-          paymentStatus: 'expired',
+          paymentStatus: verified.outcome === 'failed' ? 'failed' : 'expired',
           note: `Pembayaran ${verified.outcome} via ${verified.provider}`,
         },
         deps?.env,
