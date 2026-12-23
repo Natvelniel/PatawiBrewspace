@@ -11,7 +11,9 @@ import {
   Storefront,
   Check,
   QrCode,
+  MagnifyingGlass,
 } from '@phosphor-icons/react';
+import { useRouter } from 'next/navigation';
 import {
   useBrewSpace,
   type BrewOrderView,
@@ -28,9 +30,48 @@ export const TrackingView: React.FC = () => {
     showToast,
   } = useBrewSpace();
 
+  const router = useRouter();
   const [invoiceOrder, setInvoiceOrder] = useState<BrewOrderView | null>(null);
   const [payOrder, setPayOrder] = useState<BrewOrderView | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [showLookup, setShowLookup] = useState(false);
+  const [lookupOrderId, setLookupOrderId] = useState('');
+  const [lookupToken, setLookupToken] = useState('');
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  const handleLookupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLookupError(null);
+    const id = lookupOrderId.trim().toUpperCase();
+    const token = lookupToken.trim();
+    if (!id || !token) {
+      setLookupError('Masukkan ID pesanan dan token pelacakan terlebih dahulu.');
+      return;
+    }
+    setLookupBusy(true);
+    try {
+      const res = await fetch('/api/orders/lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: id, token }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setLookupError(
+          json.error || 'Pesanan tidak ditemukan atau token tidak valid.',
+        );
+        return;
+      }
+      router.push(
+        `/orders/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`,
+      );
+    } catch {
+      setLookupError('Gagal menghubungi server. Periksa koneksi Anda.');
+    } finally {
+      setLookupBusy(false);
+    }
+  };
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -66,19 +107,94 @@ export const TrackingView: React.FC = () => {
             <span className="whitespace-nowrap">10{'\u00A0'}detik</span>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleManualRefresh}
-          disabled={refreshing}
-          className="min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5"
-        >
-          <ArrowsClockwise
-            className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
-          <span>{refreshing ? 'Menyegarkan...' : 'Segarkan Status'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setLookupError(null);
+              setShowLookup((v) => !v);
+            }}
+            aria-expanded={showLookup}
+            className="min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <MagnifyingGlass className="w-4 h-4" aria-hidden="true" />
+            <span>Lacak dengan Token</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={refreshing}
+            className="min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <ArrowsClockwise
+              className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>{refreshing ? 'Menyegarkan...' : 'Segarkan Status'}</span>
+          </button>
+        </div>
       </div>
+
+      {showLookup && (
+        <form
+          onSubmit={(e) => void handleLookupSubmit(e)}
+          className="ptw-surface-card rounded-[20px] p-4 sm:p-5 space-y-3"
+        >
+          <div className="space-y-0.5">
+            <h2 className="font-serif text-base font-bold text-[var(--color-text-primary)]">
+              Lacak Pesanan dari Perangkat Lain
+            </h2>
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              Masukkan ID pesanan dan token akses dari email invoice Anda.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              type="text"
+              value={lookupOrderId}
+              onChange={(e) => setLookupOrderId(e.target.value)}
+              placeholder="ID Pesanan (contoh: PTW-20261222-...)"
+              aria-label="ID Pesanan"
+              className="min-h-[44px] w-full bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            />
+            <input
+              type="text"
+              value={lookupToken}
+              onChange={(e) => setLookupToken(e.target.value)}
+              placeholder="Token pelacakan"
+              aria-label="Token pelacakan"
+              className="min-h-[44px] w-full bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+            />
+          </div>
+          {lookupError && (
+            <p
+              role="alert"
+              className="text-xs font-medium text-[var(--color-danger)] bg-[var(--color-danger-bg)] px-3 py-2 rounded-[10px]"
+            >
+              {lookupError}
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={lookupBusy}
+              className="min-h-[44px] px-5 rounded-full ptw-btn-espresso text-xs font-semibold disabled:opacity-60"
+            >
+              {lookupBusy ? 'Mencari...' : 'Cari Pesanan'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowLookup(false);
+                setLookupError(null);
+              }}
+              className="min-h-[44px] px-4 rounded-full ptw-btn-surface text-xs font-semibold"
+            >
+              Tutup
+            </button>
+          </div>
+        </form>
+      )}
 
       {orders.length === 0 ? (
         <div className="ptw-surface-card rounded-[24px] p-10 text-center space-y-3">

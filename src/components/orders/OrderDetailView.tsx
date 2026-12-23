@@ -389,6 +389,18 @@ export function OrderDetailView({
                     : order.shippingAddress || '-'}
                 </dd>
               </div>
+              {order.shippingMethod === 'self_pickup' &&
+                order.paymentStatus === 'paid' &&
+                order.pickupPin && (
+                  <div>
+                    <dt className="text-xs font-medium text-[var(--color-text-secondary)]">
+                      PIN Pengambilan
+                    </dt>
+                    <dd className="mt-1 inline-block rounded-[8px] border border-[var(--color-border)] bg-white px-3 py-1 font-mono text-base font-bold tracking-[0.2em] tabular-nums text-[var(--color-text-primary)]">
+                      {order.pickupPin}
+                    </dd>
+                  </div>
+                )}
               {(order.courierName || order.trackingNumber) && (
                 <div>
                   <dt className="text-xs font-medium text-[var(--color-text-secondary)]">
@@ -459,14 +471,14 @@ export function OrderDetailView({
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/orders/lookup"
+            href="/?tab=tracking"
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-4 py-2 text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-canvas)]"
           >
             <MagnifyingGlass size={16} aria-hidden="true" />
             <span>Cari Pesanan Lain</span>
           </Link>
           <Link
-            href="/account#orders"
+            href="/?tab=tracking"
             className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-secondary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-secondary-fg)] transition-colors duration-150 hover:bg-[var(--color-bg-anchor-deep)]"
           >
             Riwayat Akun

@@ -22,16 +22,9 @@ Aplikasi menggunakan pola adapter berbasis environment variable (`src/lib/config
 ## 2. Setup Database & Storage di Supabase (Wajib Urut!)
 
 1. Buat project Supabase baru di region **`ap-southeast-1` (Singapore)**.
-2. Buka **SQL Editor**, jalankan **seluruh 9 file migrasi secara berurutan**:
-   1. `supabase/migrations/001_commercial_schema.sql`
-   2. `supabase/migrations/002_seed_catalog.sql`
-   3. `supabase/migrations/003_brewspace_commercial.sql`
-   4. `supabase/migrations/004_seed_brewspace_catalog.sql`
-   5. `supabase/migrations/005_update_patawi_pricelist_2026.sql`
-   6. `supabase/migrations/006_handoff_security_rls.sql`
-   7. `supabase/migrations/007_product_images_storage.sql` *(membuat bucket publik **`product-images`** + RLS admin)*
-   8. `supabase/migrations/008_production_cleanup.sql` *(menonaktifkan voucher demo Jakarta, nonaktifkan JNE, perbaiki RLS `product_variants`, dan seed `store_contact`)*
-   9. `supabase/migrations/009_user_addresses_and_prefs.sql` *(menambah kolom `default_grind`, `default_courier` di `user_profiles` dan tabel `user_addresses` dengan RLS ketat — **wajib** sebelum login/admin jalan)*
+2. Buka **SQL Editor**, lalu **untuk project Supabase baru**, cukup salin & jalankan **1 file ini sekali**:
+   - **`supabase/bootstrap_all.sql`** *(sudah menggabungkan seluruh migrasi `001`–`009`: schema, seed katalog 2026, RLS & security hardening, bucket **`product-images`**, cleanup demo Jakarta/JNE, serta tabel `user_addresses` & preferensi seduh).*
+   *(Jika Anda memperbarui database lama yang sudah berjalan sebagian, tetap tersedia file individual `supabase/migrations/001`–`009`.)*
 3. Aktifkan keamanan Auth di **Authentication → Providers → Email**:
    - **Confirm email:** `ON`
    - **Minimum password length:** `8` karakter
@@ -165,7 +158,7 @@ Ubah `schedule` di `vercel.json` menjadi `"*/5 * * * *"`.
 ---
 
 ## 8. Checklist Akhir Sebelum Go-Live
-- [ ] Seluruh migrasi `001` sampai `009` berhasil dijalankan tanpa error.
+- [ ] `supabase/bootstrap_all.sql` (atau seluruh migrasi `001`–`009`) berhasil dijalankan tanpa error.
 - [ ] Akun `owner` aktif & dapat membuka `/admin` serta `/admin/settings`.
 - [ ] Uji 1 transaksi QRIS asli nominal kecil → status berubah otomatis ke `Baru` via webhook.
 - [ ] Uji upload foto produk di `/admin/products` (bucket `product-images`).

@@ -169,7 +169,12 @@ class HttpWhatsappAdapter implements WhatsappAdapter {
       providerResponse = await response.json().catch(() => ({
         status: response.status,
       }));
-      if (!response.ok) {
+      const logicalFailure =
+        providerResponse !== null &&
+        typeof providerResponse === 'object' &&
+        'status' in providerResponse &&
+        (providerResponse as { status?: unknown }).status === false;
+      if (!response.ok || logicalFailure) {
         status = 'failed';
       }
     } catch (error) {

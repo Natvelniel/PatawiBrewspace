@@ -20,11 +20,14 @@ const rawEnvSchema = z.object({
     .enum(['mock_preview', 'fonnte', 'wablas'])
     .default('mock_preview'),
   WHATSAPP_API_TOKEN: z.string().optional().default(''),
-  WABLAS_BASE_URL: z
-    .string()
-    .url('WABLAS_BASE_URL must be a valid URL')
-    .optional()
-    .default('https://pati.wablas.com'),
+  WABLAS_BASE_URL: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z
+      .string()
+      .url('WABLAS_BASE_URL must be a valid URL')
+      .optional()
+      .default('https://pati.wablas.com'),
+  ),
   STORE_PKP_ENABLED: z.enum(['true', 'false']).optional().default('false'),
   STORE_PPN_RATE: z.string().optional().default('0.11'),
   RATE_LIMIT_DRIVER: z.enum(['memory', 'upstash']).default('memory'),

@@ -394,6 +394,12 @@ export async function placeOrderAtomic(
       const paymentConfig = resolvePaymentConfig(
         settingsMap.get('payment_config'),
       );
+      if (data.paymentMode === 'cod_pickup' && data.shippingMethod !== 'self_pickup') {
+        throw new CheckoutError(
+          400,
+          'Metode bayar di tempat (COD) hanya tersedia untuk Self Pick-up di outlet.',
+        );
+      }
       if (data.paymentMode === 'cod_pickup' && !paymentConfig.allow_cod_pickup) {
         throw new CheckoutError(
           400,
@@ -581,7 +587,7 @@ export async function placeOrderAtomic(
       const grandTotal = Math.max(0, subtotal - discountTotal + shippingCost);
       const ppnEnabled =
         String(process.env.STORE_PKP_ENABLED ?? '').toLowerCase() === 'true';
-      const ppnRateRaw = Number(process.env.STORE_PPN_RATE ?? '0');
+      const ppnRateRaw = Number(process.env.STORE_PPN_RATE ?? '0.11');
       const ppnRate =
         ppnEnabled && Number.isFinite(ppnRateRaw) && ppnRateRaw > 0
           ? ppnRateRaw
@@ -801,6 +807,7 @@ export async function placeOrderAtomic(
         sql,
         idempotencyKey,
         actor,
+        data.customerWa,
       );
       if (concurrentExisting) {
         return concurrentExisting;

@@ -298,7 +298,7 @@ export function AdminSettingsClient({
               <span className="text-sm font-medium text-[var(--color-text-primary)]">
                 Izinkan Bayar di Outlet (COD Pick-up)
                 <span className="block text-xs font-normal text-[var(--color-text-muted)]">
-                  Aktif pada halaman checkout langsung (/checkout).
+                  Berlaku untuk pesanan Self Pick-up via API (checkout utama SPA memakai QRIS Dinamis).
                 </span>
               </span>
             </label>
