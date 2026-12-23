@@ -8,7 +8,7 @@ Dokumen ini adalah **pintu masuk cepat** bagi tim klien / pemilik **Patawi Coffe
 
 | Area | Status | Keterangan |
 | :--- | :---: | :--- |
-| **Database & Storage** | Siap | **1 file** `supabase/bootstrap_all.sql` (gabungan migrasi `001`–`009`, idempotent, RLS ketat). |
+| **Database & Storage** | Siap | **1 file** `supabase/bootstrap_all.sql` (gabungan migrasi `001`–`009`, khusus project Supabase baru 1× jalan, RLS ketat). |
 | **Storefront Pelanggan (`/`)** | Siap | SPA tunggal: katalog, keranjang, voucher, checkout Purwokerto/pickup, QRIS dinamis, pelacakan 6 tahap + lookup token, profil & buku alamat. |
 | **Konsol Admin (`/admin`)** | Siap | Dashboard omzet WIB, kelola pesanan/resi, katalog + upload gambar, stok atomik, voucher, member B2B, dan `/admin/settings`. |
 | **Pembayaran (`Midtrans`)** | Siap Pasang | Mode demo `simulator` aktif di staging; tinggal ganti `PAYMENT_DRIVER=midtrans` + key produksi + URL webhook. |

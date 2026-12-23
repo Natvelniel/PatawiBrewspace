@@ -40,6 +40,17 @@ export const TrackingView: React.FC = () => {
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const prefillOrderId = new URLSearchParams(window.location.search).get(
+      'orderId',
+    );
+    if (prefillOrderId?.trim()) {
+      setLookupOrderId(prefillOrderId.trim());
+      setShowLookup(true);
+    }
+  }, []);
+
   const handleLookupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLookupError(null);

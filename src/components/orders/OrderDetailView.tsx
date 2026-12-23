@@ -464,7 +464,7 @@ export function OrderDetailView({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-4">
         <Link
-          href="/"
+          href="/?tab=catalog"
           className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/45 bg-[var(--color-bg-surface)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-canvas)]"
         >
           Kembali ke Katalog
@@ -478,7 +478,7 @@ export function OrderDetailView({
             <span>Cari Pesanan Lain</span>
           </Link>
           <Link
-            href="/?tab=tracking"
+            href="/?tab=profile"
             className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--ptw-radius-md)] bg-[var(--btn-secondary-bg)] px-4 py-2 text-sm font-semibold text-[var(--btn-secondary-fg)] transition-colors duration-150 hover:bg-[var(--color-bg-anchor-deep)]"
           >
             Riwayat Akun
