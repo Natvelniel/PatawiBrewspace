@@ -2,7 +2,6 @@
 
 import {
   CoffeeBean,
-  QrCode,
   Receipt,
   ShoppingBag,
 } from '@phosphor-icons/react';
@@ -53,7 +52,7 @@ export function MobileBottomNav({
       data-store-open={storeStatus ? String(storeStatus.is_open) : 'unknown'}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-bg-surface)] pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <div className="grid grid-cols-4">
+      <div className="grid grid-cols-3">
         {items.map((item) => {
           const Icon = item.icon;
           const badge = 'badge' in item ? item.badge : 0;

@@ -265,8 +265,10 @@ function NavListContent({
             try {
               const supabase = createSupabaseBrowserClient();
               await supabase.auth.signOut();
+            } catch {
+              // Proceed to storefront even if sign-out request fails transiently.
             } finally {
-              window.location.assign('/');
+              window.location.href = '/';
             }
           }}
           className={`flex w-full min-h-[44px] items-center gap-2.5 rounded-[var(--ptw-radius-md)] border border-red-400/25 bg-[var(--ptw-espresso-950)]/35 px-3 py-2 text-sm font-medium text-red-200 transition-colors duration-150 hover:border-red-300/50 hover:bg-red-950/50 hover:text-red-100 ${

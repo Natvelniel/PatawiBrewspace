@@ -29,9 +29,11 @@ export function Header({ storeStatus: storeStatusProp }: HeaderProps) {
     storeStatusProp !== undefined ? storeStatusProp : contextStoreStatus;
 
   const isNavActive = (href: string) => {
-    if (href === '/') return pathname === '/';
-    if (href === '/menu') return pathname.startsWith('/menu');
-    return pathname.startsWith('/account');
+    if (href === '/?tab=catalog') return pathname === '/';
+    if (href === '/?tab=tracking') {
+      return pathname.startsWith('/orders') || pathname.startsWith('/account');
+    }
+    return pathname === href;
   };
 
   return (
@@ -121,7 +123,7 @@ export function Header({ storeStatus: storeStatusProp }: HeaderProps) {
           )}
 
           <Link
-            href="/account"
+            href="/?tab=profile"
             aria-label="Akun dan status member"
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/40 bg-[var(--color-bg-surface)] px-2.5 text-sm font-medium text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-bg-canvas)]"
           >
@@ -130,7 +132,7 @@ export function Header({ storeStatus: storeStatusProp }: HeaderProps) {
           </Link>
 
           <Link
-            href="/cart"
+            href="/?tab=cart"
             aria-label={
               isHydrated && totalItems > 0
                 ? `Keranjang belanja, ${totalItems} item`

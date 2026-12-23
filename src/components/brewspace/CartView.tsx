@@ -573,6 +573,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
             address: checkoutDraft.address.trim(),
             city: checkoutDraft.destCity.trim(),
             postalCode: checkoutDraft.postalCode.trim(),
+            deliveryNote: checkoutDraft.note.trim(),
             isDefault: addresses.length === 0,
           });
         }
@@ -1326,6 +1327,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                         setCheckoutDraft((prev) => ({
                           ...prev,
                           destCity: e.target.value,
+                          note: selectedAddressId ? '' : prev.note,
                         }));
                         clearFieldError('destCity');
                       }}
@@ -1354,6 +1356,7 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                         setCheckoutDraft((prev) => ({
                           ...prev,
                           postalCode: e.target.value,
+                          note: selectedAddressId ? '' : prev.note,
                         }));
                       }}
                       placeholder="Contoh: 53171"
