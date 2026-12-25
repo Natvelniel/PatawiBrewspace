@@ -16,6 +16,13 @@ export async function GET(request: Request) {
   assertRuntimeConfig();
 
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'favorites-read',
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
+
     const favorites = await getUserFavorites(request);
     return jsonNoStore({ favorites }, 200);
   } catch (err) {

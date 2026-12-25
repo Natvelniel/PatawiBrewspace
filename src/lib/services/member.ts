@@ -13,7 +13,6 @@ import {
 } from '@/lib/services/order-state';
 import { parseJsonBody } from '@/lib/services/request-context';
 import type {
-  GrindProfile,
   OrderDetail,
   OrderItemDetail,
   UserAddressDto,

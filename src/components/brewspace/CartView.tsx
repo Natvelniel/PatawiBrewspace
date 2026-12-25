@@ -597,6 +597,8 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
         setPendingOrder(created);
       }
     } catch (err) {
+      // Clear idempotency key so retries after payment init / server failures start a fresh order.
+      idempotencyRef.current = null;
       if (isTurnstileActive) {
         setTurnstileToken('');
         const win = window as TurnstileWindow;
@@ -1332,11 +1334,12 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                       htmlFor="checkout-city"
                       className="block text-xs font-bold text-[var(--color-text-primary)] mb-1"
                     >
-                      Kota / Kecamatan
+                      Kota / Kecamatan *
                     </label>
                     <input
                       id="checkout-city"
                       type="text"
+                      list="ptw-inhouse-areas"
                       value={checkoutDraft.destCity}
                       onChange={(e) => {
                         setSelectedAddressId(null);
@@ -1347,9 +1350,57 @@ export const CartView: React.FC<{ turnstileEnabled?: boolean }> = ({
                         }));
                         clearFieldError('destCity');
                       }}
-                      placeholder="Contoh: Purwokerto Utara / Sokaraja"
+                      placeholder="Pilih atau ketik: Purwokerto Utara"
                       className="w-full min-h-[44px] bg-white border border-[var(--color-border-strong)] rounded-[12px] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] focus:border-[var(--color-accent)]"
                     />
+                    <datalist id="ptw-inhouse-areas">
+                      {[
+                        'Purwokerto',
+                        'Purwokerto Utara',
+                        'Purwokerto Selatan',
+                        'Purwokerto Barat',
+                        'Purwokerto Timur',
+                        'Sokaraja',
+                        'Banyumas',
+                      ].map((area) => (
+                        <option key={area} value={area} />
+                      ))}
+                    </datalist>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {[
+                        'Purwokerto Utara',
+                        'Purwokerto Selatan',
+                        'Purwokerto Barat',
+                        'Purwokerto Timur',
+                        'Sokaraja',
+                        'Banyumas',
+                      ].map((label) => {
+                        const isSelected =
+                          checkoutDraft.destCity.trim().toLowerCase() ===
+                          label.toLowerCase();
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => {
+                              setSelectedAddressId(null);
+                              setCheckoutDraft((prev) => ({
+                                ...prev,
+                                destCity: label,
+                              }));
+                              clearFieldError('destCity');
+                            }}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                              isSelected
+                                ? 'bg-[#FDF4EA] text-[var(--color-text-accent)] border-[var(--color-accent)]'
+                                : 'bg-white text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-[var(--color-accent)]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
                     {fieldErrors.destCity && (
                       <p className="text-xs text-[var(--color-danger)] mt-1">
                         {fieldErrors.destCity}

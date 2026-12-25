@@ -13,14 +13,14 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   assertRuntimeConfig();
 
-  const limited = await enforceRateLimit(request, {
-    prefix: 'me-addr-read',
-    limit: 60,
-    windowMs: 60_000,
-  });
-  if (limited) return limited;
-
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'me-addr-read',
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
+
     const addresses = await listMyAddresses(request);
     return NextResponse.json(
       { items: addresses },
@@ -44,14 +44,14 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   assertRuntimeConfig();
 
-  const limited = await enforceRateLimit(request, {
-    prefix: 'me-addr-write',
-    limit: 20,
-    windowMs: 60_000,
-  });
-  if (limited) return limited;
-
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'me-addr-write',
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
+
     const created = await createMyAddress(request);
     return NextResponse.json(created, {
       status: 201,

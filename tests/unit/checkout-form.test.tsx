@@ -1173,23 +1173,22 @@ describe('QrMenuList & CartView', () => {
       fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
     });
 
-    const fallbackLink = await screen.findByRole('link', {
-      name: /Lihat Status Pesanan/i,
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /gagal membuat tautan pembayaran/i,
+      );
     });
-    expect(fallbackLink).toHaveAttribute(
-      'href',
-      '/orders/PTW-20261213-502A?token=guest-502-token',
-    );
+    expect(
+      screen.queryByRole('link', { name: /Lihat Status Pesanan/i }),
+    ).not.toBeInTheDocument();
 
-    // Retry same payload -> 200 replay with token: null must reuse preserved fallback token.
+    // Retry same payload creates a fresh order cleanly without reusing cancelled 502 fallback token.
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
     });
 
     await waitFor(() => {
-      expect(routerPushMock).toHaveBeenCalledWith(
-        '/orders/PTW-20261213-502A?token=guest-502-token',
-      );
+      expect(routerPushMock).toHaveBeenCalledWith('/orders/PTW-20261213-502A');
     });
   });
 
@@ -1264,11 +1263,16 @@ describe('QrMenuList & CartView', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Buat Pesanan/i }));
     });
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /Gateway error/i,
+      );
+    });
     expect(
-      await screen.findByRole('link', { name: /Lihat Status Pesanan/i }),
-    ).toBeInTheDocument();
+      screen.queryByRole('link', { name: /Lihat Status Pesanan/i }),
+    ).not.toBeInTheDocument();
 
-    // Editing cart clears pendingOrderFallback immediately.
+    // Editing cart keeps pendingOrderFallback cleared.
     fireEvent.click(screen.getByRole('button', { name: 'Seed Item' }));
     expect(
       screen.queryByRole('link', { name: /Lihat Status Pesanan/i }),

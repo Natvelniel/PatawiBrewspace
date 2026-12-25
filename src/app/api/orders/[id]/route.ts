@@ -25,7 +25,9 @@ export async function GET(
 
     const { id } = await context.params;
     const url = new URL(request.url);
-    const token = url.searchParams.get('token');
+    const token =
+      request.headers.get('x-order-token')?.trim() ||
+      url.searchParams.get('token');
     const actor = await resolveOptionalActor(request);
     const order = await getOrderForViewer({ orderId: id, token, actor });
 

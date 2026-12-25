@@ -16,14 +16,14 @@ export async function PATCH(
 ) {
   assertRuntimeConfig();
 
-  const limited = await enforceRateLimit(request, {
-    prefix: 'me-addr-write',
-    limit: 20,
-    windowMs: 60_000,
-  });
-  if (limited) return limited;
-
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'me-addr-write',
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
+
     const { id } = await context.params;
     const updated = await updateMyAddress(request, id);
     return NextResponse.json(updated, {
@@ -51,14 +51,14 @@ export async function DELETE(
 ) {
   assertRuntimeConfig();
 
-  const limited = await enforceRateLimit(request, {
-    prefix: 'me-addr-write',
-    limit: 20,
-    windowMs: 60_000,
-  });
-  if (limited) return limited;
-
   try {
+    const limited = await enforceRateLimit(request, {
+      prefix: 'me-addr-write',
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (limited) return limited;
+
     const { id } = await context.params;
     const result = await deleteMyAddress(request, id);
     return NextResponse.json(result, {

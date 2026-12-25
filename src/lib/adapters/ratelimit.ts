@@ -104,29 +104,46 @@ class UpstashRateLimiter implements RateLimiter {
     const member = `${now}-${crypto.randomUUID()}`;
     const baseUrl = this.env.UPSTASH_REDIS_REST_URL.replace(/\/$/, '');
 
-    const response = await this.fetchFn(`${baseUrl}/pipeline`, {
+    // Atomic Lua sliding-window check so concurrent requests never overshoot the limit.
+    const luaScript = `
+      redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[1])
+      local count = redis.call('ZCARD', KEYS[1])
+      if count >= tonumber(ARGV[3]) then
+        return {0, count}
+      end
+      redis.call('ZADD', KEYS[1], ARGV[2], ARGV[4])
+      redis.call('PEXPIRE', KEYS[1], ARGV[5])
+      return {1, count + 1}
+    `;
+
+    const response = await this.fetchFn(`${baseUrl}/eval`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${this.env.UPSTASH_REDIS_REST_TOKEN}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify([
-        ['ZREMRANGEBYSCORE', input.key, 0, windowStart],
-        ['ZADD', input.key, now, member],
-        ['ZCARD', input.key],
-        ['PEXPIRE', input.key, input.windowMs],
+        luaScript,
+        '1',
+        input.key,
+        String(windowStart),
+        String(now),
+        String(input.limit),
+        member,
+        String(input.windowMs),
       ]),
     });
 
     if (!response.ok) {
-      throw new Error(`Upstash rate limit pipeline failed (${response.status})`);
+      throw new Error(`Upstash rate limit eval failed (${response.status})`);
     }
 
-    const results = (await response.json()) as Array<{
-      result?: number | string;
-    }>;
-    const count = Number(results?.[2]?.result ?? 0);
-    const allowed = count <= input.limit;
+    const payload = (await response.json()) as {
+      result?: [number | string, number | string];
+    };
+    const allowedFlag = Number(payload?.result?.[0] ?? 0);
+    const count = Number(payload?.result?.[1] ?? 0);
+    const allowed = allowedFlag === 1;
     const resetAt = now + input.windowMs;
 
     return {

@@ -66,19 +66,37 @@ export const voucherUpsertInputSchema = z
   })
   .strict()
   .superRefine((data, ctx) => {
-    if (data.discountType === 'percent' && !data.percentValue) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['percentValue'],
-        message: 'Persentase diskon (1-100) wajib diisi untuk tipe persen.',
-      });
+    if (data.discountType === 'percent') {
+      if (!data.percentValue) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['percentValue'],
+          message: 'Persentase diskon (1-100) wajib diisi untuk tipe persen.',
+        });
+      }
+      if (data.discountAmount > 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['discountAmount'],
+          message: 'Nominal diskon harus 0 untuk tipe persen.',
+        });
+      }
     }
-    if (data.discountType === 'nominal' && data.discountAmount <= 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['discountAmount'],
-        message: 'Nominal diskon harus lebih dari 0 untuk tipe nominal.',
-      });
+    if (data.discountType === 'nominal') {
+      if (data.discountAmount <= 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['discountAmount'],
+          message: 'Nominal diskon harus lebih dari 0 untuk tipe nominal.',
+        });
+      }
+      if (data.percentValue !== null && data.percentValue !== undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['percentValue'],
+          message: 'Persentase diskon harus kosong untuk tipe nominal.',
+        });
+      }
     }
   });
 
@@ -150,7 +168,7 @@ export async function validateVoucherPublic(
   if (!row) {
     return {
       valid: false,
-      message: 'Kode voucher tidak ditemukan.',
+      message: 'Kode voucher tidak valid atau tidak dapat digunakan.',
       discountAmount: 0,
       voucher: null,
     };
@@ -165,17 +183,22 @@ export async function validateVoucherPublic(
   if (!check.valid) {
     return {
       valid: false,
-      message: check.message,
+      message: 'Kode voucher tidak valid atau tidak dapat digunakan.',
       discountAmount: 0,
       voucher: null,
     };
   }
 
+  // Strip internal quota metadata (maxUses/usedCount) from public validation response.
   return {
     valid: true,
     message: `Voucher ${voucher.code} berhasil dipasang!`,
     discountAmount: check.discountAmount,
-    voucher,
+    voucher: {
+      ...voucher,
+      maxUses: null,
+      usedCount: 0,
+    },
   };
 }
 

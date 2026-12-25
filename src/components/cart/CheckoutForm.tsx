@@ -654,7 +654,11 @@ export function CheckoutForm({
       };
 
       if (!response.ok) {
-        if (body.orderId) {
+        if (response.status === 502) {
+          // Server cancelled the failed payment-init order and released its idempotency key.
+          idempotencyStateRef.current = null;
+          setPendingOrderFallbackState(null);
+        } else if (body.orderId) {
           hasCommittedOrderId = true;
           if (body.token) {
             setPendingOrderFallbackState({

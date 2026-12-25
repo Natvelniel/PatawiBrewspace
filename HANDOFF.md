@@ -8,12 +8,12 @@ Dokumen ini adalah **pintu masuk cepat** bagi tim klien / pemilik **Patawi Coffe
 
 | Area | Status | Keterangan |
 | :--- | :---: | :--- |
-| **Database & Storage** | Siap | **1 file** `supabase/bootstrap_all.sql` (gabungan migrasi `001`–`009`, khusus project Supabase baru 1× jalan, RLS ketat). |
+| **Database & Storage** | Siap | **1 file** `supabase/bootstrap_all.sql` (gabungan migrasi `001`–`010`, khusus project Supabase baru 1× jalan, RLS & grants ketat). |
 | **Storefront Pelanggan (`/`)** | Siap | SPA tunggal: katalog, keranjang, voucher, checkout Purwokerto/pickup, QRIS dinamis, pelacakan 6 tahap + lookup token, profil & buku alamat. |
 | **Konsol Admin (`/admin`)** | Siap | Dashboard omzet WIB, kelola pesanan/resi, katalog + upload gambar, stok atomik, voucher, member B2B, dan `/admin/settings`. |
 | **Pembayaran (`Midtrans`)** | Siap Pasang | Mode demo `simulator` aktif di staging; tinggal ganti `PAYMENT_DRIVER=midtrans` + key produksi + URL webhook. |
 | **Notifikasi (WA & Email)** | Siap Pasang | Adapter **Fonnte/Wablas** (WhatsApp) dan **Resend** (Email Invoice) tinggal diisi token/domain klien. |
-| **Keamanan & Anti-Spam** | Siap | Rate limit Upstash Redis, Cloudflare Turnstile, verifikasi SHA-512 webhook, `timingSafeEqual` cron, validasi magic-byte upload, CSP & security headers. |
+| **Keamanan & Anti-Spam** | Siap | Fail-closed `APP_ENV=production`, rate limit Upstash Lua atomik, Cloudflare Turnstile, verifikasi SHA-512 webhook (bebas PII), `timingSafeEqual` cron, streaming JSON limit, validasi magic-byte upload, CSP & security headers. |
 | **SEO & Social Preview** | Siap | `robots.txt`, `sitemap.xml` (dinamis sesuai domain produksi), dan kartu `opengraph-image` 1200×630. |
 
 ---
@@ -27,7 +27,8 @@ Dokumen ini adalah **pintu masuk cepat** bagi tim klien / pemilik **Patawi Coffe
 
 2. **Environment Variables**
    - Salin daftar lengkap dari **[.env.example](./.env.example)**.
-   - Isi kredensial live klien: Supabase, **Midtrans** (`MIDTRANS_SERVER_KEY`), **WhatsApp** (`WHATSAPP_API_TOKEN`), **Resend** (`RESEND_API_KEY` + `INVOICE_FROM_EMAIL`), **Upstash Redis**, **Cloudflare Turnstile**, dan `CRON_SECRET`.
+   - Set **`APP_ENV=production`** secara eksplisit (wajib untuk Go-Live; mode simulasi otomatis mati & endpoint beta mengembalikan `404`).
+   - Isi kredensial live klien: Supabase, **Midtrans** (`MIDTRANS_SERVER_KEY`), **WhatsApp** (`WHATSAPP_API_TOKEN`), **Resend** (`INVOICE_EMAIL_ENABLED=true`, `RESEND_API_KEY`, `INVOICE_FROM_EMAIL`), **Upstash Redis**, **Cloudflare Turnstile**, `CRON_SECRET`, dan `TRUST_PROXY_HEADERS=true` (khusus VPS Caddy/Nginx).
 
 3. **Akun Owner Pertama**
    - Daftar akun di web dengan email owner → verifikasi email.
@@ -46,6 +47,7 @@ Dokumen ini adalah **pintu masuk cepat** bagi tim klien / pemilik **Patawi Coffe
 ## 📚 Daftar Dokumen
 
 - **[docs/HANDOVER.md](./docs/HANDOVER.md)** — Panduan lengkap Go-Live, konfigurasi Midtrans/Resend/WA/Upstash/Turnstile, cron 5 menit, dan deploy VPS Docker + Caddy.
+- **[docs/UAT_CHECKLIST.md](./docs/UAT_CHECKLIST.md)** — Daftar skenario pengujian UAT & verifikasi live.
 - **[README.md](./README.md)** — Ringkasan fitur, arsitektur, dan quick-start lokal.
 - **[.env.example](./.env.example)** — Template seluruh environment variable.
 - **[supabase/bootstrap_all.sql](./supabase/bootstrap_all.sql)** — File SQL tunggal untuk setup project Supabase baru.

@@ -89,11 +89,18 @@ function OrderTransitionDialog({
   );
   const [cancelReason, setCancelReason] = useState('');
   const [note, setNote] = useState('');
+  const [confirmManualPayment, setConfirmManualPayment] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [invalidField, setInvalidField] = useState<
-    'courierName' | 'trackingNumber' | 'cancelReason' | null
+    'courierName' | 'trackingNumber' | 'cancelReason' | 'note' | null
   >(null);
+
+  const requiresManualPaymentConfirm =
+    targetStatus === 'Baru' &&
+    order.status === 'Menunggu Pembayaran' &&
+    order.paymentStatus === 'unpaid' &&
+    order.paymentProvider !== 'cod_pickup';
 
   const confirmMeta = getConfirmActionMeta(targetStatus);
 
@@ -125,9 +132,22 @@ function OrderTransitionDialog({
       return;
     }
 
-    const requestBody: Record<string, string> = {
+    if (requiresManualPaymentConfirm) {
+      if (!confirmManualPayment || !trimmedNote) {
+        setInvalidField('note');
+        setErrorMessage(
+          'Centang konfirmasi verifikasi pembayaran manual dan isi catatan bukti transfer/QRIS.',
+        );
+        return;
+      }
+    }
+
+    const requestBody: Record<string, string | boolean> = {
       status: targetStatus,
     };
+    if (requiresManualPaymentConfirm) {
+      requestBody.confirmManualPayment = true;
+    }
     if (targetStatus === 'Dikirim') {
       requestBody.courierName = trimmedCourier;
       requestBody.trackingNumber = trimmedTracking;
@@ -232,6 +252,9 @@ function OrderTransitionDialog({
               <p className="font-semibold">
                 Stok akan otomatis dikembalikan ke inventaris untuk seluruh
                 item pada pesanan ini.
+                {order.paymentStatus === 'paid'
+                  ? ' Status pembayaran juga akan diubah menjadi REFUNDED dan wajib ditindaklanjuti refundnya.'
+                  : ''}
               </p>
             </div>
           )}
@@ -251,12 +274,28 @@ function OrderTransitionDialog({
             </div>
           )}
 
-          {targetStatus === 'Baru' && order.status === 'Menunggu Pembayaran' && (
-            <p className="rounded-[var(--ptw-radius-sm)] border border-[var(--color-border)] bg-[var(--color-bg-canvas)] p-3 text-xs text-[var(--color-text-primary)]">
-              Mengubah status ke <strong>Baru</strong> akan menandai pembayaran
-              pesanan sebagai <strong>PAID</strong> dan mengirim notifikasi
-              WhatsApp ke pelanggan.
-            </p>
+          {requiresManualPaymentConfirm && (
+            <div className="space-y-2 rounded-[var(--ptw-radius-sm)] border border-[var(--color-warning)]/45 bg-[var(--color-warning-bg)] p-3 text-xs text-[var(--color-text-primary)]">
+              <p className="font-semibold text-[var(--color-warning)]">
+                Perhatian: Pembayaran online belum terverifikasi otomatis oleh
+                gateway.
+              </p>
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={confirmManualPayment}
+                  onChange={(e) => {
+                    setConfirmManualPayment(e.target.checked);
+                    setErrorMessage(null);
+                  }}
+                  className="mt-0.5 h-4 w-4 accent-[var(--btn-primary-bg)]"
+                />
+                <span>
+                  Saya telah memeriksa bukti pembayaran secara manual dan
+                  menyetujui pesanan ini ditandai <strong>PAID</strong>.
+                </span>
+              </label>
+            </div>
           )}
 
           {targetStatus === 'Dikirim' && (
@@ -279,7 +318,7 @@ function OrderTransitionDialog({
                     setErrorMessage(null);
                     setInvalidField(null);
                   }}
-                  placeholder="Contoh: Kurir Patawi / GoSend"
+                  placeholder="Contoh: Kurir In-House Patawi"
                   className="min-h-[44px] w-full rounded-[var(--ptw-radius-md)] border border-[var(--ptw-bark-500)]/55 bg-[var(--color-bg-surface)] px-3.5 py-2 text-sm text-[var(--color-text-primary)]"
                 />
               </div>

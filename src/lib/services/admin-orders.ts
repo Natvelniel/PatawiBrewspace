@@ -206,7 +206,7 @@ export async function getAdminOverview(
           COALESCE(
             SUM(grand_total) FILTER (
               WHERE payment_status = 'paid'
-                AND status <> 'Dibatalkan'
+                AND status NOT IN ('Dibatalkan', 'Kedaluwarsa')
                 AND COALESCE(paid_at, created_at) >= ${startIso}::timestamptz
                 AND COALESCE(paid_at, created_at) <= ${endIso}::timestamptz
             ),
@@ -431,6 +431,37 @@ export async function updateAdminOrderStatus(
     );
   }
 
+  const sql = deps?.sql ?? getSql();
+  let explicitPaymentStatus: 'paid' | undefined;
+  let effectiveNote = parsed.data.note;
+
+  if (parsed.data.status === 'Baru') {
+    const existingRows = await sql<
+      { status: string; payment_status: string; payment_provider: string | null }[]
+    >`
+      SELECT status, payment_status, payment_provider
+      FROM public.orders
+      WHERE id = ${trimmedOrderId}
+      LIMIT 1
+    `;
+    const existing = existingRows[0];
+    if (
+      existing &&
+      existing.status === 'Menunggu Pembayaran' &&
+      existing.payment_status === 'unpaid' &&
+      existing.payment_provider !== 'cod_pickup'
+    ) {
+      if (!parsed.data.confirmManualPayment || !parsed.data.note.trim()) {
+        throw new AdminOrderError(
+          400,
+          'Konfirmasi pembayaran manual wajib mencentang persetujuan dan menyertakan catatan bukti verifikasi.',
+        );
+      }
+      explicitPaymentStatus = 'paid';
+      effectiveNote = `[Verifikasi Pembayaran Manual] ${parsed.data.note.trim()}`;
+    }
+  }
+
   return transitionOrderStatus(
     {
       orderId: trimmedOrderId,
@@ -439,7 +470,8 @@ export async function updateAdminOrderStatus(
       courierName: parsed.data.courierName,
       trackingNumber: parsed.data.trackingNumber,
       cancelReason: parsed.data.cancelReason,
-      note: parsed.data.note,
+      note: effectiveNote,
+      paymentStatus: explicitPaymentStatus,
     },
     {
       sql: deps?.sql,

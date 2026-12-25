@@ -2013,3 +2013,11 @@ drop policy if exists "user_addresses_delete_own" on public.user_addresses;
 
 commit;
 -- END SECTION: 009_user_addresses_and_prefs.sql
+
+-- BEGIN SECTION: 010_go_live_hardening.sql
+begin;
+
+grant select on public.order_status_logs to authenticated;
+
+commit;
+-- END SECTION: 010_go_live_hardening.sql

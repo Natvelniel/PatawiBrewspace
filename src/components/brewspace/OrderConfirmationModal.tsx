@@ -70,7 +70,9 @@ export const OrderConfirmationModal: React.FC<OrderConfirmationModalProps> = ({
           </div>
 
           <span className="inline-flex items-center text-xs font-bold text-[var(--color-success)] bg-[var(--color-success-bg)] px-3 py-1 rounded-full mb-2">
-            Pembayaran Terverifikasi
+            {order.isPaymentVerified
+              ? 'Pembayaran Terverifikasi'
+              : 'Pesanan Diterima'}
           </span>
 
           <h2

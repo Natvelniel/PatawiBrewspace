@@ -169,34 +169,61 @@ class HttpWhatsappAdapter implements WhatsappAdapter {
       providerResponse = await response.json().catch(() => ({
         status: response.status,
       }));
-      const logicalFailure =
+      const rawStatus =
         providerResponse !== null &&
         typeof providerResponse === 'object' &&
-        'status' in providerResponse &&
-        (providerResponse as { status?: unknown }).status === false;
+        'status' in providerResponse
+          ? (providerResponse as { status?: unknown }).status
+          : undefined;
+      const logicalFailure =
+        rawStatus === false ||
+        (typeof rawStatus === 'string' &&
+          ['false', 'error', 'fail', 'failed'].includes(rawStatus.trim().toLowerCase()));
       if (!response.ok || logicalFailure) {
         status = 'failed';
       }
     } catch (error) {
       status = 'failed';
       providerResponse = {
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message.slice(0, 200) : 'Unknown error',
       };
     }
 
-    const logId = await this.persistLog({
-      orderId: input.orderId ?? null,
-      channel: 'whatsapp',
-      driver: this.driver,
-      recipient,
-      templateKey: input.templateKey ?? 'custom',
-      messageBody: input.message,
-      status,
-      metadata: {
-        ...(input.metadata ?? {}),
-        providerResponse,
-      },
-    });
+    const sanitizedResponse =
+      providerResponse !== null && typeof providerResponse === 'object'
+        ? {
+            status: (providerResponse as { status?: unknown }).status ?? null,
+            id: (providerResponse as { id?: unknown }).id ?? null,
+            message:
+              typeof (providerResponse as { message?: unknown }).message === 'string'
+                ? (providerResponse as { message: string }).message.slice(0, 200)
+                : typeof (providerResponse as { error?: unknown }).error === 'string'
+                  ? (providerResponse as { error: string }).error.slice(0, 200)
+                  : null,
+          }
+        : null;
+
+    let logId: string | null = null;
+    try {
+      logId = await this.persistLog({
+        orderId: input.orderId ?? null,
+        channel: 'whatsapp',
+        driver: this.driver,
+        recipient,
+        templateKey: input.templateKey ?? 'custom',
+        messageBody: input.message,
+        status,
+        metadata: {
+          ...(input.metadata ?? {}),
+          providerResponse: sanitizedResponse,
+        },
+      });
+    } catch (logErr) {
+      console.error('WhatsApp notification log insert failed', {
+        orderId: input.orderId ?? null,
+        error: logErr instanceof Error ? logErr.message : String(logErr),
+      });
+    }
 
     return {
       driver: this.driver,

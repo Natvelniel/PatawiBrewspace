@@ -536,17 +536,33 @@ export async function softDeleteAdminProduct(
   }
 
   const sql = deps?.sql ?? getSql();
-  const updatedRows = await sql<{ id: string; deleted_at: string | Date }[]>`
-    UPDATE public.products
-    SET is_active = false,
-        deleted_at = now(),
-        version = version + 1
-    WHERE id = ${trimmedId}
-      AND deleted_at IS NULL
-    RETURNING id, deleted_at
-  `;
+  const deleted = await sql.begin(async (tx) => {
+    const updatedRows = await tx<{ id: string; deleted_at: string | Date }[]>`
+      UPDATE public.products
+      SET is_active = false,
+          deleted_at = now(),
+          version = version + 1
+      WHERE id = ${trimmedId}
+        AND deleted_at IS NULL
+      RETURNING id, deleted_at
+    `;
 
-  const deleted = updatedRows[0];
+    const row = updatedRows[0];
+    if (!row) {
+      return null;
+    }
+
+    await tx`
+      UPDATE public.product_variants
+      SET is_active = false,
+          version = version + 1
+      WHERE product_id = ${trimmedId}
+        AND is_active = true
+    `;
+
+    return row;
+  });
+
   if (!deleted) {
     throw new InventoryError(404, 'Produk tidak ditemukan.');
   }
@@ -584,7 +600,8 @@ export async function adjustVariantStock(
   return sql.begin(async (tx) => {
     const updatedRows = await tx<ProductVariantRow[]>`
       UPDATE public.product_variants
-      SET stock = stock + ${parsed.data.delta}
+      SET stock = stock + ${parsed.data.delta},
+          version = version + 1
       WHERE id = ${variantId}::uuid
         AND stock + ${parsed.data.delta} >= 0
       RETURNING

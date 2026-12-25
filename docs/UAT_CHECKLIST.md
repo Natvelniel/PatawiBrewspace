@@ -7,11 +7,11 @@ Dokumen ini menjadi panduan pengujian manual dan otomatis sebelum aplikasi diser
 Pastikan seluruh skenario berikut berjalan di lingkungan staging dengan database Supabase aktif:
 
 - [ ] **A1. Multi-Grind Cart (Regresi BUG-01)**
-  1. Buka `/` dan pilih produk *Fijne Arabica* ukuran `200g`, gilingan `Biji Utuh` (qty 1), lalu klik *Tambah ke Keranjang*.
-  2. Buka kembali produk yang sama (*Fijne Arabica* `200g`), pilih gilingan `Giling Halus` (qty 1), lalu klik *Tambah ke Keranjang*.
-  3. Buka `/cart` dan pastikan kedua baris tampil terpisah berdasarkan profil gilingan.
-  4. Lanjutkan ke `/checkout` dan selesaikan pesanan.
-  5. **Hasil yang diharapkan:** Checkout berhasil (HTTP `201`), kedua item muncul di detail pesanan `/orders/[id]`, dan stok *Fijne Arabica* `200g` berkurang `2`.
+  1. Buka `/` dan pilih produk *FIJNE DAG 46* ukuran `200g`, gilingan `Biji Utuh` (qty 1), lalu klik *Tambah ke Keranjang*.
+  2. Buka kembali produk yang sama (*FIJNE DAG 46* `200g`), pilih gilingan `Giling Halus` (qty 1), lalu klik *Tambah ke Keranjang*.
+  3. Buka tab *Keranjang* (`/?tab=cart`; rute `/cart` & `/checkout` otomatis redirect ke SPA ini) dan pastikan kedua baris tampil terpisah berdasarkan profil gilingan.
+  4. Selesaikan pesanan melalui checkout SPA resmi.
+  5. **Hasil yang diharapkan:** Checkout berhasil (HTTP `201`), kedua item muncul di detail pesanan `/orders/[id]`, dan stok *FIJNE DAG 46* `200g` berkurang `2`.
 
 - [ ] **A2. QR Menu (`/menu`)**
   1. Buka `/menu` dari ponsel (atau viewport mobile `375x812`).
@@ -106,7 +106,7 @@ npx.cmd playwright test
 
 ### Playwright Tier 2 (Full Live-DB UAT PRD Bagian 9A & 9B)
 
-Set variabel lingkungan berikut terhadap database Supabase Staging yang sudah di-seed (`001_commercial_schema.sql` dan `002_seed_catalog.sql`), lalu jalankan suite lengkap:
+Set variabel lingkungan berikut terhadap database Supabase Staging yang sudah di-seed (`supabase/bootstrap_all.sql` / migrasi `001`–`010`), lalu jalankan suite lengkap:
 
 Variabel wajib Tier 2:
 - `E2E_LIVE_DB=1`

@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   try {
     const limited = await enforceRateLimit(request, {
       prefix: 'webhook-payment',
-      limit: 120,
+      limit: 300,
       windowMs: 60_000,
     });
     if (limited) return limited;
@@ -33,10 +33,19 @@ export async function POST(request: Request) {
     const result = await processPaymentWebhook(body.data, {
       headers: request.headers,
     });
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { 'Cache-Control': 'no-store' },
-    });
+    return NextResponse.json(
+      {
+        duplicate: result.duplicate,
+        updated: result.updated,
+        eventId: result.eventId,
+        orderId: result.order?.id ?? null,
+        status: result.order?.status ?? null,
+      },
+      {
+        status: 200,
+        headers: { 'Cache-Control': 'no-store' },
+      },
+    );
   } catch (err) {
     if (err instanceof OrderStateError) {
       return NextResponse.json(

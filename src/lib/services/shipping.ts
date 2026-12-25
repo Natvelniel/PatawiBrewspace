@@ -57,11 +57,16 @@ export function computeShippingFromConfig(
     throw new ShippingError(503, 'Konfigurasi pengiriman tidak tersedia.');
   }
 
-  const areaKey = (shippingAreaCode ?? '').trim().toLowerCase();
+  const areaKey = (shippingAreaCode ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
 
   const validateInHouseArea = () => {
     const allowedAreas = Array.isArray(config.methods.in_house?.areas)
-      ? config.methods.in_house.areas.map((a) => a.trim().toLowerCase()).filter(Boolean)
+      ? config.methods.in_house.areas
+          .map((a) => a.trim().toLowerCase().replace(/\s+/g, ' '))
+          .filter(Boolean)
       : [];
     if (allowedAreas.length === 0) return;
     if (!areaKey) {
@@ -70,19 +75,12 @@ export function computeShippingFromConfig(
         'Kota / Kecamatan pengantaran wajib diisi untuk Kurir In-House.',
       );
     }
+    const hasMultiAreaSeparator = /[,;/]/.test(areaKey);
     const hasNegation = /\b(bukan|luar|selain|diluar)\b/i.test(areaKey);
-    const segments = areaKey
-      .split(/[,;/]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
     const isCovered =
+      !hasMultiAreaSeparator &&
       !hasNegation &&
-      allowedAreas.some((allowed) => {
-        if (areaKey === allowed) return true;
-        if (segments.some((seg) => seg === allowed)) return true;
-        const escaped = allowed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(areaKey);
-      });
+      allowedAreas.includes(areaKey);
     if (!isCovered) {
       throw new ShippingError(
         400,

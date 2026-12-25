@@ -46,7 +46,7 @@ Dirancang dengan arsitektur **SPA pelanggan tunggal (`/`)**, **konsol admin leng
    ```text
    supabase/bootstrap_all.sql
    ```
-   *(File ini sudah mencakup seluruh migrasi `001`–`009`: schema, seed katalog 2026, RLS & grants ketat, bucket `product-images`, cleanup data demo, serta tabel `user_addresses` & preferensi seduh.)*
+   *(File ini sudah mencakup seluruh migrasi `001`–`010`: schema, seed katalog 2026, RLS & grants ketat, bucket `product-images`, cleanup data demo, tabel `user_addresses` & preferensi seduh, serta grant `order_status_logs`.)*
 3. Di **Authentication → Providers → Email**, aktifkan **Confirm email** (`ON`).
 
 ### 2. Konfigurasi Environment
@@ -83,6 +83,7 @@ Semua langkah produksi ("Tinggal Pasang") — mulai dari promosi akun **Owner**,
 
 - **[HANDOFF.md](./HANDOFF.md)** — Ringkasan eksekutif & peta jalan cepat untuk klien.
 - **[docs/HANDOVER.md](./docs/HANDOVER.md)** — Panduan teknis lengkap langkah demi langkah & checklist Go-Live.
+- **[docs/UAT_CHECKLIST.md](./docs/UAT_CHECKLIST.md)** — Checklist pengujian UAT sebelum Go-Live.
 
 ---
 
@@ -90,8 +91,8 @@ Semua langkah produksi ("Tinggal Pasang") — mulai dari promosi akun **Owner**,
 
 ```text
 supabase/
-├── bootstrap_all.sql        # 1-file bootstrap untuk project Supabase BARU (001–009)
-└── migrations/              # File migrasi individual 001–009 (untuk DB yang sudah jalan)
+├── bootstrap_all.sql        # 1-file bootstrap untuk project Supabase BARU (001–010)
+└── migrations/              # File migrasi individual 001–010 (untuk DB yang sudah jalan)
 src/
 ├── app/                     # Next.js App Router (SPA /, /admin, /orders/[id], /api/*, SEO)
 ├── components/brewspace/    # UI Storefront SPA pelanggan

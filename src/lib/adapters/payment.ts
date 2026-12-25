@@ -49,7 +49,9 @@ export type WebhookPaymentOutcome =
   | 'expired'
   | 'failed'
   | 'pending'
-  | 'refunded';
+  | 'refunded'
+  | 'partial_refunded'
+  | 'challenged';
 
 export interface VerifiedWebhookEvent {
   eventId: string;
@@ -416,9 +418,9 @@ function mapMidtransStatus(
     return 'paid';
   }
   if (transactionStatus === 'capture') {
-    return fraudStatus === 'challenge' || fraudStatus === 'deny'
-      ? 'failed'
-      : 'paid';
+    if (fraudStatus === 'challenge') return 'challenged';
+    if (fraudStatus === 'deny') return 'failed';
+    return 'paid';
   }
   if (transactionStatus === 'expire') {
     return 'expired';
@@ -430,10 +432,10 @@ function mapMidtransStatus(
   ) {
     return 'failed';
   }
-  if (
-    transactionStatus === 'refund' ||
-    transactionStatus === 'partial_refund'
-  ) {
+  if (transactionStatus === 'partial_refund') {
+    return 'partial_refunded';
+  }
+  if (transactionStatus === 'refund') {
     return 'refunded';
   }
   return 'pending';

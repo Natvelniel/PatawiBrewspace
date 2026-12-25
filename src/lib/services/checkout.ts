@@ -3,6 +3,7 @@ import type postgres from 'postgres';
 import { getPaymentAdapter, type PaymentAdapter } from '@/lib/adapters/payment';
 import { getRateLimiter, type RateLimiter } from '@/lib/adapters/ratelimit';
 import { verifyTurnstileToken } from '@/lib/adapters/turnstile';
+import { getServerEnv } from '@/lib/config/env';
 import { getSql } from '@/lib/db/client';
 import {
   resolvePaymentConfig,
@@ -195,6 +196,7 @@ function mapOrderRow(row: OrderRow, items: OrderItemDetail[]): OrderDetail {
     steps: buildBrewSpaceOrderSteps({
       status: row.status,
       paymentStatus: row.payment_status,
+      paymentProvider: row.payment_provider,
       fulfillmentType,
       courierService,
       readyForDelivery: Boolean(row.ready_for_delivery),
@@ -221,6 +223,95 @@ function defaultGenerateOrderId(now: Date): string {
 
 function hashAccessToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
+}
+
+export function buildMidtransItems(
+  preparedItems: Array<{
+    sku: string;
+    productNameSnapshot: string;
+    sizeGramsSnapshot: number;
+    grindProfile: GrindProfile;
+    qty: number;
+    unitPrice: number;
+    lineTotal: number;
+  }>,
+  shippingCost: number,
+  shippingLabel: string,
+  discountTotal: number,
+): Array<{ id: string; name: string; price: number; quantity: number }> {
+  const safeDiscount = Math.max(0, Math.round(discountTotal));
+  const subtotal = preparedItems.reduce((sum, item) => sum + item.lineTotal, 0);
+  const items: Array<{ id: string; name: string; price: number; quantity: number }> = [];
+
+  if (safeDiscount === 0 || subtotal <= 0) {
+    for (const item of preparedItems) {
+      items.push({
+        id: item.sku,
+        name: `${item.productNameSnapshot} ${item.sizeGramsSnapshot}g (${item.grindProfile})`.slice(
+          0,
+          50,
+        ),
+        price: item.unitPrice,
+        quantity: item.qty,
+      });
+    }
+  } else {
+    // Allocate discount proportionally across lines so every price stays >= 0 and sums exactly.
+    let remainingDiscount = Math.min(safeDiscount, subtotal);
+    const allocatedLines = preparedItems.map((item, idx) => {
+      const isLast = idx === preparedItems.length - 1;
+      const share = isLast
+        ? remainingDiscount
+        : Math.min(
+            remainingDiscount,
+            item.lineTotal,
+            Math.round((safeDiscount * item.lineTotal) / subtotal),
+          );
+      remainingDiscount -= share;
+      return { item, netLineTotal: Math.max(0, item.lineTotal - share) };
+    });
+
+    // If rounding pushed remainingDiscount above 0 (e.g. clamped by an earlier item), drain from any positive line.
+    if (remainingDiscount > 0) {
+      for (const entry of allocatedLines) {
+        if (remainingDiscount <= 0) break;
+        const take = Math.min(entry.netLineTotal, remainingDiscount);
+        entry.netLineTotal -= take;
+        remainingDiscount -= take;
+      }
+    }
+
+    for (const { item, netLineTotal } of allocatedLines) {
+      if (netLineTotal === 0) continue;
+      const baseLabel = `${item.productNameSnapshot} ${item.sizeGramsSnapshot}g (${item.grindProfile})`;
+      if (item.qty > 0 && netLineTotal % item.qty === 0) {
+        items.push({
+          id: item.sku,
+          name: baseLabel.slice(0, 50),
+          price: netLineTotal / item.qty,
+          quantity: item.qty,
+        });
+      } else {
+        items.push({
+          id: item.sku,
+          name: `${baseLabel} x${item.qty}`.slice(0, 50),
+          price: netLineTotal,
+          quantity: 1,
+        });
+      }
+    }
+  }
+
+  if (shippingCost > 0) {
+    items.push({
+      id: 'SHIPPING',
+      name: shippingLabel.slice(0, 50),
+      price: shippingCost,
+      quantity: 1,
+    });
+  }
+
+  return items;
 }
 
 async function fetchExistingOrderByIdempotencyKey(
@@ -585,9 +676,9 @@ export async function placeOrderAtomic(
       }
 
       const grandTotal = Math.max(0, subtotal - discountTotal + shippingCost);
-      const ppnEnabled =
-        String(process.env.STORE_PKP_ENABLED ?? '').toLowerCase() === 'true';
-      const ppnRateRaw = Number(process.env.STORE_PPN_RATE ?? '0.11');
+      const env = getServerEnv();
+      const ppnEnabled = Boolean(env.STORE_PKP_ENABLED);
+      const ppnRateRaw = Number(env.STORE_PPN_RATE ?? 0.11);
       const ppnRate =
         ppnEnabled && Number.isFinite(ppnRateRaw) && ppnRateRaw > 0
           ? ppnRateRaw
@@ -603,7 +694,8 @@ export async function placeOrderAtomic(
         fulfillmentType === 'pickup'
           ? Array.from({ length: 4 }, () => crypto.randomInt(1, 10)).join(' ')
           : null;
-      const isGuest = data.isGuest ?? !actor?.userId;
+      // Server-authoritative: authenticated users are never flagged as guest orders.
+      const isGuest = !actor?.userId;
       const isCod = data.paymentMode === 'cod_pickup';
       const isZeroTotal = grandTotal === 0 && !isCod;
       const initialStatus: OrderStatus =
@@ -765,32 +857,12 @@ export async function placeOrderAtomic(
         )
       `;
 
-      const paymentItems = preparedItems.map((item) => ({
-        id: item.sku,
-        name: `${item.productNameSnapshot} ${item.sizeGramsSnapshot}g (${item.grindProfile})`.slice(
-          0,
-          50,
-        ),
-        price: item.unitPrice,
-        quantity: item.qty,
-      }));
-      if (shippingCost > 0) {
-        paymentItems.push({
-          id: 'SHIPPING',
-          name: shippingLabel.slice(0, 50),
-          price: shippingCost,
-          quantity: 1,
-        });
-      }
-      if (discountTotal > 0) {
-        // Negative line keeps Midtrans item_details sum equal to gross_amount.
-        paymentItems.push({
-          id: 'VOUCHER',
-          name: `Diskon Voucher ${(appliedVoucherCode ?? 'PROMO').slice(0, 30)}`.slice(0, 50),
-          price: -discountTotal,
-          quantity: 1,
-        });
-      }
+      const paymentItems = buildMidtransItems(
+        preparedItems,
+        shippingCost,
+        shippingLabel,
+        discountTotal,
+      );
 
       return {
         orderId,
@@ -866,14 +938,16 @@ export async function placeOrderAtomic(
         orderId: txResult.orderId,
         error: err instanceof Error ? err.message : String(err),
       });
-      // Compensate cleanly so failed payment creation never locks stock or voucher quota.
+      // Compensate cleanly so failed payment creation never locks stock, voucher quota, or idempotency key.
       try {
         await sql.begin(async (tx) => {
+          const releasedKey = `payinit-failed:${txResult.orderId}`;
           const cancelled = await tx<{ id: string; voucher_code: string | null }[]>`
             UPDATE public.orders
             SET status = 'Dibatalkan',
                 payment_status = 'failed',
                 cancel_reason = 'Gagal membuat tautan pembayaran',
+                idempotency_key = ${releasedKey},
                 updated_at = now()
             WHERE id = ${txResult.orderId}
               AND status = 'Menunggu Pembayaran'
@@ -963,8 +1037,33 @@ export async function placeOrderAtomic(
       throw new CheckoutError(
         502,
         'Gagal membuat tautan pembayaran. Pesanan dibatalkan otomatis dan stok telah dikembalikan. Silakan coba lagi.',
-        { orderId: txResult.orderId, token: txResult.rawToken },
+        { orderId: txResult.orderId },
       );
+    }
+  }
+
+  // Best-effort automatic invoice email for immediately confirmed orders (COD or 100% voucher).
+  const autoEmail = txResult.order.customerEmail?.trim() ?? '';
+  if (
+    txResult.order.status === 'Baru' &&
+    autoEmail &&
+    Boolean(process.env.RESEND_API_KEY?.trim())
+  ) {
+    try {
+      const { isValidEmailAddress, sendOrderInvoiceEmail } = await import(
+        '@/lib/services/invoice'
+      );
+      if (isValidEmailAddress(autoEmail)) {
+        await sendOrderInvoiceEmail({
+          order: txResult.order,
+          targetEmail: autoEmail,
+          token: txResult.rawToken,
+          templateKey: 'invoice_auto',
+          sql,
+        });
+      }
+    } catch {
+      // Never fail a committed checkout when outbound invoice email fails.
     }
   }
 

@@ -140,8 +140,11 @@ export function getClientIp(request: Request): string {
       if (firstVercelIp) return firstVercelIp;
     }
   }
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
+  // Trust x-real-ip only when running behind a proxy configured to overwrite it (e.g. Caddy / Vercel).
+  if (process.env.TRUST_PROXY_HEADERS === 'true' || process.env.VERCEL === '1') {
+    const realIp = request.headers.get('x-real-ip')?.trim();
+    if (realIp) return realIp;
+  }
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) {
     // Use the rightmost hop appended by the trusted reverse proxy (leftmost hops are client-spoofable).
@@ -259,10 +262,35 @@ export async function parseJsonBody(
   }
 
   try {
-    const rawText = await request.text();
-    if (Buffer.byteLength(rawText, 'utf8') > maxBytes) {
-      return { ok: false, error: 'Ukuran payload melebihi batas yang diizinkan.' };
+    let rawText: string;
+    if (request.body) {
+      const reader = request.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          return {
+            ok: false,
+            error: 'Ukuran payload melebihi batas yang diizinkan.',
+          };
+        }
+        chunks.push(value);
+      }
+
+      rawText = Buffer.concat(chunks, totalBytes).toString('utf8');
+    } else {
+      rawText = await request.text();
+      if (Buffer.byteLength(rawText, 'utf8') > maxBytes) {
+        return { ok: false, error: 'Ukuran payload melebihi batas yang diizinkan.' };
+      }
     }
+
     const data = JSON.parse(rawText) as unknown;
     return { ok: true, data };
   } catch {

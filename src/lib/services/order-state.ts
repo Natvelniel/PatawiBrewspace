@@ -260,6 +260,7 @@ export function mapStatusLogRow(row: OrderStatusLogRow): OrderStatusLogDto {
 export function buildBrewSpaceOrderSteps(params: {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  paymentProvider?: string | null;
   fulfillmentType: FulfillmentType;
   courierService: CourierService;
   readyForDelivery: boolean;
@@ -270,9 +271,9 @@ export function buildBrewSpaceOrderSteps(params: {
 }): BrewSpaceOrderStepDto[] {
   const isCancelledOrExpired =
     params.status === 'Dibatalkan' || params.status === 'Kedaluwarsa';
-  const isPaid =
-    params.paymentStatus === 'paid' ||
-    (!isCancelledOrExpired && params.status !== 'Menunggu Pembayaran');
+  const isCod = params.paymentProvider === 'cod_pickup';
+  const isPaid = params.paymentStatus === 'paid';
+  const isCodAccepted = isCod && !isPaid && !isCancelledOrExpired;
   const isDelivery = params.fulfillmentType === 'delivery';
   const isJne = params.courierService.startsWith('jne');
 
@@ -315,10 +316,16 @@ export function buildBrewSpaceOrderSteps(params: {
   return [
     {
       id: 1,
-      title: isPaid ? 'Pesanan Diterima & Terbayar' : 'Menunggu Pembayaran QRIS',
+      title: isPaid
+        ? 'Pesanan Diterima & Terbayar'
+        : isCodAccepted
+          ? 'Pesanan Diterima — Bayar di Kedai (COD)'
+          : 'Menunggu Pembayaran QRIS',
       subtitle: isPaid
-        ? 'Pembayaran QRIS terverifikasi otomatis.'
-        : 'Selesaikan pembayaran QRIS sebelum batas waktu habis.',
+        ? 'Pembayaran terverifikasi otomatis.'
+        : isCodAccepted
+          ? 'Pembayaran dilakukan saat pengambilan di outlet.'
+          : 'Selesaikan pembayaran QRIS sebelum batas waktu habis.',
       time: fmtTime(params.paidAt ?? params.createdAt, 'Menunggu'),
       status: stepState(0),
     },
@@ -346,7 +353,7 @@ export function buildBrewSpaceOrderSteps(params: {
       subtitle: isDelivery
         ? isJne
           ? 'Resi pengiriman diterbitkan untuk kurir ekspedisi.'
-          : 'Mitra kurir GoSend ditugaskan menuju outlet.'
+          : 'Kurir In-House Patawi ditugaskan menuju outlet.'
         : 'Paket siap diambil di outlet Patawi.',
       time: activeIdx >= 3 ? 'Siap Diserahkan' : 'Menunggu',
       status: stepState(3),
@@ -440,6 +447,7 @@ export function mapOrderDetail(
     steps: buildBrewSpaceOrderSteps({
       status: row.status,
       paymentStatus: row.payment_status,
+      paymentProvider: row.payment_provider,
       fulfillmentType,
       courierService,
       readyForDelivery: Boolean(row.ready_for_delivery),
@@ -782,10 +790,12 @@ async function applyOrderTransitionTx(
     );
   }
 
+  const isCancellingPaidOrder =
+    params.toStatus === 'Dibatalkan' && order.payment_status === 'paid';
   const nextPaymentStatus: PaymentStatus =
     params.paymentStatus ??
-    (params.toStatus === 'Baru'
-      ? 'paid'
+    (isCancellingPaidOrder
+      ? 'refunded'
       : params.toStatus === 'Selesai' &&
           order.payment_provider === 'cod_pickup' &&
           order.payment_status === 'unpaid'
@@ -794,6 +804,10 @@ async function applyOrderTransitionTx(
           ? 'expired'
           : order.payment_status);
   const markPaidAt = nextPaymentStatus === 'paid' && !order.paid_at;
+  const effectiveNote =
+    isCancellingPaidOrder && !params.note.toLowerCase().includes('refund')
+      ? `${params.note} (status pembayaran: refunded)`
+      : params.note;
 
   const updatedOrders = await tx<OrderRow[]>`
     UPDATE public.orders
@@ -823,7 +837,7 @@ async function applyOrderTransitionTx(
       ${order.status},
       ${params.toStatus},
       ${params.actorId},
-      ${params.note}
+      ${effectiveNote}
     )
   `;
 
@@ -1095,6 +1109,42 @@ export async function processPaymentWebhook(
       };
     }
 
+    if (verified.outcome === 'challenged') {
+      await tx`
+        INSERT INTO public.order_status_logs (order_id, from_status, to_status, actor_id, note)
+        VALUES (${order.id}, ${order.status}, ${order.status}, NULL, ${'webhook:payment_challenged:' + verified.eventId})
+      `;
+      const { items, statusLogs } = await fetchOrderRelations(
+        tx as unknown as postgres.Sql,
+        order.id,
+      );
+      return {
+        duplicate: false,
+        updated: false,
+        fromStatus: order.status,
+        toStatus: order.status,
+        detail: mapOrderDetail(order, items, statusLogs, deps?.env),
+      };
+    }
+
+    if (verified.outcome === 'partial_refunded') {
+      await tx`
+        INSERT INTO public.order_status_logs (order_id, from_status, to_status, actor_id, note)
+        VALUES (${order.id}, ${order.status}, ${order.status}, NULL, ${'webhook:partial_refund_review:' + verified.eventId})
+      `;
+      const { items, statusLogs } = await fetchOrderRelations(
+        tx as unknown as postgres.Sql,
+        order.id,
+      );
+      return {
+        duplicate: false,
+        updated: false,
+        fromStatus: order.status,
+        toStatus: order.status,
+        detail: mapOrderDetail(order, items, statusLogs, deps?.env),
+      };
+    }
+
     if (verified.outcome === 'refunded' && order.payment_status !== 'refunded') {
       const refundNote = `Pembayaran di-refund via ${verified.provider}`;
       if (
@@ -1210,7 +1260,7 @@ export async function processPaymentWebhook(
     };
   });
 
-  // Insert late-paid alert post-commit so it can never abort the webhook transaction.
+  // Insert late-paid alert post-commit and dispatch best-effort email alert when configured.
   const latePaidAlert =
     'latePaidAlert' in txOutcome ? txOutcome.latePaidAlert : null;
   if (latePaidAlert && !txOutcome.duplicate) {
@@ -1232,6 +1282,29 @@ export async function processPaymentWebhook(
     } catch {
       // Best-effort operator alert; primary webhook audit is already committed.
     }
+
+    const alertEmail =
+      process.env.ALERT_EMAIL?.trim() ||
+      deps?.env?.INVOICE_FROM_EMAIL?.trim() ||
+      process.env.INVOICE_FROM_EMAIL?.trim() ||
+      '';
+    const hasResend = Boolean(
+      deps?.env?.RESEND_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim(),
+    );
+    if (alertEmail && hasResend) {
+      try {
+        const { sendOrderInvoiceEmail } = await import('@/lib/services/invoice');
+        await sendOrderInvoiceEmail({
+          order: txOutcome.detail,
+          targetEmail: alertEmail,
+          templateKey: 'late_payment_alert',
+          env: deps?.env,
+          sql,
+        });
+      } catch {
+        // Never fail webhook handling when outbound alert email fails.
+      }
+    }
   }
 
   if (
@@ -1246,6 +1319,35 @@ export async function processPaymentWebhook(
       txOutcome.toStatus,
       deps,
     );
+
+    // Best-effort automatic invoice email when an order transitions to paid/Baru.
+    const customerEmail = txOutcome.detail.customerEmail?.trim() ?? '';
+    const hasResend = Boolean(
+      deps?.env?.RESEND_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim(),
+    );
+    if (
+      txOutcome.toStatus === 'Baru' &&
+      txOutcome.detail.paymentStatus === 'paid' &&
+      customerEmail &&
+      hasResend
+    ) {
+      try {
+        const { isValidEmailAddress, sendOrderInvoiceEmail } = await import(
+          '@/lib/services/invoice'
+        );
+        if (isValidEmailAddress(customerEmail)) {
+          await sendOrderInvoiceEmail({
+            order: txOutcome.detail,
+            targetEmail: customerEmail,
+            templateKey: 'invoice_auto',
+            env: deps?.env,
+            sql,
+          });
+        }
+      } catch {
+        // Never fail webhook handling when outbound invoice email fails.
+      }
+    }
   }
 
   return {
@@ -1327,12 +1429,13 @@ export async function getOrderForViewer(
     return null;
   }
 
-  const authorized = token
-    ? Boolean(
-        row.token_hash &&
-          timingSafeEqualHex(row.token_hash, hashAccessToken(token)),
-      )
-    : await verifyActorOwnsOrAdmin(sql, row, input.actor);
+  const tokenValid = Boolean(
+    token &&
+      row.token_hash &&
+      timingSafeEqualHex(row.token_hash, hashAccessToken(token)),
+  );
+  const authorized =
+    tokenValid || (await verifyActorOwnsOrAdmin(sql, row, input.actor));
 
   if (!authorized) {
     return null;

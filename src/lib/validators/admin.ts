@@ -127,6 +127,7 @@ export const orderStatusUpdateSchema = z
     trackingNumber: z.string().trim().max(120).optional(),
     cancelReason: z.string().trim().max(500).optional(),
     note: z.string().trim().max(500).optional().default(''),
+    confirmManualPayment: z.boolean().optional(),
   })
   .strict()
   .superRefine((data, ctx) => {

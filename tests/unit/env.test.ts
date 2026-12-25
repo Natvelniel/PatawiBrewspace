@@ -135,6 +135,50 @@ describe('validateEnvConfig', () => {
       }),
     ).toThrow(/MIDTRANS_IS_PRODUCTION|MIDTRANS_SERVER_KEY|UPSTASH_REDIS_REST_TOKEN|TURNSTILE_SECRET_KEY/);
   });
+
+  it('rejects missing APP_ENV when NODE_ENV=production and rejects staging on VERCEL_ENV=production, while allowing explicit staging on next start', () => {
+    const withoutAppEnv = { ...VALID_STAGING_ENV } as Record<string, string | undefined>;
+    delete withoutAppEnv.APP_ENV;
+    expect(() =>
+      validateEnvConfig({
+        ...withoutAppEnv,
+        NODE_ENV: 'production',
+      }),
+    ).toThrow(/APP_ENV must be explicitly set/);
+
+    expect(() =>
+      validateEnvConfig({
+        ...VALID_STAGING_ENV,
+        NODE_ENV: 'production',
+        VERCEL_ENV: 'production',
+      }),
+    ).toThrow(/APP_ENV must be "production" when VERCEL_ENV=production/);
+
+    const explicitStaging = validateEnvConfig({
+      ...VALID_STAGING_ENV,
+      NODE_ENV: 'production',
+      VERCEL_ENV: 'preview',
+    });
+    expect(explicitStaging.APP_ENV).toBe('staging');
+    expect(explicitStaging.PAYMENT_DRIVER).toBe('simulator');
+  });
+
+  it('enforces RESEND_API_KEY and valid INVOICE_FROM_EMAIL when INVOICE_EMAIL_ENABLED=true in production', () => {
+    expect(() =>
+      validateEnvConfig({
+        ...VALID_PRODUCTION_ENV,
+        INVOICE_EMAIL_ENABLED: 'true',
+        RESEND_API_KEY: '',
+        INVOICE_FROM_EMAIL: 'not-an-email',
+      }),
+    ).toThrow(/RESEND_API_KEY|INVOICE_FROM_EMAIL/);
+
+    const valid = validateEnvConfig({
+      ...VALID_PRODUCTION_ENV,
+      INVOICE_EMAIL_ENABLED: 'true',
+    });
+    expect(valid.INVOICE_EMAIL_ENABLED).toBe(true);
+  });
 });
 
 describe('getServerEnv and assertRuntimeConfig', () => {

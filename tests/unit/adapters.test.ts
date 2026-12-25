@@ -162,6 +162,23 @@ describe('payment adapter', () => {
         signature_key: signatureKey,
       }),
     ).toThrow(/signature/i);
+
+    const verifyStatus = (txStatus: string, fraudStatus?: string) =>
+      adapter.verifyWebhook({
+        transaction_id: `tx-${txStatus}-${fraudStatus ?? 'none'}`,
+        order_id: orderId,
+        status_code: statusCode,
+        gross_amount: grossAmount,
+        transaction_status: txStatus,
+        fraud_status: fraudStatus,
+        signature_key: signatureKey,
+      });
+
+    expect(verifyStatus('capture', 'challenge').outcome).toBe('challenged');
+    expect(verifyStatus('capture', 'deny').outcome).toBe('failed');
+    expect(verifyStatus('capture', 'accept').outcome).toBe('paid');
+    expect(verifyStatus('partial_refund').outcome).toBe('partial_refunded');
+    expect(verifyStatus('refund').outcome).toBe('refunded');
   });
 });
 
@@ -316,12 +333,7 @@ describe('additional adapter drivers', () => {
 
     const upstashFetch = vi.fn(async () =>
       new Response(
-        JSON.stringify([
-          { result: 0 },
-          { result: 1 },
-          { result: 3 },
-          { result: 1 },
-        ]),
+        JSON.stringify({ result: [1, 3] }),
         { status: 200 },
       ),
     );

@@ -1910,11 +1910,15 @@ export function BrewSpaceProvider({ children }: { children: React.ReactNode }) {
       orderId: string,
       token?: string | null,
     ): Promise<BrewOrderView | null> => {
-      const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['x-order-token'] = token;
+      }
       const res = await fetch(
-        `/api/orders/${encodeURIComponent(orderId)}${qs}`,
+        `/api/orders/${encodeURIComponent(orderId)}`,
         {
           cache: 'no-store',
+          headers,
         },
       );
       if (!res.ok) return null;

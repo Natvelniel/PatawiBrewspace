@@ -40,6 +40,7 @@ const rawEnvSchema = z.object({
   ALLOW_MOCK_WHATSAPP: z.enum(['true', 'false']).optional().default('false'),
   RESEND_API_KEY: z.string().optional().default(''),
   INVOICE_FROM_EMAIL: z.string().optional().default(''),
+  INVOICE_EMAIL_ENABLED: z.enum(['true', 'false']).optional().default('false'),
 });
 
 export type AppEnv = z.infer<typeof rawEnvSchema>['APP_ENV'];
@@ -71,6 +72,7 @@ export interface ServerEnv {
   CRON_SECRET: string;
   RESEND_API_KEY?: string;
   INVOICE_FROM_EMAIL?: string;
+  INVOICE_EMAIL_ENABLED?: boolean;
 }
 
 const ENV_CACHE_KEYS = [
@@ -98,6 +100,9 @@ const ENV_CACHE_KEYS = [
   'ALLOW_MOCK_WHATSAPP',
   'RESEND_API_KEY',
   'INVOICE_FROM_EMAIL',
+  'INVOICE_EMAIL_ENABLED',
+  'NODE_ENV',
+  'VERCEL_ENV',
   'NEXT_PHASE',
 ] as const;
 
@@ -121,6 +126,26 @@ export function validateEnvConfig(
 
   const parsed = result.data;
   const turnstileEnabled = parsed.TURNSTILE_ENABLED === 'true';
+  const invoiceEmailEnabled = parsed.INVOICE_EMAIL_ENABLED === 'true';
+  const runtimeNodeEnv = raw.NODE_ENV ?? process.env.NODE_ENV;
+  const vercelEnv = raw.VERCEL_ENV ?? process.env.VERCEL_ENV;
+  const isBuildPhase = raw.NEXT_PHASE === 'phase-production-build';
+  const rawAppEnv = raw.APP_ENV?.trim() ?? '';
+
+  // Fail-closed: production runtime must never silently default to staging when APP_ENV is unset.
+  // Explicit APP_ENV=staging remains allowed for `next start` / staging previews, except on Vercel Production.
+  if (runtimeNodeEnv === 'production' && !isBuildPhase) {
+    if (!rawAppEnv) {
+      throw new Error(
+        'Unsafe production configuration:\n- APP_ENV must be explicitly set ("production" or "staging") when NODE_ENV=production',
+      );
+    }
+    if (vercelEnv === 'production' && rawAppEnv !== 'production') {
+      throw new Error(
+        `Unsafe production configuration:\n- APP_ENV must be "production" when VERCEL_ENV=production (received: ${rawAppEnv})`,
+      );
+    }
+  }
 
   // Fail-closed guard: production must never run staging simulators, memory limiters, or unverified bots.
   if (parsed.APP_ENV === 'production') {
@@ -191,6 +216,19 @@ export function validateEnvConfig(
     if (parsed.CRON_SECRET.length < 32) {
       violations.push('CRON_SECRET must be at least 32 characters in production');
     }
+    if (invoiceEmailEnabled) {
+      if (!parsed.RESEND_API_KEY.trim()) {
+        violations.push(
+          'RESEND_API_KEY is required when INVOICE_EMAIL_ENABLED=true in production',
+        );
+      }
+      const fromEmail = parsed.INVOICE_FROM_EMAIL.trim();
+      if (!fromEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) {
+        violations.push(
+          'Valid INVOICE_FROM_EMAIL is required when INVOICE_EMAIL_ENABLED=true in production',
+        );
+      }
+    }
 
     if (violations.length > 0) {
       throw new Error(
@@ -229,6 +267,7 @@ export function validateEnvConfig(
     CRON_SECRET: parsed.CRON_SECRET,
     RESEND_API_KEY: parsed.RESEND_API_KEY,
     INVOICE_FROM_EMAIL: parsed.INVOICE_FROM_EMAIL,
+    INVOICE_EMAIL_ENABLED: invoiceEmailEnabled,
   };
 }
 

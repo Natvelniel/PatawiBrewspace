@@ -2011,7 +2011,11 @@ describe('Task 8: Admin Operations API', () => {
             'content-type': 'application/json',
             authorization: 'Bearer admin-jwt',
           },
-          body: JSON.stringify({ status: 'Baru' }),
+          body: JSON.stringify({
+            status: 'Baru',
+            confirmManualPayment: true,
+            note: 'Bukti transfer diverifikasi manual oleh admin',
+          }),
         }),
         { params: Promise.resolve({ id: 'PTW-ORD-004' }) },
       );
@@ -2024,7 +2028,11 @@ describe('Task 8: Admin Operations API', () => {
             'content-type': 'application/json',
             authorization: 'Bearer admin-jwt',
           },
-          body: JSON.stringify({ status: 'Baru' }),
+          body: JSON.stringify({
+            status: 'Baru',
+            confirmManualPayment: true,
+            note: 'Bukti transfer diverifikasi manual oleh admin',
+          }),
         }),
         { params: Promise.resolve({ id: 'PTW-MISSING' }) },
       );
@@ -2038,7 +2046,11 @@ describe('Task 8: Admin Operations API', () => {
             'content-type': 'application/json',
             authorization: 'Bearer admin-jwt',
           },
-          body: JSON.stringify({ status: 'Baru' }),
+          body: JSON.stringify({
+            status: 'Baru',
+            confirmManualPayment: true,
+            note: 'Bukti transfer diverifikasi manual oleh admin',
+          }),
         }),
         { params: Promise.resolve({ id: 'PTW-ORD-003' }) },
       );
@@ -2083,7 +2095,11 @@ describe('Task 8: Admin Operations API', () => {
 
       const result = await updateAdminOrderStatus(
         'PTW-ORD-003',
-        { status: 'Baru' },
+        {
+          status: 'Baru',
+          confirmManualPayment: true,
+          note: 'Bukti pembayaran diverifikasi manual',
+        },
         {
           sql: simSql,
           whatsappAdapter: adapter,

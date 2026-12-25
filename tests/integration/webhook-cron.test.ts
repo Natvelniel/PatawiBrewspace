@@ -959,9 +959,14 @@ describe('Order Lookup, Webhook Idempotency, Simulator & Expiry Cron Integration
     expect(firstRes.status).toBe(200);
     const firstBody = await firstRes.json();
     expect(firstBody.duplicate).toBe(false);
-    expect(firstBody.order.status).toBe('Baru');
-    expect(firstBody.order.paymentStatus).toBe('paid');
-    expect(firstBody.order.paidAt).toBeTruthy();
+    expect(firstBody.orderId).toBe('PTW-20261210-000001');
+    expect(firstBody.status).toBe('Baru');
+    // Webhook response must not leak full order details or PII.
+    expect(firstBody.order).toBeUndefined();
+    const paidOrder = sim.state.orders.find((o) => o.id === 'PTW-20261210-000001')!;
+    expect(paidOrder.status).toBe('Baru');
+    expect(paidOrder.payment_status).toBe('paid');
+    expect(paidOrder.paid_at).toBeTruthy();
 
     expect(sim.state.webhookEvents).toHaveLength(1);
     expect(sim.state.orderStatusLogs.at(-1)).toMatchObject({
@@ -1010,8 +1015,11 @@ describe('Order Lookup, Webhook Idempotency, Simulator & Expiry Cron Integration
     expect(expRes.status).toBe(200);
     const expBody = await expRes.json();
     expect(expBody.updated).toBe(true);
-    expect(expBody.order.status).toBe('Kedaluwarsa');
-    expect(expBody.order.paymentStatus).toBe('failed');
+    expect(expBody.orderId).toBe('PTW-20261210-000002');
+    expect(expBody.status).toBe('Kedaluwarsa');
+    expect(expBody.order).toBeUndefined();
+    const expiredOrder = sim.state.orders.find((o) => o.id === 'PTW-20261210-000002')!;
+    expect(expiredOrder.payment_status).toBe('failed');
     expect(sim.state.variants.find((v) => v.id === VARIANT_A)!.stock).toBe(11);
     expect(sim.state.variants.find((v) => v.id === VARIANT_B)!.stock).toBe(10);
 
@@ -1033,7 +1041,8 @@ describe('Order Lookup, Webhook Idempotency, Simulator & Expiry Cron Integration
     expect(lateRes.status).toBe(200);
     const lateBody = await lateRes.json();
     expect(lateBody.updated).toBe(false);
-    expect(lateBody.order.status).toBe('Kedaluwarsa');
+    expect(lateBody.status).toBe('Kedaluwarsa');
+    expect(lateBody.order).toBeUndefined();
   });
 
   it('invokes whatsappAdapter strictly after DB transaction lock release', async () => {

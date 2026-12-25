@@ -19,7 +19,7 @@ import { GET as getCatalogRoute } from '@/app/api/catalog/route';
 import { POST as postOrdersRoute } from '@/app/api/orders/route';
 import { POST as postShippingQuoteRoute } from '@/app/api/shipping/quote/route';
 import { getPublicCatalog } from '@/lib/services/catalog';
-import { CheckoutError, placeOrderAtomic } from '@/lib/services/checkout';
+import { buildMidtransItems, CheckoutError, placeOrderAtomic } from '@/lib/services/checkout';
 import { calculateShippingQuote } from '@/lib/services/shipping';
 
 const VALID_STAGING_ENV = {
@@ -731,7 +731,7 @@ function createInMemoryPostgres(initialState: SimState) {
 
       if (upper.startsWith('UPDATE PUBLIC.ORDERS')) {
         if (upper.includes("SET STATUS = 'DIBATALKAN'")) {
-          const [orderId] = values;
+          const [releasedKey, orderId] = values;
           const idx = committed.orders.findIndex((o) => o.id === String(orderId));
           if (idx === -1 || committed.orders[idx].status !== 'Menunggu Pembayaran') {
             return [] as unknown as T;
@@ -741,6 +741,7 @@ function createInMemoryPostgres(initialState: SimState) {
             status: 'Dibatalkan',
             payment_status: 'failed',
             cancel_reason: 'Gagal membuat tautan pembayaran',
+            idempotency_key: String(releasedKey),
             updated_at: new Date().toISOString(),
           };
           return [{ id: committed.orders[idx].id, voucher_code: null }] as unknown as T;
@@ -1482,7 +1483,7 @@ describe('Catalog, Shipping Quote & Atomic Checkout Integration', () => {
         token?: string;
       };
       expect(body502.orderId).toBeTruthy();
-      expect(body502.token).toBeTruthy();
+      expect(body502.token).toBeUndefined();
     } finally {
       midtransFailSpy.mockRestore();
       process.env.PAYMENT_DRIVER = 'simulator';
@@ -1803,6 +1804,85 @@ describe('Catalog, Shipping Quote & Atomic Checkout Integration', () => {
     expect(
       sim.state.variants.find((v) => v.id === VARIANT_FIJNE_200)!.stock,
     ).toBe(stockBefore);
+  });
+
+  it('releases idempotency key after payment init failure so retry creates a new order', async () => {
+    const sim = createInMemoryPostgres(createSeededState());
+    let shouldFail = true;
+    const flakyPayment: PaymentAdapter = {
+      driver: 'midtrans_sandbox',
+      async createPayment(input) {
+        if (shouldFail) throw new Error('Midtrans timeout');
+        return {
+          provider: 'midtrans_sandbox',
+          paymentRef: `PAY-${input.orderId}`,
+          paymentUrl: `https://example.com/pay/${input.orderId}`,
+        };
+      },
+      verifyWebhook() {
+        throw new Error('unused');
+      },
+    };
+
+    await expect(
+      placeOrderAtomic(makeBaseCheckoutInput(), null, {
+        idempotencyKey: 'idem-retry-after-502',
+        sql: sim.sql,
+        paymentAdapter: flakyPayment,
+        rateLimiter: allowAllRateLimiter,
+        turnstileVerifier: passTurnstile,
+      }),
+    ).rejects.toMatchObject({ statusCode: 502 });
+
+    expect(sim.state.orders).toHaveLength(1);
+    expect(sim.state.orders[0].status).toBe('Dibatalkan');
+    expect(sim.state.orders[0].idempotency_key).toMatch(/^payinit-failed:/);
+
+    shouldFail = false;
+    const retried = await placeOrderAtomic(makeBaseCheckoutInput(), null, {
+      idempotencyKey: 'idem-retry-after-502',
+      sql: sim.sql,
+      paymentAdapter: flakyPayment,
+      rateLimiter: allowAllRateLimiter,
+      turnstileVerifier: passTurnstile,
+    });
+
+    expect(retried.replayed).toBe(false);
+    expect(retried.order.status).toBe('Menunggu Pembayaran');
+    expect(sim.state.orders).toHaveLength(2);
+    expect(retried.orderId).not.toBe(sim.state.orders[0].id);
+  });
+
+  it('builds non-negative Midtrans item_details whose sum equals gross_amount when voucher applies', () => {
+    const items = buildMidtransItems(
+      [
+        {
+          sku: 'PTW-A',
+          productNameSnapshot: 'Fijne Dag 46',
+          sizeGramsSnapshot: 200,
+          grindProfile: 'Biji Utuh',
+          qty: 3,
+          unitPrice: 33333,
+          lineTotal: 99999,
+        },
+        {
+          sku: 'PTW-B',
+          productNameSnapshot: 'Mazzel Dragger',
+          sizeGramsSnapshot: 250,
+          grindProfile: 'Giling Halus',
+          qty: 1,
+          unitPrice: 40001,
+          lineTotal: 40001,
+        },
+      ],
+      15000,
+      'Kurir In-House',
+      25000,
+    );
+
+    expect(items.every((item) => item.price >= 0)).toBe(true);
+    const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    expect(total).toBe(99999 + 40001 - 25000 + 15000);
   });
 });
 

@@ -10,12 +10,14 @@ Aplikasi menggunakan pola adapter berbasis environment variable (`src/lib/config
 
 - **Mode Demo / Staging (`APP_ENV=staging`):** Boleh memakai `PAYMENT_DRIVER=simulator` (tersedia tombol simulasi pembayaran QRIS untuk demo), `WHATSAPP_DRIVER=mock_preview`, `RATE_LIMIT_DRIVER=memory`, dan `TURNSTILE_ENABLED=false`.
 - **Mode Production (`APP_ENV=production`):** Validasi *fail-closed* aktif. Server menolak boot jika:
-  - `PAYMENT_DRIVER` masih `simulator`, `midtrans_sandbox`, atau `xendit` (wajib **`midtrans`**)
-  - `MIDTRANS_IS_PRODUCTION` bukan `true` atau `MIDTRANS_SERVER_KEY` kosong
-  - `RATE_LIMIT_DRIVER=memory` atau kredensial Upstash kosong
-  - `TURNSTILE_ENABLED=false` atau key Turnstile kosong
-  - `WHATSAPP_DRIVER=mock_preview` (kecuali `ALLOW_MOCK_WHATSAPP=true`) atau `WHATSAPP_API_TOKEN` kosong
-  - `CRON_SECRET` kurang dari 32 karakter
+   - `APP_ENV=production` **wajib diset eksplisit** saat runtime `NODE_ENV=production` (default `'staging'` ditolak)
+   - `PAYMENT_DRIVER` masih `simulator`, `midtrans_sandbox`, atau `xendit` (wajib **`midtrans`**)
+   - `MIDTRANS_IS_PRODUCTION` bukan `true` atau `MIDTRANS_SERVER_KEY` kosong
+   - `RATE_LIMIT_DRIVER=memory` atau kredensial Upstash kosong
+   - `TURNSTILE_ENABLED=false` atau key Turnstile kosong
+   - `WHATSAPP_DRIVER=mock_preview` (kecuali `ALLOW_MOCK_WHATSAPP=true`) atau `WHATSAPP_API_TOKEN` kosong
+   - `CRON_SECRET` kurang dari 32 karakter
+   - `INVOICE_EMAIL_ENABLED=true` namun `RESEND_API_KEY` kosong atau `INVOICE_FROM_EMAIL` tidak valid
 
 ---
 
@@ -23,8 +25,8 @@ Aplikasi menggunakan pola adapter berbasis environment variable (`src/lib/config
 
 1. Buat project Supabase baru di region **`ap-southeast-1` (Singapore)**.
 2. Buka **SQL Editor**, lalu **untuk project Supabase baru**, cukup salin & jalankan **1 file ini sekali**:
-   - **`supabase/bootstrap_all.sql`** *(sudah menggabungkan seluruh migrasi `001`–`009`: schema, seed katalog 2026, RLS & security hardening, bucket **`product-images`**, cleanup demo Jakarta/JNE, serta tabel `user_addresses` & preferensi seduh).*
-   *(Jika Anda memperbarui database lama yang sudah berjalan sebagian, tetap tersedia file individual `supabase/migrations/001`–`009`.)*
+   - **`supabase/bootstrap_all.sql`** *(sudah menggabungkan seluruh migrasi `001`–`010`: schema, seed katalog 2026, RLS & security hardening, bucket **`product-images`**, cleanup demo Jakarta/JNE, tabel `user_addresses` & preferensi seduh, serta grant `order_status_logs`).*
+   *(Jika Anda memperbarui database lama yang sudah berjalan sebagian, tetap tersedia file individual `supabase/migrations/001`–`010`.)*
 3. Aktifkan keamanan Auth di **Authentication → Providers → Email**:
    - **Confirm email:** `ON`
    - **Minimum password length:** `8` karakter
@@ -76,8 +78,14 @@ WHATSAPP_API_TOKEN=token_fonnte_production
 # Jika memakai Wablas, isi sesuai subdomain cluster akun Anda:
 WABLAS_BASE_URL=https://pati.wablas.com
 
+INVOICE_EMAIL_ENABLED=true
 RESEND_API_KEY=re_xxxxxxxx
 INVOICE_FROM_EMAIL=noreply@domain-anda.id
+
+# Opsional: set hanya jika deploy di belakang reverse proxy yang menimpa X-Real-IP (mis. Caddy)
+TRUST_PROXY_HEADERS=true
+# Opsional: email tujuan peringatan late-payment webhook
+ALERT_EMAIL=owner@domain-anda.id
 
 RATE_LIMIT_DRIVER=upstash
 UPSTASH_REDIS_REST_URL=https://xxxx.upstash.io
@@ -158,9 +166,11 @@ Ubah `schedule` di `vercel.json` menjadi `"*/5 * * * *"`.
 ---
 
 ## 8. Checklist Akhir Sebelum Go-Live
-- [ ] `supabase/bootstrap_all.sql` (atau seluruh migrasi `001`–`009`) berhasil dijalankan tanpa error.
+- [ ] `supabase/bootstrap_all.sql` (atau seluruh migrasi `001`–`010`) berhasil dijalankan tanpa error.
+- [ ] `APP_ENV=production` diset eksplisit dan `ALLOW_MOCK_WHATSAPP` tidak diset di produksi.
 - [ ] Akun `owner` aktif & dapat membuka `/admin` serta `/admin/settings`.
-- [ ] Uji 1 transaksi QRIS asli nominal kecil → status berubah otomatis ke `Baru` via webhook.
+- [ ] Uji 1 transaksi QRIS asli nominal kecil → status berubah otomatis ke `Baru` via webhook (dan uji 1 transaksi dengan voucher).
 - [ ] Uji upload foto produk di `/admin/products` (bucket `product-images`).
 - [ ] Uji tombol **Kirim Ulang Invoice** → email masuk & log tercatat di `notification_logs`.
-- [ ] Uji cron `/api/cron/expire-orders` mengembalikan HTTP `200`.
+- [ ] Uji cron `/api/cron/expire-orders` mengembalikan `401` tanpa secret dan `200` dengan `CRON_SECRET`.
+- [ ] Pastikan `TEST_DATABASE_URL` live RLS test (`tests/integration/schema-rls.test.ts`) lulus di staging.
