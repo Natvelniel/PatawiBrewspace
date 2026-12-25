@@ -136,7 +136,7 @@ describe('validateEnvConfig', () => {
     ).toThrow(/MIDTRANS_IS_PRODUCTION|MIDTRANS_SERVER_KEY|UPSTASH_REDIS_REST_TOKEN|TURNSTILE_SECRET_KEY/);
   });
 
-  it('rejects missing APP_ENV when NODE_ENV=production and rejects staging on VERCEL_ENV=production, while allowing explicit staging on next start', () => {
+  it('rejects missing APP_ENV when NODE_ENV=production, while allowing explicit APP_ENV=staging on next start and Vercel staging projects', () => {
     const withoutAppEnv = { ...VALID_STAGING_ENV } as Record<string, string | undefined>;
     delete withoutAppEnv.APP_ENV;
     expect(() =>
@@ -146,18 +146,10 @@ describe('validateEnvConfig', () => {
       }),
     ).toThrow(/APP_ENV must be explicitly set/);
 
-    expect(() =>
-      validateEnvConfig({
-        ...VALID_STAGING_ENV,
-        NODE_ENV: 'production',
-        VERCEL_ENV: 'production',
-      }),
-    ).toThrow(/APP_ENV must be "production" when VERCEL_ENV=production/);
-
     const explicitStaging = validateEnvConfig({
       ...VALID_STAGING_ENV,
       NODE_ENV: 'production',
-      VERCEL_ENV: 'preview',
+      VERCEL_ENV: 'production',
     });
     expect(explicitStaging.APP_ENV).toBe('staging');
     expect(explicitStaging.PAYMENT_DRIVER).toBe('simulator');

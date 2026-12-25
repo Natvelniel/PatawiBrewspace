@@ -102,7 +102,6 @@ const ENV_CACHE_KEYS = [
   'INVOICE_FROM_EMAIL',
   'INVOICE_EMAIL_ENABLED',
   'NODE_ENV',
-  'VERCEL_ENV',
   'NEXT_PHASE',
 ] as const;
 
@@ -128,23 +127,15 @@ export function validateEnvConfig(
   const turnstileEnabled = parsed.TURNSTILE_ENABLED === 'true';
   const invoiceEmailEnabled = parsed.INVOICE_EMAIL_ENABLED === 'true';
   const runtimeNodeEnv = raw.NODE_ENV ?? process.env.NODE_ENV;
-  const vercelEnv = raw.VERCEL_ENV ?? process.env.VERCEL_ENV;
   const isBuildPhase = raw.NEXT_PHASE === 'phase-production-build';
   const rawAppEnv = raw.APP_ENV?.trim() ?? '';
 
-  // Fail-closed: production runtime must never silently default to staging when APP_ENV is unset.
-  // Explicit APP_ENV=staging remains allowed for `next start` / staging previews, except on Vercel Production.
-  if (runtimeNodeEnv === 'production' && !isBuildPhase) {
-    if (!rawAppEnv) {
-      throw new Error(
-        'Unsafe production configuration:\n- APP_ENV must be explicitly set ("production" or "staging") when NODE_ENV=production',
-      );
-    }
-    if (vercelEnv === 'production' && rawAppEnv !== 'production') {
-      throw new Error(
-        `Unsafe production configuration:\n- APP_ENV must be "production" when VERCEL_ENV=production (received: ${rawAppEnv})`,
-      );
-    }
+  // Fail-closed: runtime with NODE_ENV=production must never silently default to staging when APP_ENV is unset.
+  // Explicit APP_ENV=staging is allowed on `next start` and Vercel staging/demo projects deployed from main.
+  if (runtimeNodeEnv === 'production' && !isBuildPhase && !rawAppEnv) {
+    throw new Error(
+      'Unsafe production configuration:\n- APP_ENV must be explicitly set ("production" or "staging") when NODE_ENV=production',
+    );
   }
 
   // Fail-closed guard: production must never run staging simulators, memory limiters, or unverified bots.
