@@ -27,9 +27,10 @@ Aplikasi menggunakan pola adapter berbasis environment variable (`src/lib/config
 2. Buka **SQL Editor**, lalu **untuk project Supabase baru**, cukup salin & jalankan **1 file ini sekali**:
    - **`supabase/bootstrap_all.sql`** *(sudah menggabungkan seluruh migrasi `001`–`010`: schema, seed katalog 2026, RLS & security hardening, bucket **`product-images`**, cleanup demo Jakarta/JNE, tabel `user_addresses` & preferensi seduh, serta grant `order_status_logs`).*
    *(Jika Anda memperbarui database lama yang sudah berjalan sebagian, tetap tersedia file individual `supabase/migrations/001`–`010`.)*
-3. Aktifkan keamanan Auth di **Authentication → Providers → Email**:
+3. Aktifkan keamanan Auth di **Authentication → Providers → Email** & **Authentication → Settings**:
    - **Confirm email:** `ON`
    - **Minimum password length:** `8` karakter
+   - **Leaked password protection (HaveIBeenPwned):** `ON` *(disarankan untuk produksi)*
 4. Catat kredensial untuk Environment Variables:
    - `NEXT_PUBLIC_SUPABASE_URL` (Project URL)
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon public key)

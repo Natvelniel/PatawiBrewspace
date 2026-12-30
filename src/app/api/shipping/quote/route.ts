@@ -28,14 +28,20 @@ export async function POST(request: Request) {
         { error: 'Terlalu banyak permintaan. Silakan coba lagi sebentar.' },
         {
           status: 429,
-          headers: { 'Retry-After': String(rl.retryAfterSeconds) },
+          headers: {
+            'Cache-Control': 'no-store',
+            'Retry-After': String(rl.retryAfterSeconds),
+          },
         },
       );
     }
 
     const body = await parseJsonBody(request);
     if (!body.ok) {
-      return NextResponse.json({ error: body.error }, { status: 400 });
+      return NextResponse.json(
+        { error: body.error },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+      );
     }
 
     const parsed = shippingQuoteInputSchema.safeParse(body.data);
@@ -46,23 +52,26 @@ export async function POST(request: Request) {
             parsed.error.issues[0]?.message ?? 'Input ongkos kirim tidak valid.',
           issues: parsed.error.issues,
         },
-        { status: 400 },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } },
       );
     }
 
     const quote = await calculateShippingQuote(parsed.data);
-    return NextResponse.json(quote, { status: 200 });
+    return NextResponse.json(quote, {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store' },
+    });
   } catch (err) {
     if (err instanceof ShippingError) {
       return NextResponse.json(
         { error: err.message },
-        { status: err.statusCode },
+        { status: err.statusCode, headers: { 'Cache-Control': 'no-store' } },
       );
     }
     console.error('POST /api/shipping/quote failed', err);
     return NextResponse.json(
       { error: 'Gagal menghitung estimasi ongkos kirim.' },
-      { status: 500 },
+      { status: 500, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 }

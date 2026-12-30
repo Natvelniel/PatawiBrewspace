@@ -144,11 +144,13 @@ export async function listAdminProducts(
     sql<CategoryRow[]>`
       SELECT id, name, default_image_url, sort_order, is_active
       FROM public.categories
+      WHERE is_active = true
       ORDER BY sort_order ASC, name ASC
     `,
     sql<RoastLevelRow[]>`
       SELECT id, name, default_image_url, sort_order, is_active
       FROM public.roast_levels
+      WHERE is_active = true
       ORDER BY sort_order ASC, name ASC
     `,
     options?.includeDeleted

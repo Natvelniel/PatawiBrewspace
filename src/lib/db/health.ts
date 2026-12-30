@@ -14,11 +14,14 @@ export async function checkDatabaseHealth(
 
   try {
     await runProbe();
-    return NextResponse.json({ status: 'ok', db: 'connected' }, { status: 200 });
+    return NextResponse.json(
+      { status: 'ok', db: 'connected' },
+      { status: 200, headers: { 'Cache-Control': 'no-store' } },
+    );
   } catch {
     return NextResponse.json(
       { status: 'degraded', db: 'unreachable' },
-      { status: 503 },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 }
